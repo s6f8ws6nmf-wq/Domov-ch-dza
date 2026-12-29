@@ -2,6 +2,8 @@
 
 Predloha: `manazer-panelaku.html` (zatiaľ nie je v repozitári).
 
+Cieľová platforma: **Windows (Win64)**.
+
 Milá, vtipná a absurdná 3D hra: hráč je správca starého panelákového domu a vidí
 ho celý. Schôdza raz za pol roka, kvórum, obyvateľov treba presvedčiť, aby prišli
 a mali správcu radi. Opravy, zateplenie so šialenými návrhmi fasád, schvaľovanie
