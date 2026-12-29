@@ -26,6 +26,24 @@ constexpr int MaxPersons = 6;
 constexpr int WaterRate = 14;
 constexpr int WasteRate = 6;
 
+// riadenie domu
+constexpr int DeviceCount = 5;
+constexpr int StaffCount = 2;
+constexpr int DefaultFee = 20;  // mesacny prispevok bytu do fondu
+constexpr int MinFee = 10;
+constexpr int MaxFee = 50;
+constexpr int LoanStep = 5000;
+constexpr int MaxLoan = 40000;
+constexpr int GoalMonth = 36;   // koniec roka 2029
+constexpr int GoalRating = 600;
+constexpr int GoalMaxDebt = 25000;
+
+// poziadavky obyvatelov
+constexpr int RequestKindCount = 10;
+constexpr int MaxRequestAgenda = 3;
+constexpr int MaxOpenRequests = 10;
+constexpr int RequestPatience = 12;  // mesiacov, potom to obyvatel vzda
+
 enum class ResidentType { Senior, Family, Young };
 enum class Project { Lift, Door, Roof, Solar, Loggia, Insulation };
 enum class HouseEvent
@@ -39,6 +57,32 @@ enum class HouseEvent
 	RoofLeak, Preserves                    // jesen
 };
 enum class Season { Winter, Spring, Summer, Autumn };
+enum class Device { Lift, Door, Roof, Pipes, Heating };
+enum class Staff { Handyman, Cleaner };
+// na co obyvatel prave mysli; UI z toho spravi bublinu
+enum class Thought { Content, LiftBroken, Leak, NoHeat, Pipes, Noise, Dirty, FeeTooHigh, Angry, Friends };
+
+enum class VoteOutcome { Approved, Rejected, NoMoney };
+// absurdne poziadavky; slovenske nazvy su v docs/MECHANIKY.md
+enum class RequestKind
+{
+	HeatedBench, LiftKaraoke, LawnGoat, RoofBeach, TrashSlide,
+	PigeonRadar, BeerPipe, ManagerStatue, SlipperPatrol, TelenovelaDish
+};
+enum class RequestState { Waiting, Collected, OnAgenda };
+
+struct Request
+{
+	int Id = 0;
+	int Flat = 0;
+	RequestKind Kind = RequestKind::HeatedBench;
+	RequestState State = RequestState::Waiting;
+	int Created = 0;  // mesiac podania
+};
+struct RequestVote { RequestKind Kind; int Flat; VoteOutcome Outcome; int Yes = 0; };
+
+struct DeviceState { double Condition = 100; bool Broken = false; };
+struct Finances { int Fees = 0; int ProjectIncome = 0; int Wages = 0; int Interest = 0; };
 
 struct ProjectInfo { int Cost; int Sympathy; int Income; };
 const ProjectInfo& Info(Project Which);
@@ -77,7 +121,15 @@ enum class NoteKind
 	Event, Sold, NoiseComplaint, Friendship,
 	PersonsReported,  // A = byt, B = novy nahlaseny pocet
 	Suspicion,        // A = byt, kde pocet osob zrejme nesedi
-	Settlement        // vysledok v LastSettlement
+	Settlement,       // vysledok v LastSettlement
+	Breakdown,        // A = zariadenie
+	Repaired,         // A = zariadenie, opravil udrzbar
+	StaffLeft,        // A = personal, nebolo na vyplatu
+	Award,            // A = 0 cisty dom, 1 dobry dom
+	GoalWon,
+	GoalMissed,
+	NewRequest,       // A = byt, B = druh poziadavky
+	RequestExpired    // A = byt, B = druh poziadavky
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -101,11 +153,10 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, NotSenior, AlreadyDone, NoMismatch
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, NotSenior, AlreadyDone, NoMismatch, NothingToDo, LoanLimit
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
-enum class VoteOutcome { Approved, Rejected, NoMoney };
 
 struct Vote
 {
@@ -120,6 +171,7 @@ struct Meeting
 	int Present = 0;
 	int Needed = 0;
 	std::vector<Vote> Votes;
+	std::vector<RequestVote> Requests;
 	bool FacadeVoted = false;
 	std::array<int, FacadeOptions> Options{};
 	std::array<int, FacadeOptions> Tally{};
@@ -140,6 +192,24 @@ public:
 	ActionResult Coffee();
 	// preveri pocet osob v byte; NoMismatch = sedelo to a sused sa urazil
 	ActionResult Verify(int Flat);
+	ActionResult Repair(Device Which);
+	ActionResult SetStaff(Staff Which, bool Hired);
+	ActionResult SetFee(int Euros);
+	ActionResult TakeLoan();
+	ActionResult RepayLoan();
+
+	// vyzdvihne schranku: vsetky podane poziadavky (1 akcny bod)
+	ActionResult CollectRequests();
+	// prida alebo odoberie vyzbieranu poziadavku z programu
+	bool ToggleRequest(int Id);
+	void AddRequest(int Flat, RequestKind Kind);
+	static int RequestCost(RequestKind Kind);
+	static double RequestInterest(const Resident& Who, RequestKind Kind);
+
+	int Rating() const;  // 0..999
+	Thought ThoughtOf(int Flat) const;
+	static int RepairCost(Device Which);
+	static int Wage(Staff Which);
 	// prida alebo odoberie bod programu; vrati true, ak je po volani v programe
 	bool ToggleAgenda(Project Which, int SelectedEntrance);
 
@@ -169,6 +239,15 @@ public:
 	Meeting LastMeeting;
 	Settlement LastSettlement;
 	double YearCost = 0;
+	std::array<DeviceState, DeviceCount> Devices{{{20, true}, {60, false}, {40, false}, {70, false}, {70, false}}};
+	std::array<bool, StaffCount> Hired{};
+	Finances LastFinances;
+	std::vector<Request> Requests;
+	int NextRequestId = 1;
+	double Cleanliness = 60;
+	int Fee = DefaultFee;
+	int Loan = 0;
+	bool Won = false;
 	int Month = 0;  // 0 = januar 2027
 	int ActionPoints = ActionPointsPerMonth;
 	int Fund = 9000;
@@ -190,5 +269,11 @@ private:
 	bool IsFlat(int Flat) const;
 	int RandomOfType(ResidentType Type);
 	void LifeTick();
+	void HouseTick();
+	void RequestTick();
+	void ApplyRequestEffect(RequestKind Kind);
+	void VoteRequests(Meeting& M, const std::vector<int>& Present);
+	void Restore(Device Which, double Amount);
+	bool DeviceBroken(Device Which) const { return Devices[static_cast<int>(Which)].Broken; }
 };
 }

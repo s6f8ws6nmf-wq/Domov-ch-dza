@@ -34,6 +34,34 @@ menia a nie každý to nahlási. Správca dostáva podozrenia a môže byt preve
 (1 akčný bod). V januári príde vyúčtovanie tepla, vody a odpadu podľa nahlásených
 osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustračné.
 
+**Riadenie domu** (v duchu budovateľských manažérskych hier, obsah je vlastný):
+
+- Výťah, dvere, strecha, potrubie a kúrenie sa opotrebúvajú a kazia; oprava stojí
+  peniaze a akčný bod, veľký projekt zariadenie obnoví.
+- Údržbár (600 €/mes.) opravuje poruchy, upratovačka (400 €/mes.) drží čistotu.
+- Príspevok do fondu 10–50 € za byt: viac peňazí, menej spokojnosti.
+- Úver po 5000 € do 40 000 €, úrok 1 % mesačne.
+- Hodnotenie domu 0–999, ročné ocenenia, myšlienky obyvateľov.
+- Cieľ: do decembra 2029 hodnotenie aspoň 600, zateplený dom a dlh najviac 25 000 €.
+  Po termíne sa dá hrať ďalej.
+
+**Požiadavky obyvateľov** sú absurdné. Obyvatelia ich sami podávajú, správca ich
+zbiera (pri návšteve bytu alebo zo schránky), dáva na program (najviac 3 popri
+projektoch) a schôdza hlasuje. Kto čaká rok, ten sa urazí.
+
+| V kóde | Požiadavka | Cena | Následok po schválení |
+|---|---|---|---|
+| HeatedBench | Vyhrievaná lavička pre dôchodcovský parlament | 900 € | |
+| LiftKaraoke | Karaoke vo výťahu | 1 200 € | seniorom stúpne napätie |
+| LawnGoat | Koza namiesto kosačky | 500 € | klesne čistota |
+| RoofBeach | Pláž na streche s dvoma tonami piesku | 3 500 € | strecha trpí |
+| TrashSlide | Tobogan zo 7. poschodia ku kontajnerom | 4 000 € | |
+| PigeonRadar | Protiholubí radar | 1 800 € | |
+| BeerPipe | Pivovod z krčmy do pivnice | 6 000 € | |
+| ManagerStatue | Socha správcu v nadživotnej veľkosti | 2 500 € | |
+| SlipperPatrol | Papučová hliadka: po 20:00 len mäkké podrážky | 300 € | napätie klesne |
+| TelenovelaDish | Parabola na telenovely zo zahraničia | 700 € | |
+
 ## Rozdiel v menách
 
 Pôvodná hra spája meno a priezvisko náhodne, takže vzniká napríklad „pán Jozef

@@ -157,8 +157,64 @@ int main()
 		G.Done[static_cast<int>(Project::Roof)] = true;
 		G.ApplyEvent(HouseEvent::RoofLeak);
 		EXPECT(G.Notes.empty());
-		for (int M = 0; M < 12; ++M) G.AdvanceMonth();
+		for (int M = 0; M < 12; ++M) { Everyone(G, 100); G.AdvanceMonth(); }
 		EXPECT(G.LastSettlement.Year == 2027 && G.LastSettlement.Cost > 0);
+	}
+	{
+		Game G(10);
+		EXPECT(G.Devices[0].Broken && G.ThoughtOf(Game::FlatIndex(2, 7, 0)) == Thought::LiftBroken);
+		EXPECT(G.Repair(Device::Lift) == ActionResult::Ok && !G.Devices[0].Broken && G.Fund == 8200);
+		G.Devices[1].Condition = 100;
+		EXPECT(G.Repair(Device::Door) == ActionResult::NothingToDo && G.ActionPoints == 2);
+		for (int I = 0; I < 8; ++I) EXPECT(G.TakeLoan() == ActionResult::Ok);
+		EXPECT(G.TakeLoan() == ActionResult::LoanLimit && G.Loan == MaxLoan);
+		EXPECT(G.RepayLoan() == ActionResult::Ok && G.Loan == 35000);
+		G.SetFee(1000);
+		EXPECT(G.Fee == MaxFee);
+		G.SetStaff(Staff::Cleaner, true);
+		G.AdvanceMonth();
+		EXPECT(G.LastFinances.Fees == FlatCount * MaxFee && G.LastFinances.Wages == 400);
+		EXPECT(G.LastFinances.Interest == 350 && G.Cleanliness >= 72);
+	}
+	{
+		// bez penazi personal odide a fond neklesne pod nulu
+		Game G(11);
+		G.SetStaff(Staff::Handyman, true);
+		G.SetStaff(Staff::Cleaner, true);
+		G.SetFee(MinFee);
+		G.Fund = 0;
+		G.AdvanceMonth();
+		EXPECT(G.Fund >= 0 && !G.Hired[0]);
+		EXPECT(G.Rating() >= 0 && G.Rating() <= 999);
+	}
+	{
+		// poziadavka: podana -> vyzbierana -> na programe -> odhlasovana
+		Game G(12);
+		EXPECT(G.CollectRequests() == ActionResult::NothingToDo);
+		G.AddRequest(3, RequestKind::HeatedBench);
+		G.AddRequest(4, RequestKind::HeatedBench);
+		EXPECT(G.Requests.size() == 1);
+		const int Id = G.Requests[0].Id;
+		EXPECT(!G.ToggleRequest(Id));
+		EXPECT(G.CollectRequests() == ActionResult::Ok && G.ActionPoints == 2);
+		EXPECT(G.ToggleRequest(Id));
+		Everyone(G, 100);
+		const Meeting M = G.RunMeeting();
+		EXPECT(M.Requests.size() == 1 && M.Requests[0].Outcome == VoteOutcome::Approved);
+		EXPECT(G.Fund == 8100 && G.Requests.empty());
+		G.AddRequest(5, RequestKind::TelenovelaDish);
+		EXPECT(G.Visit(5) == ActionResult::Ok && G.Requests[0].State == RequestState::Collected);
+		G.Turnover(5);
+		EXPECT(G.Requests.empty());
+	}
+	{
+		Game G(13);
+		G.AddRequest(0, RequestKind::LawnGoat);
+		G.CollectRequests();
+		G.ToggleRequest(G.Requests[0].Id);
+		Everyone(G, 100);
+		G.RunMeeting();
+		EXPECT(G.Cleanliness == 45);
 	}
 	// vela nahodnych hier: hodnoty ostanu v medziach a hra sa nerozbije
 	for (std::uint32_t Seed = 0; Seed < 500; ++Seed)
@@ -171,6 +227,13 @@ int main()
 			G.Mediate(Step % FlatCount);
 			G.ToggleAgenda(static_cast<Project>(Step % ProjectCount), Step % Entrances);
 			G.Verify((Step * 3) % FlatCount);
+			G.Repair(static_cast<Device>(Step % DeviceCount));
+			G.SetStaff(static_cast<Staff>(Step % StaffCount), Step % 3 != 0);
+			G.SetFee(MinFee + (Step % 9) * 5);
+			if (Step % 7 == 0) G.TakeLoan();
+			if (Step % 11 == 0) G.RepayLoan();
+			G.CollectRequests();
+			if (!G.Requests.empty()) G.ToggleRequest(G.Requests[Step % G.Requests.size()].Id);
 			G.AdvanceMonth();
 			for (const Resident& R : G.Residents)
 				EXPECT(R.Sympathy >= 0 && R.Sympathy <= 100);
