@@ -1,0 +1,114 @@
+// Testy pravidiel bez Unrealu. Spustenie: Tests/core/run.sh
+#include "Core/PanelakSim.h"
+
+#include <cstdio>
+
+using namespace panelak;
+
+static int Failures = 0;
+#define EXPECT(Cond) do { if (!(Cond)) { ++Failures; std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #Cond); } } while (0)
+
+static void Everyone(Game& G, double Sympathy)
+{
+	for (Resident& R : G.Residents) { R.Sympathy = Sympathy; R.LikesCake = false; }
+}
+
+int main()
+{
+	{
+		Game G(1);
+		EXPECT(static_cast<int>(G.Residents.size()) == 56);
+		EXPECT(G.Fund == 9000 && G.ActionPoints == 3);
+		for (int I = 0; I < FlatCount; ++I)
+		{
+			const Resident& R = G.Residents[I];
+			EXPECT(Game::FlatIndex(R.Entrance, R.Floor, R.Flat) == I);
+			EXPECT(R.Sympathy >= 40 && R.Sympathy <= 70);
+		}
+		EXPECT(G.Neighbours(Game::FlatIndex(0, 1, 0)).size() == 3);
+		EXPECT(G.Neighbours(Game::FlatIndex(0, 4, 0)).size() == 5);
+	}
+	{
+		Game G(2);
+		G.Residents[0].Grumpy = false;
+		G.Residents[0].Sympathy = 50;
+		EXPECT(G.Visit(0) == ActionResult::Ok);
+		EXPECT(G.Residents[0].Sympathy == 59 && G.Residents[0].Visited);
+		EXPECT(G.Visit(0) == ActionResult::Ok);
+		EXPECT(G.Residents[0].Sympathy == 62);
+		EXPECT(G.Poster() == ActionResult::Ok);
+		EXPECT(G.Visit(0) == ActionResult::NoActionPoints);
+		EXPECT(G.Visit(-1) == ActionResult::NoFlatSelected);
+		EXPECT(G.HouseRules() == ActionResult::Ok && G.Fund == 8800);
+		EXPECT(G.HouseRules() == ActionResult::AlreadyDone);
+		G.Fund = 100;
+		EXPECT(G.Coffee() == ActionResult::NoMoney);
+	}
+	{
+		Game G(3);
+		EXPECT(G.ToggleAgenda(Project::Lift, 0));
+		EXPECT(G.ToggleAgenda(Project::Door, 0));
+		EXPECT(G.ToggleAgenda(Project::Roof, 0));
+		EXPECT(!G.ToggleAgenda(Project::Solar, 0));
+		EXPECT(!G.ToggleAgenda(Project::Roof, 0));
+		EXPECT(G.Agenda.size() == 2);
+	}
+	{
+		// nikto nepride: najprv opakovanie, potom koniec
+		Game G(4);
+		for (int Try = 0; Try < 2; ++Try)
+		{
+			Everyone(G, 0);
+			const Meeting M = G.RunMeeting();
+			EXPECT(M.Present < M.Needed);
+			EXPECT(M.Needed == (Try == 0 ? 28 : 17));
+			EXPECT(M.Outcome == (Try == 0 ? MeetingOutcome::NoQuorum : MeetingOutcome::Collapsed));
+		}
+		EXPECT(G.Over && G.Visit(0) == ActionResult::GameOver);
+	}
+	{
+		Game G(5);
+		Everyone(G, 100);
+		G.Fund = 40000;
+		G.PosterBonus = 30;
+		G.ToggleAgenda(Project::Insulation, 0);
+		G.ToggleAgenda(Project::Roof, 0);
+		const Meeting M = G.RunMeeting();
+		EXPECT(M.Outcome == MeetingOutcome::Held && M.Votes.size() == 2);
+		EXPECT(M.Votes[0].Outcome == VoteOutcome::Approved);
+		EXPECT(M.Votes[1].Outcome == VoteOutcome::NoMoney);
+		EXPECT(G.Fund == 10000 && G.Income == 150);
+		EXPECT(M.FacadeVoted && G.Facade == M.Winner && M.Winner >= 0 && M.Winner < FacadeCount);
+		EXPECT(M.Tally[0] + M.Tally[1] + M.Tally[2] == M.Present);
+		EXPECT(G.Agenda.empty());
+		EXPECT(!G.ToggleAgenda(Project::Insulation, 0));
+	}
+	{
+		Game G(6);
+		G.Residents[0].Visited = G.Residents[1].Visited = true;
+		G.Residents[0].Sympathy = G.Residents[1].Sympathy = 100;
+		G.Residents[0].Type = G.Residents[1].Type = ResidentType::Young;
+		G.NeighbourTick();
+		EXPECT(!G.Residents[0].Friends.empty());
+		G.Turnover(1);
+		for (int F : G.Residents[0].Friends) EXPECT(F != 1);
+	}
+	// vela nahodnych hier: hodnoty ostanu v medziach a hra sa nerozbije
+	for (std::uint32_t Seed = 0; Seed < 500; ++Seed)
+	{
+		Game G(Seed);
+		for (int Step = 0; Step < 120 && !G.Over; ++Step)
+		{
+			G.Visit(static_cast<int>(Seed + Step) % FlatCount);
+			G.Poster();
+			G.Mediate(Step % FlatCount);
+			G.ToggleAgenda(static_cast<Project>(Step % ProjectCount), Step % Entrances);
+			G.AdvanceMonth();
+			for (const Resident& R : G.Residents)
+				EXPECT(R.Sympathy >= 0 && R.Sympathy <= 100);
+			EXPECT(G.Fund >= 0);
+		}
+	}
+	std::printf("%s (%d chyb)\n", Failures ? "ZLYHALO" : "OK", Failures);
+	return Failures ? 1 : 0;
+}

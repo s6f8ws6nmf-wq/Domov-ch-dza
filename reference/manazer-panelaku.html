@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Správca panelákového domu</title>
+<style>
+  body{margin:0;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:#9fd3f0}
+  #top{position:fixed;top:0;left:0;right:0;display:flex;gap:18px;align-items:center;justify-content:center;background:rgba(30,30,40,.82);color:#fff;padding:8px;font-size:14px;flex-wrap:wrap;z-index:2}
+  .panel{position:fixed;background:rgba(255,250,240,.96);border-radius:12px;padding:12px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:14px;color:#222;z-index:2}
+  #side{left:12px;top:70px;width:240px}
+  #info{right:12px;top:70px;width:260px}
+  #log{left:12px;bottom:12px;width:440px;max-height:210px;overflow:auto;font-size:13px}
+  button{margin:3px 0;padding:7px 10px;border:0;border-radius:8px;background:#3b7dd8;color:#fff;cursor:pointer;width:100%;font-size:14px;text-align:left}
+  button:disabled{background:#aaa;cursor:default}
+  button.sec{background:#e4d7b5;color:#222}
+  .bar{height:8px;background:#ddd;border-radius:4px;overflow:hidden;margin-top:4px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#d9534f,#f2c14e,#5cb85c)}
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:5}
+  #modal.show{display:flex}
+  #mbox{background:#fff;border-radius:14px;padding:20px;max-width:520px;max-height:80vh;overflow:auto;font-size:15px;color:#222}
+  #mbox p,#mbox div.l{margin:6px 0}
+  #hint{position:fixed;bottom:12px;right:12px;color:#fff;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:8px;font-size:12px;z-index:2}
+</style>
+</head>
+<body>
+<div id="top">
+  <span id="date"></span>
+  <span>Fond: <b id="fund"></b> €</span>
+  <span>Spokojnosť: <b id="avg"></b> %</span>
+  <span>Akčné body: <b id="ap"></b></span>
+  <span>Ďalšia schôdza: <b id="next"></b></span>
+</div>
+<div id="side" class="panel">
+  <b>Akcie</b>
+  <button onclick="act('visit')">Obehať vybraný byt (1 AP)</button>
+  <button onclick="act('mediate')">Sprostredkovať spor medzi susedmi (1 AP)</button>
+  <button onclick="act('help')">Pomôcť seniorovi s dverami (300 €)</button>
+  <button onclick="act('rules')">Domový poriadok: kľud po 22:00 (200 €)</button>
+  <button onclick="act('poster')">Vyvesiť pozvánku na schôdzu (1 AP)</button>
+  <button onclick="act('coffee')">Káva a koláče pre všetkých (150 €)</button>
+  <button class="sec" onclick="openAgenda()">Program schôdze…</button>
+  <b style="display:block;margin-top:10px">Stav</b>
+  <div id="status" style="font-size:13px"></div>
+</div>
+<div id="info" class="panel">
+  <b>Vyberte okno bytu</b>
+  <div id="aptInfo" style="font-size:13px;margin-top:6px">Kliknutím na okno v paneláku zobrazíte obyvateľa. Ťahaním otáčate budovu, kolieskom priblížite.</div>
+</div>
+<div id="log" class="panel"></div>
+<div id="hint">Ťahaním otáčate · kolieskom zoom · klik na okno = vybrať byt</div>
+<div id="modal"><div id="mbox"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const MONTHS=['január','február','marec','apríl','máj','jún','júl','august','september','október','november','december'];
+const FEM=['Mária','Eva','Božena','Anna','Helena','Margita','Viera','Jolana','Zuzana'];
+const FIRST=['Mária','Ondrej','Eva','Jozef','Božena','Štefan','Anna','Vladimír','Helena','Ľudovít','Margita','Juraj','Viera','Milan','Jolana','Pavol','Zuzana','Dušan'];
+const LAST=['Kováčová','Hudák','Dudášová','Mrázik','Tóthová','Veselý','Hornáková','Šimko','Nováková','Oravec','Kráľová','Mikuš','Bartošová','Halás'];
+const PHRASES=[
+  'Ďakujem, že ste prišli. Aspoň niekto sa o nás stará.',
+  'Výťah stojí tretí rok. Ak prídete na schôdzu, poviem vám to aj nahlas.',
+  'Na schôdzu prídem, len nech tam nebude toľko kriku.',
+  'Fasádu? Nech je hocijaká, len nech nie je zelená!',
+  'Som za zateplenie, len nech mi neprerobia okno na bowling.'
+];
+const FACADES=[
+  {n:'Dúhové pruhy',c:[0xff6b6b,0xffb347,0x6bcb77,0x4d96ff]},
+  {n:'Pohľadnica z Tatier',c:[0x7ec8e3,0x7ec8e3,0x7ec8e3,0x7ec8e3]},
+  {n:'Lúka s kravami',c:[0x8fd16e,0x8fd16e,0x8fd16e,0x8fd16e]},
+  {n:'Bowlingová oranž',c:[0xff7a00,0xff7a00,0xff7a00,0xff7a00]},
+  {n:'Pivová fľaša',c:[0x2e6b3f,0x2e6b3f,0x2e6b3f,0x2e6b3f]},
+  {n:'Šachovnica',c:[0x222222,0xeeeeee,0x222222,0xeeeeee]}
+];
+const PROJ=[
+  {id:'vytah',name:'Oprava výťahu',cost:3500,sym:5},
+  {id:'dvere',name:'Nové vchodové dvere',cost:2500,sym:3},
+  {id:'strecha',name:'Oprava strechy',cost:18000,sym:6},
+  {id:'solar',name:'Solárne panely na streche',cost:12000,sym:0,inc:350},
+  {id:'loggia',name:'Uzavretie loggií (prestavba, len jeden vchod)',cost:6000,sym:2,loggia:true},
+  {id:'zatep',name:'Zateplenie + voľba fasády',cost:30000,sym:8,inc:150,facade:true}
+];
+const EVENTS=[
+  {t:'Výťah na vchode C zasa stojí. Ľudia nadávajú na schodoch.',fx:()=>S.apts.forEach(a=>{if(a.e===2)a.sym-=5;})},
+  {t:'Pán z 3. poschodia sa sťažuje na psa zo susedstva.',fx:()=>{pick(S.apts).sym-=5;}},
+  {t:'Mesto ponúka dotáciu 500 € na údržbu zelene.',fx:()=>{S.fund+=500;}},
+  {t:'Pani Božena upiekla bábovku pre celý vchod!',fx:()=>{const e=Math.floor(Math.random()*4);S.apts.forEach(a=>{if(a.e===e)a.sym+=5;});}},
+  {t:'Niekto znova zaparkoval na chodníku. Vojna sa rozbieha.',fx:()=>S.apts.forEach(a=>a.sym-=1)},
+  {t:'Dedko z 1. poschodia sa pýta, kedy opravia lavičku.',fx:()=>{pick(S.apts).sym+=2;}},
+  {t:'V byte s bábätkom plače dieťa a celý vchod to počuje.',fx:()=>{const r=S.apts.filter(a=>a.type==='rodina');if(r.length)neighbors(pick(r)).forEach(o=>{if(o.type==='senior')o.tension+=6;});}},
+  {t:'Mladí v jednom z bytov majú doma diskotéku do rána.',fx:()=>{const m=S.apts.filter(a=>a.type==='mladi');if(m.length)neighbors(pick(m)).forEach(o=>{if(o.type==='senior')o.tension+=S.rules?2:8;});}}
+];
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const MONTH_S=18, ENT=4, FLOORS=7, GROUND=2.5, FH=3;
+const TOTAL_H=GROUND+FLOORS*FH;
+
+let S={month:0,clock:0,ap:3,fund:9000,income:0,poster:0,cake:0,retry:false,paused:false,over:false,
+       sel:null,agenda:[],done:new Set(),count:0,apts:[],loggiaE:0};
+let renderer,scene,camera,selBox,solarMesh,roofMesh;
+const raycaster=new THREE.Raycaster(), mouse=new THREE.Vector2();
+const winMeshes=[], carList=[], facadeMats=[];
+let camTh=0.7, camPh=1.1, camR=52;
+
+// ---------- byty a obyvatelia ----------
+const TYPE_NAME={senior:'senior',rodina:'rodina s dieťaťom',mladi:'mladí, radi sa bavia'};
+function newResident(e,f,k){
+  const first=pick(FIRST), last=pick(LAST);
+  const r=Math.random();
+  const type=r<0.45?'senior':r<0.75?'rodina':'mladi';
+  return {e,f,k,type,title:FEM.includes(first)?'pani':'pán',name:first+' '+last,
+    sym:type==='senior'?rnd(45,70):rnd(40,70),
+    grumpy:type==='senior'?Math.random()<0.3:Math.random()<0.15,
+    cake:Math.random()<0.25,fav:Math.floor(Math.random()*FACADES.length),
+    visited:false,tension:0,complained:false,friends:[],mesh:null,mat:null};
+}
+function createApts(){
+  for(let e=0;e<ENT;e++)for(let f=1;f<=FLOORS;f++)for(let k=0;k<2;k++)
+    S.apts.push(newResident(e,f,k));
+}
+function neighbors(a){return S.apts.filter(o=>o!==a&&o.e===a.e&&Math.abs(o.f-a.f)<=1);}
+function turnover(){
+  const a=pick(S.apts);
+  const n=newResident(a.e,a.f,a.k);
+  Object.assign(a,n,{mesh:a.mesh,mat:a.mat});
+  S.apts.forEach(o=>o.friends=o.friends.filter(x=>x!==a));
+  log('Byt na vchode '+'ABCD'[a.e]+', '+a.f+'. poschodie sa predal. Nový obyvateľ: '+a.title+' '+a.name+' ('+TYPE_NAME[a.type]+').');
+}
+function neighborTick(){
+  for(const a of S.apts){
+    a.tension=Math.max(0,a.tension-3);
+    let add=0,who=null;
+    for(const o of neighbors(a)){
+      if(a.type==='senior'&&o.type==='mladi'){add+=S.rules?2:8;who=who||o;}
+      if(a.type==='senior'&&o.type==='rodina'){add+=4;who=who||o;}
+      if(a.type==='rodina'&&o.type==='mladi'){add+=S.rules?1:5;who=who||o;}
+    }
+    if(add>0){
+      a.tension=clamp(a.tension+add,0,100);
+      a.sym=clamp(a.sym-add/5,0,100);
+      if(a.tension>=40&&!a.complained&&who){
+        a.complained=true;
+        log(a.title+' '+a.name+' sa sťažuje na hluk od suseda '+who.title+' '+who.name+'.');
+      }
+    }
+    if(a.tension<20) a.complained=false;
+  }
+  for(const a of S.apts)for(const b of neighbors(a)){
+    if(a.visited&&b.visited&&a.sym>=65&&b.sym>=65&&!a.friends.includes(b)){
+      a.friends.push(b);b.friends.push(a);
+      log(a.title+' '+a.name+' a '+b.title+' '+b.name+' sa spriatelili. Už si pomáhajú s nákupom.');
+    }
+  }
+}
+
+// ---------- scéna ----------
+function setup(){
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true;
+  renderer.domElement.style.position='fixed';
+  renderer.domElement.style.inset='0';
+  document.body.prepend(renderer.domElement);
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x9fd3f0);
+  scene.fog=new THREE.Fog(0x9fd3f0,110,260);
+  camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,600);
+  scene.add(new THREE.AmbientLight(0xffffff,0.65));
+  const sun=new THREE.DirectionalLight(0xfff3d6,0.9);
+  sun.position.set(40,70,30);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,far:250});
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sun);
+  addEventListener('resize',()=>{
+    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+  });
+}
+function lam(hex){return new THREE.MeshLambertMaterial({color:hex});}
+function box(w,h,d,mat,x,y,z){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+}
+function tree(x,z,s){
+  const g=new THREE.Group();
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(0.25*s,0.35*s,2*s,6),lam(0x6b4a2b));
+  t.position.y=s;
+  const c=new THREE.Mesh(new THREE.SphereGeometry(1.8*s,8,6),lam(pick([0x3f8f3a,0x58a448,0x2f7a3a])));
+  c.position.y=2.8*s;c.castShadow=true;
+  g.add(t,c);g.position.set(x,0,z);scene.add(g);
+}
+function car(x,z,speed){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(3.2,1,1.6),lam(pick([0xd9534f,0x3b7dd8,0xf2f2f2,0x6c757d,0xf2c14e])));
+  body.position.y=0.6;
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.8,1.4),lam(0x9fd3f0));
+  cab.position.set(-0.2,1.4,0);
+  g.add(body,cab);g.position.set(x,0,z);scene.add(g);
+  carList.push({g,speed});
+}
+function buildCity(){
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),lam(0x7fb563));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(400,7),lam(0x4a4a52));
+  road.rotation.x=-Math.PI/2;road.position.set(0,0.02,15);scene.add(road);
+  const walk=new THREE.Mesh(new THREE.PlaneGeometry(400,3),lam(0xd8d2c4));
+  walk.rotation.x=-Math.PI/2;walk.position.set(0,0.03,10.5);scene.add(walk);
+  for(let x=-120;x<=120;x+=6){
+    const dash=new THREE.Mesh(new THREE.PlaneGeometry(3,0.3),new THREE.MeshBasicMaterial({color:0xffffff}));
+    dash.rotation.x=-Math.PI/2;dash.position.set(x,0.05,15);scene.add(dash);
+  }
+  for(let i=-7;i<=7;i++){
+    tree(i*15+rnd(-3,3),24+rnd(-2,2),rnd(1,1.4));
+    tree(i*15+rnd(-3,3),-24+rnd(-2,2),rnd(1,1.4));
+  }
+  for(let i=0;i<8;i++) car(rnd(-100,100),pick([14.2,15.8]),pick([-1,1])*rnd(3,6));
+}
+function buildBuilding(){
+  const seamMat=lam(0xbfb3a0), darkMat=lam(0x3a4a5a), balMat=lam(0xbfb8a8);
+  for(let e=0;e<ENT;e++){
+    const m=lam(0xe8d9a8);
+    facadeMats.push(m);
+    const x0=-10+e*5;
+    box(5,TOTAL_H,8,m,x0+2.5,TOTAL_H/2,0);
+    box(1.0,2.0,0.2,lam(0x6b4b2b),x0+2.5,1.0,4.1);
+    for(let f=0;f<=FLOORS;f++) box(5,0.12,0.1,seamMat,x0+2.5,GROUND+f*FH,4.05);
+    for(let f=1;f<=FLOORS;f++)for(const dx of[1.2,3.8]){
+      const w=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,0.2),darkMat);
+      w.position.set(x0+dx,GROUND+(f-1)*FH+1.5,-4.1);scene.add(w);
+    }
+  }
+  for(const a of S.apts){
+    const x=-10+a.e*5+(a.k?3.8:1.2), base=GROUND+(a.f-1)*FH;
+    a.mat=lam(0xffffff);
+    a.mesh=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,0.2),a.mat);
+    a.mesh.position.set(x,base+1.5,4.1);
+    a.mesh.userData.apt=a;scene.add(a.mesh);winMeshes.push(a.mesh);
+    box(1.9,0.15,1.2,balMat,x,base+0.08,4.6);
+  }
+  roofMesh=box(20.4,0.6,8.4,lam(0x555b60),0,TOTAL_H+0.3,0);
+  solarMesh=box(14,0.15,5,lam(0x1d3f7a),0,TOTAL_H+0.7,0);
+  solarMesh.visible=false;
+  selBox=new THREE.Mesh(new THREE.BoxGeometry(1.9,1.9,0.1),new THREE.MeshBasicMaterial({color:0xffe066,wireframe:true}));
+  selBox.visible=false;scene.add(selBox);
+}
+
+// ---------- hra ----------
+function log(t){
+  const d=document.getElementById('log');
+  const p=document.createElement('div');p.textContent='• '+t;
+  d.prepend(p);while(d.children.length>40)d.lastChild.remove();
+}
+function avgSym(){return S.apts.reduce((s,a)=>s+a.sym,0)/S.apts.length;}
+function act(name){
+  if(S.over) return;
+  if(name==='visit'){
+    if(!S.sel){log('Najprv vyberte byt v paneláku.');return;}
+    if(S.ap<1){log('Došli akčné body. Ďalší mesiac.');return;}
+    S.ap--;
+    const a=S.sel;
+    const bonus=a.visited?3:(a.grumpy?4:9);
+    a.sym=clamp(a.sym+bonus,0,100);a.visited=true;
+    log(a.title+' '+a.name+': „'+pick(PHRASES)+'“');
+    renderApt();
+  }else if(name==='poster'){
+    if(S.ap<1){log('Došli akčné body.');return;}
+    S.ap--;S.poster=Math.min(30,S.poster+10);
+    log('Pozvánka vyvesená na všetkých vchodoch. Účasť stúpa.');
+  }else if(name==='mediate'){
+    if(!S.sel){log('Najprv vyberte byt.');return;}
+    if(S.ap<1){log('Došli akčné body.');return;}
+    const a=S.sel;
+    const p=neighbors(a).filter(o=>o.type!==a.type).sort((x,y)=>y.tension-x.tension)[0];
+    if(!p){log('Pri '+a.title+' '+a.name+' nie je žiadny spor so susedmi.');return;}
+    S.ap--;
+    a.tension=clamp(a.tension-30,0,100);p.tension=clamp(p.tension-30,0,100);
+    a.sym=clamp(a.sym+4,0,100);p.sym=clamp(p.sym+4,0,100);
+    log('Sprostredkovali ste rozhovor: '+a.title+' '+a.name+' a '+p.title+' '+p.name+'. Obaja sa trochu zmierili.');
+  }else if(name==='help'){
+    if(!S.sel){log('Najprv vyberte byt.');return;}
+    if(S.sel.type!=='senior'){log('Pomoc s dverami je pre seniorov. Vybraný byt ju nepotrebuje.');return;}
+    if(S.fund<300){log('Na pomoc nie sú peniaze vo fonde.');return;}
+    S.fund-=300;
+    const a=S.sel;
+    a.sym=clamp(a.sym+8,0,100);a.tension=clamp(a.tension-15,0,100);
+    log('Dali ste nové madlo a pridržiavanie pri dverách. '+a.title+' '+a.name+' je vďačná.');
+  }else if(name==='rules'){
+    if(S.rules){log('Domový poriadok už platí.');return;}
+    if(S.fund<200){log('Na tlač domového poriadku nie sú peniaze.');return;}
+    S.fund-=200;S.rules=true;
+    S.apts.forEach(a=>{if(a.type==='mladi')a.sym=clamp(a.sym-2,0,100);});
+    log('Domový poriadok: kľud po 22:00, diskotéky len v suteréne. Mladí sú z toho mierne nešťastní.');
+  }else if(name==='coffee'){
+    if(S.fund<150){log('Na kávu nie sú peniaze vo fonde.');return;}
+    S.fund-=150;S.cake=20;
+    S.apts.forEach(a=>a.sym=clamp(a.sym+2,0,100));
+    log('Káva a koláče v suteréne. Všetci sú milší.');
+  }
+  uiUpdate();
+}
+function monthTick(){
+  S.month++;S.ap=3;
+  S.fund+=S.apts.length*20+S.income;
+  for(const a of S.apts) a.sym-=a.grumpy?1.2:0.3;
+  if(Math.random()<0.6){const ev=pick(EVENTS);log(ev.t);ev.fx();}
+  if(Math.random()<0.15) turnover();
+  neighborTick();
+  S.apts.forEach(a=>a.sym=clamp(a.sym,0,100));
+  if(S.month%6===0||S.retry) runMeeting();
+  uiUpdate();
+}
+
+// ---------- schôdza ----------
+function runMeeting(){
+  S.paused=true;
+  const retry=S.retry, need=Math.ceil(S.apts.length*(retry?0.3:0.5));
+  const present=S.apts.filter(a=>Math.random()<clamp(a.sym/100*0.8+S.poster/100+(a.cake?S.cake/100:0),0.02,0.95));
+  S.poster=0;S.cake=0;
+  if(present.length<need){
+    if(retry) return gameOver('Na opakovanú schôdzu nedorazil nikto. Spoločenstvo sa rozpadlo a dom preberá mesto.');
+    S.retry=true;
+    S.apts.forEach(a=>a.sym=clamp(a.sym-4,0,100));
+    return showModal('Schôdza sa nekonala',[
+      'Prišlo '+present.length+' z '+S.apts.length+' vlastníkov, treba aspoň '+need+'.',
+      'Schôdza sa zopakuje o mesiac, tentoraz stačí 30 % účasti. Všetci sú nazlostení (−4 spokojnosť).'
+    ],'Pokračovať');
+  }
+  S.retry=false;
+  const lines=['Prišlo '+present.length+' z '+S.apts.length+' vlastníkov. Schôdza je uznášaniaschopná.'];
+  for(const id of S.agenda){
+    const P=PROJ.find(p=>p.id===id);
+    if(S.fund<P.cost){lines.push('✗ '+P.name+': fond nestačí ('+P.cost.toLocaleString('sk')+' €).');continue;}
+    let yes,pass;
+    if(P.loggia){
+      const ent=present.filter(a=>a.e===S.loggiaE);
+      yes=ent.filter(a=>Math.random()<clamp(a.sym/100+0.1,0,1)).length;
+      pass=ent.length>0&&yes>ent.length/2;
+    }else{
+      yes=present.filter(a=>Math.random()<clamp(a.sym/100+0.15,0,1)).length;
+      pass=yes>present.length/2;
+    }
+    if(!pass){lines.push('✗ '+P.name+': neschválené ('+yes+' za).');continue;}
+    S.fund-=P.cost;S.done.add(P.id);S.income+=P.inc||0;S.count++;
+    if(P.loggia) S.apts.forEach(a=>{if(a.e===S.loggiaE)a.sym+=P.sym;});
+    else S.apts.forEach(a=>a.sym+=P.sym);
+    if(P.id==='strecha') roofMesh.material.color.setHex(0x8b3a3a);
+    if(P.id==='solar') solarMesh.visible=true;
+    if(P.facade){
+      const opts=[...FACADES].sort(()=>Math.random()-0.5).slice(0,3);
+      const tally=opts.map(()=>0);
+      for(const a of present){
+        let idx=opts.findIndex(o=>FACADES.indexOf(o)===a.fav);
+        if(idx<0) idx=Math.floor(Math.random()*opts.length);
+        tally[idx]++;
+      }
+      const w=tally.indexOf(Math.max(...tally));
+      lines.push('Fasáda: na výber boli '+opts.map(o=>o.n).join(', ')+'. Vyhrala „'+opts[w].n+'“ ('+tally[w]+' hlasov).');
+      const chosen=FACADES.indexOf(opts[w]);
+      facadeMats.forEach((m,e)=>m.color.setHex(FACADES[chosen].c[e]));
+    }
+    lines.push('✓ '+P.name+': schválené ('+yes+' za).');
+  }
+  S.agenda=[];
+  S.apts.forEach(a=>a.sym=clamp(a.sym,0,100));
+  const avg=avgSym();
+  if(avg<25) return gameOver('Obyvatelia ťa odvolali. Priemerná spokojnosť klesla pod 25 %.');
+  showModal('Výsledok schôdze',lines,'Pokračovať');
+}
+function showModal(title,lines,btn){
+  let h='<h3 style="margin:0 0 8px">'+title+'</h3>';
+  for(const l of lines) h+='<div class="l">'+l+'</div>';
+  h+='<div style="margin-top:12px"><button onclick="closeModal()">'+btn+'</button></div>';
+  document.getElementById('mbox').innerHTML=h;
+  document.getElementById('modal').classList.add('show');
+  S.paused=true;
+  uiUpdate();
+}
+function closeModal(){
+  document.getElementById('modal').classList.remove('show');
+  if(!S.over) S.paused=false;
+}
+function gameOver(reason){
+  S.over=true;
+  const avg=Math.round(avgSym());
+  const rating=avg>=70?'Obľúbený správca, aj s fasádou z pivových fliaš.':avg>=40?'Správca, ktorý nikomu nepáli, ale ani nikoho nenadchol.':'Správca, na ktorého sa obyvatelia sťažujú aj v spánku.';
+  showModal('Koniec hry',[reason,'Schválené projekty: '+S.done.size+'. Priemerná spokojnosť: '+avg+' %.','Ocenenie: '+rating],'Nová hra');
+  document.querySelector('#mbox button').onclick=()=>location.reload();
+}
+
+// ---------- program schôdze ----------
+function openAgenda(){
+  S.paused=true;
+  let h='<h3 style="margin:0 0 6px">Program schôdze</h3><p style="font-size:13px">Vyberte body na najbližšiu schôdzu (max 3). Prestavbu v jednom vchode schvaľujú len jeho obyvatelia.</p>';
+  for(const P of PROJ){
+    const done=S.done.has(P.id), on=S.agenda.includes(P.id);
+    h+='<button class="'+(on?'':'sec')+'" '+(done?'disabled':'')+' onclick="toggleProj(\''+P.id+'\')">'+(done?'✓ ':on?'☑ ':'☐ ')+P.name+' – '+P.cost.toLocaleString('sk')+' €</button>';
+  }
+  h+='<div style="margin-top:12px"><button onclick="closeModal()">Zavrieť</button></div>';
+  document.getElementById('mbox').innerHTML=h;
+  document.getElementById('modal').classList.add('show');
+}
+function toggleProj(id){
+  const i=S.agenda.indexOf(id);
+  if(i>=0) S.agenda.splice(i,1);
+  else if(S.agenda.length<3){
+    S.agenda.push(id);
+    if(id==='loggia') S.loggiaE=S.sel?S.sel.e:0;
+  }
+  openAgenda();uiUpdate();
+}
+
+// ---------- výber bytu ----------
+function selectApt(a){
+  S.sel=a;
+  selBox.position.set(a.mesh.position.x,a.mesh.position.y,4.25);
+  selBox.visible=true;
+  renderApt();
+}
+function renderApt(){
+  const a=S.sel;if(!a) return;
+  const fav=a.visited?'<br>Najradšej by mal fasádu: <b>'+FACADES[a.fav].n+'</b>':'<br><i>Ešte ste ho nenavštívili, názor nepozná.</i>';
+  document.getElementById('aptInfo').innerHTML='<b>'+a.title+' '+a.name+'</b><br>Vchod '+'ABCD'[a.e]+', '+a.f+'. poschodie'+
+    (a.grumpy?' · rozhnevaný':'')+(a.cake?' · milovník koláčov':'')+
+    '<br>Typ: '+TYPE_NAME[a.type]+
+    '<br>Spokojnosť: '+Math.round(a.sym)+' %<div class="bar"><i style="width:'+clamp(a.sym,0,100)+'%"></i></div>'+
+    (a.tension>0?'Napätie so susedmi: '+Math.round(a.tension)+' %<br>':'')+
+    (a.friends.length?'Kamaráti: '+a.friends.map(f=>f.name).join(', ')+'<br>':'')+fav;
+}
+function uiUpdate(){
+  document.getElementById('date').textContent=MONTHS[S.month%12]+' '+(2027+Math.floor(S.month/12));
+  document.getElementById('fund').textContent=Math.round(S.fund).toLocaleString('sk');
+  document.getElementById('avg').textContent=Math.round(avgSym());
+  document.getElementById('ap').textContent=S.ap;
+  const nx=(6-S.month%6)%6;
+  document.getElementById('next').textContent=nx===0?'práve teraz':'o '+nx+' mes.';
+  const names=S.agenda.map(id=>PROJ.find(p=>p.id===id).name);
+  document.getElementById('status').innerHTML='Pozvánky: '+S.poster+' % · Káva: '+(S.cake?'áno':'nie')+
+    '<br>Program: '+(names.length?names.join(', '):'prázdny')+
+    (S.retry?'<br><b>Opakovaná schôdza!</b>':'');
+}
+
+// ---------- vstup ----------
+let dragging=false,moved=0,lastX=0,lastY=0;
+function pickAt(x,y){
+  mouse.x=(x/innerWidth)*2-1;mouse.y=-(y/innerHeight)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+  const hits=raycaster.intersectObjects(winMeshes);
+  if(hits.length) selectApt(hits[0].object.userData.apt);
+}
+function inputSetup(){
+  renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;moved=0;lastX=e.clientX;lastY=e.clientY;});
+  addEventListener('pointermove',e=>{
+    if(!dragging) return;
+    const dx=e.clientX-lastX,dy=e.clientY-lastY;
+    moved+=Math.abs(dx)+Math.abs(dy);lastX=e.clientX;lastY=e.clientY;
+    camTh-=dx*0.006;camPh=clamp(camPh-dy*0.004,0.35,1.45);
+  });
+  addEventListener('pointerup',e=>{
+    if(dragging&&moved<6) pickAt(e.clientX,e.clientY);
+    dragging=false;
+  });
+  renderer.domElement.addEventListener('wheel',e=>{camR=clamp(camR+e.deltaY*0.05,25,95);},{passive:true});
+}
+
+// ---------- slučka ----------
+let lastT=performance.now();
+function loop(now){
+  const dt=Math.min(0.1,(now-lastT)/1000);lastT=now;
+  if(!S.paused&&!S.over){
+    S.clock+=dt;
+    if(S.clock>=MONTH_S){S.clock=0;monthTick();}
+  }
+  for(const a of S.apts) a.mat.color.setHSL(clamp(a.sym,0,100)/100*0.33,0.7,0.6);
+  for(const c of carList){
+    c.g.position.x+=c.speed*dt;
+    if(c.g.position.x>130)c.g.position.x=-130;
+    if(c.g.position.x<-130)c.g.position.x=130;
+  }
+  camera.position.set(Math.sin(camTh)*Math.sin(camPh)*camR,Math.cos(camPh)*camR+6,Math.cos(camTh)*Math.sin(camPh)*camR);
+  camera.lookAt(0,11,0);
+  renderer.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+
+setup();
+createApts();
+buildCity();
+buildBuilding();
+inputSetup();
+log('Vitajte, ste novým správcom domu. Prvá schôdza bude v júli. Okná sfarbené do zelena sú spokojní obyvatelia, červené sú nahnevaní.');
+uiUpdate();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

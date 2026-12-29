@@ -1,6 +1,6 @@
 # Správca paneláku: plán
 
-Predloha: `manazer-panelaku.html` (zatiaľ nie je v repozitári).
+Predloha: `reference/manazer-panelaku.html`, rozbor v `docs/MECHANIKY.md`.
 
 Cieľová platforma: **Windows (Win64)**.
 
@@ -26,4 +26,7 @@ Kroky 1 až 8 sa upravia podľa HTML hry, aby sa z nej nič nestratilo.
 
 ## Stav
 
-Krok 0: kostra projektu je napísaná, **ešte neskompilovaná**. Rozbor HTML hry chýba.
+- Krok 0: rozbor hotový; kostra projektu **ešte neskompilovaná v Unreale**.
+- Krok 1: pravidlá sú v `Source/Panelak/*/Core`, testy `Tests/core/run.sh` (g++).
+  Build v Unreale (`Scripts\verify.bat`) **ešte nebežal**.
+- Krok 2 začať až po úspešnom `Scripts\verify.bat`.
