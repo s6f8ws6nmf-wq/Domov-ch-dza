@@ -14,3 +14,8 @@ Windows:
 
     set UE_ROOT=C:\Program Files\Epic Games\UE_5.x
     Scripts\verify.bat
+
+## Verzia do prehliadača
+
+`web/dist/spravca-panelaku.html` je hrateľná verzia. Pravidlá v nej sú preložené
+priamo z C++ jadra. Po zmene pravidiel ju znova zloží `web/build.sh` (treba emscripten).

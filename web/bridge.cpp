@@ -1,0 +1,125 @@
+// Most medzi pravidlami hry (C++) a strankou v prehliadaci.
+#include "Core/PanelakSim.h"
+
+#include <emscripten.h>
+#include <memory>
+#include <string>
+
+using namespace panelak;
+
+static std::unique_ptr<Game> G;
+static std::string Out;
+
+static std::string N(double V) { return std::to_string(static_cast<long long>(V + (V < 0 ? -0.5 : 0.5))); }
+static const char* B(bool V) { return V ? "true" : "false"; }
+
+template <class T, class F>
+static std::string List(const T& Items, F Each)
+{
+	std::string S = "[";
+	for (const auto& I : Items)
+	{
+		if (S.size() > 1) S += ",";
+		S += Each(I);
+	}
+	return S + "]";
+}
+
+extern "C"
+{
+EMSCRIPTEN_KEEPALIVE void pn_new(unsigned Seed) { G = std::make_unique<Game>(Seed); }
+
+EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
+{
+	ActionResult R = ActionResult::Ok;
+	switch (What)
+	{
+	case 0: R = G->Visit(Arg); break;
+	case 1: R = G->Poster(); break;
+	case 2: R = G->Mediate(Arg); break;
+	case 3: R = G->HelpSenior(Arg); break;
+	case 4: R = G->HouseRules(); break;
+	case 5: R = G->Coffee(); break;
+	case 6: R = G->Verify(Arg); break;
+	case 7: R = G->Repair(static_cast<Device>(Arg)); break;
+	case 8: R = G->SetStaff(static_cast<Staff>(Arg), !G->Hired[Arg]); break;
+	case 9: R = G->SetFee(Arg); break;
+	case 10: R = G->TakeLoan(); break;
+	case 11: R = G->RepayLoan(); break;
+	case 12: R = G->CollectRequests(); break;
+	case 13: G->ToggleRequest(Arg); break;
+	case 14: G->ToggleAgenda(static_cast<Project>(Arg % 10), Arg / 10); break;
+	}
+	return static_cast<int>(R);
+}
+
+EMSCRIPTEN_KEEPALIVE int pn_month() { return G->AdvanceMonth() ? 1 : 0; }
+
+EMSCRIPTEN_KEEPALIVE const char* pn_state()
+{
+	const Game& g = *G;
+	std::string S = "{\"month\":" + N(g.Month) + ",\"ap\":" + N(g.ActionPoints) + ",\"fund\":" + N(g.Fund)
+		+ ",\"income\":" + N(g.Income) + ",\"poster\":" + N(g.PosterBonus) + ",\"cake\":" + N(g.CakeBonus)
+		+ ",\"facade\":" + N(g.Facade) + ",\"rules\":" + B(g.Rules) + ",\"retry\":" + B(g.Retry)
+		+ ",\"over\":" + B(g.Over) + ",\"fee\":" + N(g.Fee) + ",\"loan\":" + N(g.Loan)
+		+ ",\"clean\":" + N(g.Cleanliness) + ",\"rating\":" + N(g.Rating()) + ",\"avg\":" + N(g.AverageSympathy())
+		+ ",\"loggia\":" + N(g.LoggiaEntrance)
+		+ ",\"fin\":[" + N(g.LastFinances.Fees) + "," + N(g.LastFinances.ProjectIncome) + ","
+		+ N(g.LastFinances.Wages) + "," + N(g.LastFinances.Interest) + "]";
+	S += ",\"done\":" + List(g.Done, [](bool D) { return std::string(B(D)); });
+	S += ",\"hired\":" + List(g.Hired, [](bool D) { return std::string(B(D)); });
+	S += ",\"agenda\":" + List(g.Agenda, [](Project P) { return N(static_cast<int>(P)); });
+	S += ",\"devices\":" + List(g.Devices, [](const DeviceState& D) {
+		return "[" + N(D.Condition) + "," + B(D.Broken) + "]"; });
+	S += ",\"requests\":" + List(g.Requests, [](const Request& Q) {
+		return "{\"id\":" + N(Q.Id) + ",\"flat\":" + N(Q.Flat) + ",\"kind\":" + N(static_cast<int>(Q.Kind))
+			+ ",\"state\":" + N(static_cast<int>(Q.State)) + ",\"created\":" + N(Q.Created) + "}"; });
+	std::string Flats = "[";
+	for (int I = 0; I < FlatCount; ++I)
+	{
+		const Resident& R = g.Residents[I];
+		if (I) Flats += ",";
+		Flats += "{\"e\":" + N(R.Entrance) + ",\"f\":" + N(R.Floor) + ",\"k\":" + N(R.Flat)
+			+ ",\"type\":" + N(static_cast<int>(R.Type)) + ",\"first\":" + N(R.FirstName) + ",\"last\":" + N(R.LastName)
+			+ ",\"female\":" + B(R.Female) + ",\"sym\":" + N(R.Sympathy) + ",\"tension\":" + N(R.Tension)
+			+ ",\"grumpy\":" + B(R.Grumpy) + ",\"cake\":" + B(R.LikesCake) + ",\"fav\":" + N(R.FavouriteFacade)
+			+ ",\"visited\":" + B(R.Visited) + ",\"reported\":" + N(R.Reported) + ",\"suspected\":" + B(R.Suspected)
+			+ ",\"thought\":" + N(static_cast<int>(g.ThoughtOf(I)))
+			+ ",\"friends\":" + List(R.Friends, [](int F) { return N(F); }) + "}";
+	}
+	Out = S + ",\"flats\":" + Flats + "]}";
+	return Out.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE const char* pn_notes()
+{
+	Out = List(G->Notes, [](const Note& X) {
+		return "[" + N(static_cast<int>(X.Kind)) + "," + N(X.A) + "," + N(X.B) + "]"; });
+	G->Notes.clear();
+	return Out.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE const char* pn_meeting()
+{
+	const Meeting& M = G->LastMeeting;
+	auto Ints = [](const std::array<int, FacadeOptions>& A) { return List(A, [](int V) { return N(V); }); };
+	Out = "{\"outcome\":" + N(static_cast<int>(M.Outcome)) + ",\"present\":" + N(M.Present)
+		+ ",\"needed\":" + N(M.Needed) + ",\"facade\":" + B(M.FacadeVoted) + ",\"options\":" + Ints(M.Options)
+		+ ",\"tally\":" + Ints(M.Tally) + ",\"winner\":" + N(M.Winner)
+		+ ",\"votes\":" + List(M.Votes, [](const Vote& V) {
+			return "[" + N(static_cast<int>(V.Which)) + "," + N(static_cast<int>(V.Outcome)) + "," + N(V.Yes) + "]"; })
+		+ ",\"requests\":" + List(M.Requests, [](const RequestVote& V) {
+			return "[" + N(static_cast<int>(V.Kind)) + "," + N(static_cast<int>(V.Outcome)) + "," + N(V.Yes) + "]"; })
+		+ "}";
+	return Out.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE const char* pn_settlement()
+{
+	const Settlement& S = G->LastSettlement;
+	Out = "{\"year\":" + N(S.Year) + ",\"cost\":" + N(S.Cost) + ",\"real\":" + N(S.RealPersonMonths)
+		+ ",\"reported\":" + N(S.ReportedPersonMonths) + ",\"wrong\":" + N(S.WrongFlats)
+		+ ",\"over\":" + N(S.Overcharged) + ",\"max\":" + N(S.MaxOvercharge) + "}";
+	return Out.c_str();
+}
+}
