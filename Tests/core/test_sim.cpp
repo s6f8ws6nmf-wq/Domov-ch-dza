@@ -34,13 +34,20 @@ int main()
 		G.Residents[0].Sympathy = 50;
 		EXPECT(G.Visit(0) == ActionResult::Ok);
 		EXPECT(G.Residents[0].Sympathy == 59 && G.Residents[0].Visited);
+		EXPECT(G.Visit(0) == ActionResult::AlreadyDone && G.ActionPoints == 2);
+		G.Month = 1;
 		EXPECT(G.Visit(0) == ActionResult::Ok);
 		EXPECT(G.Residents[0].Sympathy == 62);
 		EXPECT(G.Poster() == ActionResult::Ok);
+		G.Month = 2;
 		EXPECT(G.Visit(0) == ActionResult::NoActionPoints);
 		EXPECT(G.Visit(-1) == ActionResult::NoFlatSelected);
 		EXPECT(G.HouseRules() == ActionResult::Ok && G.Fund == 8800);
 		EXPECT(G.HouseRules() == ActionResult::AlreadyDone);
+		G.Fund = 1000;
+		EXPECT(G.Coffee() == ActionResult::Ok);
+		EXPECT(G.Coffee() == ActionResult::AlreadyDone && G.Fund == 850);
+		G.CakeBonus = 0;
 		G.Fund = 100;
 		EXPECT(G.Coffee() == ActionResult::NoMoney);
 	}
@@ -92,6 +99,20 @@ int main()
 		EXPECT(!G.Residents[0].Friends.empty());
 		G.Turnover(1);
 		for (int F : G.Residents[0].Friends) EXPECT(F != 1);
+	}
+	{
+		Game G(7);
+		Resident Low = G.Residents[0], High = G.Residents[0];
+		Low.Floor = 1;
+		High.Floor = Floors;
+		EXPECT(Game::Interest(High, Project::Lift) > Game::Interest(Low, Project::Lift));
+		EXPECT(Game::Interest(High, Project::Roof) > Game::Interest(Low, Project::Roof));
+		EXPECT(Game::Interest(Low, Project::Door) > Game::Interest(High, Project::Door));
+		for (Resident& R : G.Residents) R.Tension = 0;
+		EXPECT(G.Mediate(0) == ActionResult::NoDispute && G.ActionPoints == 3);
+		G.Done[static_cast<int>(Project::Lift)] = true;
+		G.ApplyEvent(HouseEvent::LiftBroken);
+		EXPECT(G.Notes.empty());
 	}
 	// vela nahodnych hier: hodnoty ostanu v medziach a hra sa nerozbije
 	for (std::uint32_t Seed = 0; Seed < 500; ++Seed)

@@ -46,6 +46,8 @@ struct Resident
 	bool Visited = false;
 	bool Complained = false;
 	std::vector<int> Friends;
+	int LastVisitMonth = -1;
+	bool Helped = false;
 };
 
 enum class NoteKind { Event, Sold, NoiseComplaint, Friendship };
@@ -107,6 +109,8 @@ public:
 
 	std::vector<int> Neighbours(int Flat) const;
 	double AverageSympathy() const;
+	// ako velmi obyvatel o projekt stoji: kladne = pomaha mu, zaporne = len ho plati
+	static double Interest(const Resident& Who, Project Which);
 	static int FlatIndex(int Entrance, int Floor, int Flat);
 
 	std::vector<Resident> Residents;

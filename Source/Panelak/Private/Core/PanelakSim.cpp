@@ -77,6 +77,27 @@ std::vector<int> Game::Neighbours(int Flat) const
 	return Out;
 }
 
+double Game::Interest(const Resident& Who, Project Which)
+{
+	const bool Senior = Who.Type == ResidentType::Senior;
+	switch (Which)
+	{
+	case Project::Lift:  // cim vyssie byva, tym viac ho potrebuje
+		return (Who.Floor - 3) * 0.08 + (Senior && Who.Floor > 2 ? 0.15 : 0.0);
+	case Project::Door:
+		return Who.Floor == 1 ? 0.25 : 0.0;
+	case Project::Roof:  // zateka hornym poschodiam
+		return Who.Floor == Floors ? 0.4 : Who.Floor == Floors - 1 ? 0.15 : -0.05;
+	case Project::Solar:
+		return Senior ? -0.1 : 0.05;
+	case Project::Loggia:
+		return Who.Type == ResidentType::Family ? 0.2 : 0.0;
+	case Project::Insulation:
+		return Senior ? -0.05 : 0.1;
+	}
+	return 0.0;
+}
+
 double Game::AverageSympathy() const
 {
 	double Sum = 0;
@@ -88,9 +109,11 @@ ActionResult Game::Visit(int Flat)
 {
 	if (Over) return ActionResult::GameOver;
 	if (!IsFlat(Flat)) return ActionResult::NoFlatSelected;
+	Resident& R = Residents[Flat];
+	if (R.LastVisitMonth == Month) return ActionResult::AlreadyDone;
 	if (ActionPoints < 1) return ActionResult::NoActionPoints;
 	--ActionPoints;
-	Resident& R = Residents[Flat];
+	R.LastVisitMonth = Month;
 	R.Sympathy = Clamp100(R.Sympathy + (R.Visited ? 3 : R.Grumpy ? 4 : 9));
 	R.Visited = true;
 	return ActionResult::Ok;
@@ -99,6 +122,7 @@ ActionResult Game::Visit(int Flat)
 ActionResult Game::Poster()
 {
 	if (Over) return ActionResult::GameOver;
+	if (PosterBonus >= 30) return ActionResult::AlreadyDone;
 	if (ActionPoints < 1) return ActionResult::NoActionPoints;
 	--ActionPoints;
 	PosterBonus = std::min(30, PosterBonus + 10);
@@ -113,7 +137,7 @@ ActionResult Game::Mediate(int Flat)
 	Resident& R = Residents[Flat];
 	int Partner = -1;
 	for (int I : Neighbours(Flat))
-		if (Residents[I].Type != R.Type && (Partner < 0 || Residents[I].Tension > Residents[Partner].Tension))
+		if (Residents[I].Type != R.Type && (R.Tension > 0 || Residents[I].Tension > 0) && (Partner < 0 || Residents[I].Tension > Residents[Partner].Tension))
 			Partner = I;
 	if (Partner < 0) return ActionResult::NoDispute;
 	--ActionPoints;
@@ -131,8 +155,10 @@ ActionResult Game::HelpSenior(int Flat)
 	if (!IsFlat(Flat)) return ActionResult::NoFlatSelected;
 	Resident& R = Residents[Flat];
 	if (R.Type != ResidentType::Senior) return ActionResult::NotSenior;
+	if (R.Helped) return ActionResult::AlreadyDone;
 	if (Fund < 300) return ActionResult::NoMoney;
 	Fund -= 300;
+	R.Helped = true;
 	R.Sympathy = Clamp100(R.Sympathy + 8);
 	R.Tension = Clamp100(R.Tension - 15);
 	return ActionResult::Ok;
@@ -153,6 +179,7 @@ ActionResult Game::HouseRules()
 ActionResult Game::Coffee()
 {
 	if (Over) return ActionResult::GameOver;
+	if (CakeBonus > 0) return ActionResult::AlreadyDone;
 	if (Fund < 150) return ActionResult::NoMoney;
 	Fund -= 150;
 	CakeBonus = 20;
@@ -186,6 +213,7 @@ int Game::RandomOfType(ResidentType Type)
 
 void Game::ApplyEvent(HouseEvent Which)
 {
+	if (Which == HouseEvent::LiftBroken && Done[static_cast<int>(Project::Lift)]) return;
 	Notes.push_back({NoteKind::Event, static_cast<int>(Which), -1});
 	switch (Which)
 	{
@@ -228,7 +256,7 @@ void Game::NeighbourTick()
 	for (int I = 0; I < FlatCount; ++I)
 	{
 		Resident& R = Residents[I];
-		R.Tension = std::max(0.0, R.Tension - 3);
+		R.Tension = std::max(0.0, R.Tension * 0.7 - 1);
 		int Add = 0;
 		int Who = -1;
 		for (int J : Neighbours(I))
@@ -238,6 +266,7 @@ void Game::NeighbourTick()
 			if (R.Type == ResidentType::Senior && Theirs == ResidentType::Young) Noise = Rules ? 2 : 8;
 			if (R.Type == ResidentType::Senior && Theirs == ResidentType::Family) Noise = 4;
 			if (R.Type == ResidentType::Family && Theirs == ResidentType::Young) Noise = Rules ? 1 : 5;
+			if (std::find(R.Friends.begin(), R.Friends.end(), J) != R.Friends.end()) Noise = 0;  // kamaratom sa odpusta
 			if (Noise > 0)
 			{
 				Add += Noise;
@@ -247,13 +276,13 @@ void Game::NeighbourTick()
 		if (Add > 0)
 		{
 			R.Tension = Clamp100(R.Tension + Add);
-			R.Sympathy = Clamp100(R.Sympathy - Add / 5.0);
 			if (R.Tension >= 40 && !R.Complained)
 			{
 				R.Complained = true;
 				Notes.push_back({NoteKind::NoiseComplaint, I, Who});
 			}
 		}
+		R.Sympathy = Clamp100(R.Sympathy - R.Tension / 50);
 		if (R.Tension < 20) R.Complained = false;
 	}
 	for (int I = 0; I < FlatCount; ++I)
@@ -289,7 +318,14 @@ bool Game::AdvanceMonth()
 	++Month;
 	ActionPoints = ActionPointsPerMonth;
 	Fund += FlatCount * 20 + Income;
-	for (Resident& R : Residents) R.Sympathy -= R.Grumpy ? 1.2 : 0.3;
+	for (Resident& R : Residents)
+	{
+		R.Sympathy -= R.Grumpy ? 0.8 : 0.2;
+		if (!Done[static_cast<int>(Project::Lift)] && R.Entrance == 2 && R.Floor > 2)
+			R.Sympathy -= R.Type == ResidentType::Senior ? 1.0 : 0.5;
+		if (!Done[static_cast<int>(Project::Roof)] && R.Floor == Floors) R.Sympathy -= 0.8;
+		if (!Done[static_cast<int>(Project::Door)] && R.Floor == 1) R.Sympathy -= 0.3;
+	}
 	if (Roll() < 0.6) ApplyEvent(static_cast<HouseEvent>(RollInt(8)));
 	if (Roll() < 0.15) Turnover(RollInt(FlatCount));
 	NeighbourTick();
@@ -350,7 +386,7 @@ Meeting Game::RunMeeting()
 			const Resident& R = Residents[I];
 			if (Loggia && R.Entrance != LoggiaEntrance) continue;
 			++Voters;
-			if (Roll() < std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15), 0.0, 1.0)) ++Yes;
+			if (Roll() < std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0)) ++Yes;
 		}
 		if (Yes * 2 <= Voters)
 		{
@@ -361,7 +397,8 @@ Meeting Game::RunMeeting()
 		Done[static_cast<int>(Which)] = true;
 		Income += P.Income;
 		for (Resident& R : Residents)
-			if (!Loggia || R.Entrance == LoggiaEntrance) R.Sympathy += P.Sympathy;
+			if (!Loggia || R.Entrance == LoggiaEntrance)
+				R.Sympathy += P.Sympathy + std::max(0.0, Interest(R, Which)) * 20;
 
 		if (Which == Project::Insulation)
 		{
