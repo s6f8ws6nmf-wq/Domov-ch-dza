@@ -2,6 +2,7 @@
 #include "Core/PanelakSim.h"
 
 #include <cstdio>
+#include <string>
 
 using namespace panelak;
 
@@ -215,6 +216,44 @@ int main()
 		Everyone(G, 100);
 		G.RunMeeting();
 		EXPECT(G.Cleanliness == 45);
+	}
+	// ulozena hra pokracuje presne tak ako povodna
+	for (std::uint32_t Seed = 0; Seed < 60; ++Seed)
+	{
+		Game A(Seed);
+		const int Months = static_cast<int>(Seed % 30);
+		auto Play = [](Game& G, int Step)
+		{
+			Everyone(G, 70);
+			G.Visit(Step % FlatCount);
+			G.CollectRequests();
+			if (!G.Requests.empty()) G.ToggleRequest(G.Requests[0].Id);
+			G.ToggleAgenda(static_cast<Project>(Step % ProjectCount), 1);
+			G.AdvanceMonth();
+		};
+		for (int M = 0; M < Months; ++M) Play(A, M);
+		const std::string Text = A.Save();
+		Game Copy(999);
+		EXPECT(Copy.Load(Text));
+		for (int M = 0; M < 24; ++M) { Play(A, M); Play(Copy, M); }
+		EXPECT(A.Save() == Copy.Save());
+	}
+	{
+		// poskodeny kod sa odmietne a hra ostane, ako bola
+		Game A(21), Other(22);
+		for (int M = 0; M < 5; ++M) A.AdvanceMonth();
+		const std::string Text = A.Save();
+		Other.Fund = 1234;
+		for (std::size_t Length = 0; Length < Text.size(); Length += 7) EXPECT(!Other.Load(Text.substr(0, Length)));
+		EXPECT(!Other.Load("nieco uplne ine") && !Other.Load("PANELAK 99 1 "));
+		EXPECT(Other.Fund == 1234);
+		for (std::size_t I = 8; I < Text.size(); I += 5)
+		{
+			std::string Bad = Text;
+			Bad[I] = '9';
+			Game Victim(1);
+			if (Victim.Load(Bad)) for (int M = 0; M < 3; ++M) Victim.AdvanceMonth();
+		}
 	}
 	// vela nahodnych hier: hodnoty ostanu v medziach a hra sa nerozbije
 	for (std::uint32_t Seed = 0; Seed < 500; ++Seed)

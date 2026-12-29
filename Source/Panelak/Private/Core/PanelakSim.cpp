@@ -489,6 +489,7 @@ void Game::VoteRequests(Meeting& M, const std::vector<int>& Present)
 		{
 			Fund -= RequestCost(Kind);
 			ApplyRequestEffect(Kind);
+			Built[static_cast<int>(Kind)] = true;
 			for (Resident& R : Residents)
 				R.Sympathy = Clamp100(R.Sympathy + std::max(0.0, RequestInterest(R, Kind)) * 10);
 		}

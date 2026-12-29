@@ -1,0 +1,167 @@
+#include "Core/PanelakSim.h"
+
+#include <cmath>
+#include <limits>
+#include <locale>
+#include <sstream>
+
+namespace panelak
+{
+namespace
+{
+constexpr int SaveVersion = 1;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int Big = 1000000000;
+
+struct Writer
+{
+	std::ostringstream Out;
+	bool Ok = true;
+	Writer()
+	{
+		Out.imbue(std::locale::classic());
+		Out.precision(std::numeric_limits<double>::max_digits10);
+	}
+	void Int(int& V, int, int) { Out << V << ' '; }
+	void Real(double& V, double, double) { Out << V << ' '; }
+};
+
+struct Reader
+{
+	std::istringstream In;
+	bool Ok = true;
+	explicit Reader(const std::string& Text) : In(Text) { In.imbue(std::locale::classic()); }
+	void Int(int& V, int Min, int Max)
+	{
+		int Value = 0;
+		if (Ok && (In >> Value) && Value >= Min && Value <= Max) V = Value;
+		else Ok = false;
+	}
+	void Real(double& V, double Min, double Max)
+	{
+		double Value = 0;
+		if (Ok && (In >> Value) && std::isfinite(Value) && Value >= Min && Value <= Max) V = Value;
+		else Ok = false;
+	}
+};
+
+template <class Archive> void Flag(Archive& Ar, bool& V)
+{
+	int Value = V ? 1 : 0;
+	Ar.Int(Value, 0, 1);
+	V = Value != 0;
+}
+
+template <class Archive, class E> void Enum(Archive& Ar, E& V, int Count)
+{
+	int Value = static_cast<int>(V);
+	Ar.Int(Value, 0, Count - 1);
+	V = static_cast<E>(Value);
+}
+
+template <class Archive, class T, class F> void List(Archive& Ar, std::vector<T>& Items, int MaxCount, F Each)
+{
+	int Count = static_cast<int>(Items.size());
+	Ar.Int(Count, 0, MaxCount);
+	if (!Ar.Ok) return;
+	Items.resize(static_cast<std::size_t>(Count));
+	for (T& Item : Items) Each(Item);
+}
+}
+
+template <class Archive> void Game::Serialize(Archive& Ar)
+{
+	for (int I = 0; I < FlatCount; ++I)
+	{
+		// poloha bytu vyplyva z poradia, neuklada sa
+		Resident& R = Residents[static_cast<std::size_t>(I)];
+		Enum(Ar, R.Type, 3);
+		Ar.Int(R.FirstName, 0, FirstNameCount - 1);
+		Ar.Int(R.LastName, 0, LastNameCount - 1);
+		R.Female = R.FirstName % 2 == 0;
+		Ar.Real(R.Sympathy, 0, 100);
+		Ar.Real(R.Tension, 0, 1000);
+		Flag(Ar, R.Grumpy);
+		Flag(Ar, R.LikesCake);
+		Ar.Int(R.FavouriteFacade, 0, FacadeCount - 1);
+		Flag(Ar, R.Visited);
+		Flag(Ar, R.Complained);
+		List(Ar, R.Friends, FlatCount, [&Ar](int& F) { Ar.Int(F, 0, FlatCount - 1); });
+		Ar.Int(R.LastVisitMonth, -1, Big);
+		Flag(Ar, R.Helped);
+		Ar.Int(R.Persons, 1, MaxPersons);
+		Ar.Int(R.Reported, 1, MaxPersons);
+		Flag(Ar, R.Honest);
+		Flag(Ar, R.Suspected);
+		Ar.Int(R.RealPersonMonths, 0, Big);
+		Ar.Int(R.ReportedPersonMonths, 0, Big);
+	}
+	List(Ar, Agenda, MaxAgenda, [&Ar](Project& P) { Enum(Ar, P, ProjectCount); });
+	for (bool& D : Done) Flag(Ar, D);
+	for (bool& D : Built) Flag(Ar, D);
+	for (bool& D : Hired) Flag(Ar, D);
+	for (DeviceState& D : Devices)
+	{
+		Ar.Real(D.Condition, 0, 100);
+		Flag(Ar, D.Broken);
+	}
+	List(Ar, Requests, MaxOpenRequests, [&Ar](Request& Q)
+	{
+		Ar.Int(Q.Id, 1, Big);
+		Ar.Int(Q.Flat, 0, FlatCount - 1);
+		Enum(Ar, Q.Kind, RequestKindCount);
+		Enum(Ar, Q.State, 3);
+		Ar.Int(Q.Created, 0, Big);
+	});
+	Ar.Int(NextRequestId, 1, Big);
+	Ar.Int(LastFinances.Fees, 0, Big);
+	Ar.Int(LastFinances.ProjectIncome, 0, Big);
+	Ar.Int(LastFinances.Wages, 0, Big);
+	Ar.Int(LastFinances.Interest, 0, Big);
+	Ar.Real(YearCost, 0, Big);
+	Ar.Real(Cleanliness, 0, 100);
+	Ar.Int(Fee, MinFee, MaxFee);
+	Ar.Int(Loan, 0, Big);
+	Ar.Int(Month, 0, Big);
+	Ar.Int(ActionPoints, 0, ActionPointsPerMonth);
+	Ar.Int(Fund, 0, Big);
+	Ar.Int(Income, 0, Big);
+	Ar.Int(PosterBonus, 0, 30);
+	Ar.Int(CakeBonus, 0, 100);
+	Ar.Int(Facade, -1, FacadeCount - 1);
+	Ar.Int(LoggiaEntrance, 0, Entrances - 1);
+	Flag(Ar, Rules);
+	Flag(Ar, Retry);
+	Flag(Ar, Over);
+	Flag(Ar, Won);
+}
+
+std::string Game::Save()
+{
+	// cely stav generatora je dlhy a kazdy prekladac ho zapisuje inak, staci nove semienko
+	int Seed = static_cast<int>(Engine() % static_cast<unsigned>(Big));
+	Engine.seed(static_cast<std::uint32_t>(Seed));
+	Writer Ar;
+	Ar.Out << "PANELAK " << SaveVersion << ' ' << Seed << ' ';
+	Serialize(Ar);
+	Ar.Out << "KONIEC";
+	return Ar.Out.str();
+}
+
+bool Game::Load(const std::string& Text)
+{
+	Reader Ar(Text);
+	std::string Word;
+	if (!(Ar.In >> Word) || Word != "PANELAK") return false;
+	int Version = 0;
+	int Seed = 0;
+	Ar.Int(Version, SaveVersion, SaveVersion);
+	Ar.Int(Seed, 0, Big);
+	if (!Ar.Ok) return false;
+	Game Loaded(static_cast<std::uint32_t>(Seed));
+	Loaded.Engine.seed(static_cast<std::uint32_t>(Seed));
+	Loaded.Serialize(Ar);
+	if (!Ar.Ok || !(Ar.In >> Word) || Word != "KONIEC") return false;
+	*this = Loaded;
+	return true;
+}
+}

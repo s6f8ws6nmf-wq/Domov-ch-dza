@@ -62,6 +62,9 @@ projektoch) a schôdza hlasuje. Kto čaká rok, ten sa urazí.
 | SlipperPatrol | Papučová hliadka: po 20:00 len mäkké podrážky | 300 € | napätie klesne |
 | TelenovelaDish | Parabola na telenovely zo zahraničia | 700 € | |
 
+**Ukladanie:** `Game::Save` a `Game::Load` v C++ jadre. Webová verzia ukladá po každom
+kroku do prehliadača, medzi zariadeniami sa hra prenáša kódom.
+
 ## Rozdiel v menách
 
 Pôvodná hra spája meno a priezvisko náhodne, takže vzniká napríklad „pán Jozef

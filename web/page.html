@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Správca panelákového domu</title>
-<meta name="claude:search" content="Humorná 3D hra o správcovi starého paneláku. Obchádzate byty, zvolávate schôdze, opravujete, preverujete počty osôb a plníte absurdné požiadavky obyvateľov, kým sa menia ročné obdobia.">
+<meta name="claude:search" content="Humorná 3D hra o správcovi starého paneláku. Obchádzate byty, zvolávate schôdze, opravujete, preverujete počty osôb a plníte absurdné požiadavky obyvateľov, kým sa menia ročné obdobia. Hra sa ukladá v prehliadači.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:#9fd3f0;color:#222;font-size:14px}
@@ -29,6 +29,7 @@ small{color:#666}
 #modal.show{display:flex}
 #mbox{background:#fff;border-radius:14px;padding:18px;width:min(520px,100%);max-height:85%;overflow:auto;font-size:15px}
 #mbox div{margin:6px 0}
+#mbox textarea{width:100%;font:16px ui-monospace,monospace;word-break:break-all}
 #bubbles div{position:fixed;transform:translate(-50%,-100%);background:#fff;border-radius:10px;padding:4px 8px;font-size:12px;max-width:170px;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;z-index:1}
 #menu{display:none}
 @media (max-width:820px){
@@ -73,14 +74,57 @@ const FAC=[['Dúhové pruhy',[0xff6b6b,0xffb347,0x6bcb77,0x4d96ff]],['Pohľadnic
 const ERR=['','Hra sa skončila.','Došli akčné body. Posuňte mesiac.','Vo fonde na to nie sú peniaze.','Najprv kliknite na okno bytu.','Tu žiadny spor nie je.','Pomoc s dverami je len pre seniorov.','To už ste urobili.','Počet osôb sedel. Sused sa urazil.','Teraz netreba nič robiť.','Banka viac nepožičia.'];
 
 const $=id=>document.getElementById(id), eur=v=>v.toLocaleString('sk')+' €';
-let M,S,sel=-1,tab=0,playing=false,clock=0,built=new Set(),dirty=true;
-const call=(n,t,a)=>M.ccall(n,t,(a||[]).map(()=>'number'),a||[]);
+let M,S,sel=-1,tab=0,playing=false,clock=0,built=new Set(),dirty=true;const builtGroups=[];
+const call=(n,t,a)=>M.ccall(n,t,(a||[]).map(x=>typeof x==='string'?'string':'number'),a||[]);
 const who=i=>{const a=S.flats[i];return (a.female?'pani ':'pán ')+FIRST[a.first]+' '+LAST[a.last][a.female?1:0];};
 const addr=i=>{const a=S.flats[i];return 'vchod '+'ABCD'[a.e]+', '+a.f+'. posch.';};
 const season=()=>{const m=S.month%12;return m===11||m<=1?0:m<=4?1:m<=7?2:3;};
 
 function log(t){const d=document.createElement('div');d.textContent='• '+t;$('log').prepend(d);while($('log').children.length>60)$('log').lastChild.remove();}
-function refresh(){S=JSON.parse(call('pn_state','string'));dirty=true;}
+function refresh(){S=JSON.parse(call('pn_state','string'));dirty=true;S.built.forEach((b,k)=>{if(b)show(k);});}
+
+// ---------- ukladanie ----------
+// Hra sa ukladá sama v tomto prehliadači. Medzi zariadeniami sa prenáša kódom.
+const SAVE='spravca-panelaku-1';let saveOk=true;
+function save(){
+  try{
+    if(S.over)localStorage.removeItem(SAVE);
+    else localStorage.setItem(SAVE,JSON.stringify({core:call('pn_save','string'),log:[...$('log').children].slice(0,60).map(d=>d.textContent)}));
+    saveOk=true;
+  }catch(e){saveOk=false;}
+}
+function stored(){try{const d=JSON.parse(localStorage.getItem(SAVE));return d&&typeof d.core==='string'?d:null;}catch(e){return null;}}
+function restore(core,lines){
+  if(!call('pn_load','number',[core]))return false;
+  begin();
+  for(const t of (Array.isArray(lines)?lines:[]).reverse())log(String(t).replace(/^• /,''));
+  render();return true;
+}
+function begin(){ // čistý stôl pred novou alebo načítanou hrou
+  for(const g of builtGroups)scene.remove(g);
+  builtGroups.length=0;built.clear();$('log').innerHTML='';sel=-1;clock=0;playing=false;refresh();
+}
+function newGame(){
+  call('pn_new',null,[(Math.random()*1e9)|0]);begin();takeNotes();
+  log('Vitajte, ste novým správcom domu. Prvá schôdza bude v júli.');save();render();
+  modal('Ste novým správcom',['56 bytov, pokazený výťah na vchode C a susedia s nápadmi.','Obiehajte byty, zbierajte požiadavky, dávajte ich na schôdzu a strážte, koľko ľudí v bytoch naozaj býva.','Čas stojí, kým ho nespustíte. Mesiac posuniete aj tlačidlom „Ďalší mesiac“.'],'Poďme na to');
+}
+const askNew=()=>modal('Začať odznova?',['Rozohraná hra sa prepíše.'],'Začať novú hru',newGame,'Nechať rozohranú');
+function showCode(){
+  const code=btoa(call('pn_save','string'));
+  modal('Kód uloženej hry',['Skopírujte ho a na inom zariadení vložte cez „Načítať hru z kódu“.','<textarea id="code" readonly rows="5"></textarea>','<button class="sec" id="copy">Kopírovať</button>'],'Zavrieť');
+  $('code').value=code;$('code').onclick=()=>$('code').select();
+  $('copy').onclick=()=>{const no=()=>{$('code').select();$('copy').textContent='Kód je označený, skopírujte ho ručne';};
+    try{navigator.clipboard.writeText(code).then(()=>{$('copy').textContent='Skopírované ✓';},no);}catch(e){no();}};
+}
+function askCode(){
+  modal('Načítať hru z kódu',['Rozohraná hra sa prepíše.','<textarea id="code" rows="5" aria-label="Kód uloženej hry" placeholder="Sem vložte kód"></textarea>'],'Načítať',()=>{
+    let ok=false;try{ok=restore(atob(typed.replace(/\s+/g,'')),[]);}catch(e){}
+    if(ok){log('Hra je načítaná z kódu.');save();}
+    else modal('Kód sa nepodarilo načítať',['Skontrolujte, či je skopírovaný celý. Rozohraná hra ostala bez zmeny.'],'Dobre');
+  },'Zrušiť');
+  let typed='';$('code').oninput=e=>{typed=e.target.value;};
+}
 function takeNotes(){
   for(const [k,a,b] of JSON.parse(call('pn_notes','string'))){
     if(k===0)log(EVENTS[a]);
@@ -103,15 +147,16 @@ function act(what,arg){
   if(r)log(ERR[r]);
   else if(what===0)log(who(sel)+': „'+THOUGHT[JSON.parse(call('pn_state','string')).flats[sel].thought]+'“');
   else if(what===6)log('Mali ste pravdu. Počet osôb je opravený, sused sa tvári urazene.');
-  refresh();render();
+  refresh();save();render();
 }
 const modals=[];
-function modal(title,lines,btn,cb){modals.push([title,lines,btn,cb]);if(modals.length===1)showModal();}
+function modal(title,lines,btn,cb,btn2,cb2){modals.push([title,lines,btn,cb,btn2,cb2]);if(modals.length===1)showModal();}
 function showModal(){
-  const [t,l,b]=modals[0];playing=false;
-  $('mbox').innerHTML='<h3 style="margin:0">'+t+'</h3>'+l.map(x=>'<div>'+x+'</div>').join('')+'<button id="ok">'+b+'</button>';
+  const [t,l,b,,b2]=modals[0];playing=false;
+  $('mbox').innerHTML='<h3 style="margin:0">'+t+'</h3>'+l.map(x=>'<div>'+x+'</div>').join('')+'<button id="ok">'+b+'</button>'+(b2?'<button id="no" class="sec">'+b2+'</button>':'');
   $('modal').classList.add('show');
-  $('ok').onclick=()=>{const cb=modals.shift()[3];$('modal').classList.remove('show');if(cb)cb();if(modals.length)showModal();render();};
+  const close=n=>()=>{const cb=modals.shift()[n];$('modal').classList.remove('show');if(modals.length)showModal();if(cb)cb();render();};
+  $('ok').onclick=close(3);if(b2)$('no').onclick=close(5);
 }
 function month(){
   if(S.over||modals.length)return;
@@ -123,18 +168,18 @@ function month(){
       notes.over?'Nesedí '+notes.wrong+' bytov. Za iných dopláca '+notes.over+' bytov, najviac '+eur(notes.max)+'. Hnevajú sa na vás.':'Nikto nedopláca za druhého. Susedia tomu nechcú veriť.'],'Rozumiem');
   }
   if(meet)meeting();
-  render();
+  save();render();
 }
 function meeting(){
   const m=JSON.parse(call('pn_meeting','string'));
   const head='Prišlo '+m.present+' z 56, treba aspoň '+m.needed+'.';
-  const restart=()=>location.reload();
+  const restart=newGame;
   if(m.outcome===2)return modal('Koniec hry',[head,'Spoločenstvo sa rozpadlo a dom preberá mesto.'],'Nová hra',restart);
   if(m.outcome===1)return modal('Schôdza sa nekonala',[head,'Zopakuje sa o mesiac, stačí 30 %. Všetci sú nazlostení.'],'Pokračovať');
   const RES=['✓ schválené','✗ neschválené','✗ fond nestačí'];
   const lines=[head];
   for(const [p,o,y] of m.votes)lines.push('<b>'+PROJ[p][0]+'</b>: '+RES[o]+(o<2?' ('+y+' za)':''));
-  for(const [k,o,y] of m.requests){lines.push('<b>'+REQ[k][0]+'</b>: '+RES[o]+(o<2?' ('+y+' za)':''));if(o===0)show(k);}
+  for(const [k,o,y] of m.requests){lines.push('<b>'+REQ[k][0]+'</b>: '+RES[o]+(o<2?' ('+y+' za)':''));}
   if(m.facade)lines.push('Fasáda: '+m.options.map((o,i)=>FAC[o][0]+' '+m.tally[i]).join(', ')+'. Vyhrala <b>'+FAC[m.winner][0]+'</b>.');
   if(lines.length===1)lines.push('Program bol prázdny. Debatovalo sa o psoch.');
   if(m.outcome===3)return modal('Odvolali vás',lines.concat('Priemerná spokojnosť klesla pod 25 %.'),'Nová hra',restart);
@@ -142,7 +187,7 @@ function meeting(){
 }
 
 // ---------- panely ----------
-const TABS=['Akcie','Schôdza','Dom','Peniaze'];
+const TABS=['Akcie','Schôdza','Dom','Peniaze','Hra'];
 function btn(label,what,arg,cls,off){return '<button class="'+(cls||'')+'" '+(off?'disabled':'')+' data-a="'+what+'" data-v="'+(arg===undefined?'':arg)+'">'+label+'</button>';}
 function bar(v){return '<div class="bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';}
 function render(){
@@ -170,6 +215,9 @@ function render(){
     h=DEV.map((d,i)=>{const [c,b]=S.devices[i];return '<div class="row">'+(b?'⚠ ':'')+'<b>'+d[0]+'</b> '+c+' %'+bar(c)+btn('Opraviť – '+eur(d[1])+' (1 AP)',7,i,'sec',!b&&c>=90)+'</div>';}).join('')
      +'<div class="row">Čistota '+S.clean+' %'+bar(S.clean)+'</div>'
      +STAFF.map((s,i)=>btn((S.hired[i]?'☑ ':'☐ ')+s[0]+' – '+s[2]+' €/mes.<br><small style="color:inherit">'+s[1]+'</small>',8,i,S.hired[i]?'':'sec')).join('');
+  }else if(tab===4){
+    h='<b>Ukladanie</b><br><small>'+(saveOk?'Hra sa ukladá sama po každom kroku, len v tomto prehliadači.':'⚠ Tento prehliadač hru neuloží. Pred odchodom si skopírujte kód.')+'</small>'
+     +'<button class="sec" data-g="code">Zobraziť kód uloženej hry</button><button class="sec" data-g="load">Načítať hru z kódu</button><button class="sec" data-g="new">Začať novú hru</button>';
   }else{
     h='<b>Príspevok do fondu</b>: '+S.fee+' € za byt'+btn('+5 € (viac peňazí, viac reptania)',9,S.fee+5,'sec',S.fee>=50)+btn('−5 €',9,S.fee-5,'sec',S.fee<=10)
      +'<div class="row"><b>Úver</b>: '+eur(S.loan)+' <small>úrok 1 % mesačne</small>'+btn('Požičať 5 000 €',10,0,'sec',S.loan>=40000)+btn('Splatiť 5 000 €',11,0,'sec',!S.loan)+'</div>'
@@ -191,6 +239,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.t!==undefined){tab=+b.dataset.t;render();}
   else if(b.dataset.a!==undefined)act(+b.dataset.a,b.dataset.v===''||b.dataset.a==='0'||b.dataset.a==='2'||b.dataset.a==='3'||b.dataset.a==='6'?sel:+b.dataset.v);
+  else if(b.dataset.g)({code:showCode,load:askCode,new:askNew})[b.dataset.g]();
   else if(b.dataset.m){const el=$(b.dataset.m),o=!el.classList.contains('open');for(const x of['side','info','log'])$(x).classList.remove('open');if(o)el.classList.add('open');}
   else if(b.id==='play'){playing=!playing;render();}
   else if(b.id==='step'){clock=0;month();}
@@ -241,7 +290,7 @@ for(let i=0;i<120;i++)ball(.22,lam([0xff6fa5,0xffe066,0xffffff,0xb57bff][i%4]),M
 // splnené požiadavky sú vidieť
 function show(k){
   if(built.has(k))return;built.add(k);
-  const g=new THREE.Group();scene.add(g);
+  const g=new THREE.Group();scene.add(g);builtGroups.push(g);
   if(k===0){box(3,.3,1,lam(0xd9534f),-13,.9,7,g);box(3,1,.2,lam(0xd9534f),-13,1.5,6.5,g);}
   if(k===1){for(let i=0;i<5;i++){ball(.3,lam([0xff6fa5,0x4d96ff][i%2]),.6+i*.5,3+i*.6,5,g);box(.08,.9,.08,lam(0x222222),.85+i*.5,3.4+i*.6,5,g);}}
   if(k===2){box(1.6,.9,.8,lam(0xf4f1ea),13,1,7,g);box(.6,.6,.6,lam(0xf4f1ea),14,1.8,7,g);for(const x of[-.6,.6])for(const z of[-.25,.25])box(.15,.7,.15,lam(0x444444),13+x,.35,7+z,g);}
@@ -311,9 +360,10 @@ function loop(now){
 }
 Panelak().then(m=>{
   M={ccall:m.ccall};
-  call('pn_new',null,[(Math.random()*1e9)|0]);refresh();takeNotes();render();
-  log('Vitajte, ste novým správcom domu. Prvá schôdza bude v júli.');
-  modal('Ste novým správcom',['56 bytov, pokazený výťah na vchode C a susedia s nápadmi.','Obiehajte byty, zbierajte požiadavky, dávajte ich na schôdzu a strážte, koľko ľudí v bytoch naozaj býva.','Čas stojí, kým ho nespustíte. Mesiac posuniete aj tlačidlom „Ďalší mesiac“.'],'Poďme na to');
+  call('pn_new',null,[1]);
+  const d=stored();
+  if(d&&restore(d.core,d.log))modal('Vitajte späť',['Dom stojí, susedia tiež. Je '+MONTHS[S.month%12]+' '+(2027+Math.floor(S.month/12))+', vo fonde '+eur(S.fund)+'.'],'Pokračovať v hre',null,'Nová hra',askNew);
+  else newGame();
   requestAnimationFrame(loop);
 });
 </script>

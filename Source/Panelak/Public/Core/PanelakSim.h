@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <random>
+#include <string>
 #include <vector>
 
 namespace panelak
@@ -183,6 +184,11 @@ class Game
 public:
 	explicit Game(std::uint32_t Seed);
 
+	// ulozi hru ako kratky text; nahodu pri tom preseje, preto nie je const
+	std::string Save();
+	// nacita text zo Save(); pri poskodenom texte vrati false a hru nezmeni
+	bool Load(const std::string& Text);
+
 	// akcie hraca; Flat je index bytu alebo -1
 	ActionResult Visit(int Flat);
 	ActionResult Poster();
@@ -244,6 +250,7 @@ public:
 	Finances LastFinances;
 	std::vector<Request> Requests;
 	int NextRequestId = 1;
+	std::array<bool, RequestKindCount> Built{};  // splnene poziadavky
 	double Cleanliness = 60;
 	int Fee = DefaultFee;
 	int Loan = 0;
@@ -263,6 +270,7 @@ public:
 private:
 	std::mt19937 Engine;
 
+	template <class Archive> void Serialize(Archive& Ar);
 	double Roll();             // <0, 1)
 	int RollInt(int Count);    // 0..Count-1
 	Resident NewResident(int Entrance, int Floor, int Flat);

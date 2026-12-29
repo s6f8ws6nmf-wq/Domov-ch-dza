@@ -29,6 +29,9 @@ extern "C"
 {
 EMSCRIPTEN_KEEPALIVE void pn_new(unsigned Seed) { G = std::make_unique<Game>(Seed); }
 
+EMSCRIPTEN_KEEPALIVE const char* pn_save() { Out = G->Save(); return Out.c_str(); }
+EMSCRIPTEN_KEEPALIVE int pn_load(const char* Text) { return G->Load(Text) ? 1 : 0; }
+
 EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 {
 	ActionResult R = ActionResult::Ok;
@@ -67,6 +70,7 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 		+ ",\"fin\":[" + N(g.LastFinances.Fees) + "," + N(g.LastFinances.ProjectIncome) + ","
 		+ N(g.LastFinances.Wages) + "," + N(g.LastFinances.Interest) + "]";
 	S += ",\"done\":" + List(g.Done, [](bool D) { return std::string(B(D)); });
+	S += ",\"built\":" + List(g.Built, [](bool D) { return std::string(B(D)); });
 	S += ",\"hired\":" + List(g.Hired, [](bool D) { return std::string(B(D)); });
 	S += ",\"agenda\":" + List(g.Agenda, [](Project P) { return N(static_cast<int>(P)); });
 	S += ",\"devices\":" + List(g.Devices, [](const DeviceState& D) {

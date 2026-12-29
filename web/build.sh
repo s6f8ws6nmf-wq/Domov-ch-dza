@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 emcc -std=c++17 -Oz -I "$ROOT/Source/Panelak/Public" \
-  "$ROOT/Source/Panelak/Private/Core/PanelakSim.cpp" "$ROOT/web/bridge.cpp" \
+  "$ROOT"/Source/Panelak/Private/Core/*.cpp "$ROOT/web/bridge.cpp" \
   -s WASM=0 -s MODULARIZE=1 -s EXPORT_NAME=Panelak -s ENVIRONMENT=web -s FILESYSTEM=0 \
   -s EXPORTED_RUNTIME_METHODS=ccall --memory-init-file 0 -o "$TMP/core.js"
 mkdir -p "$ROOT/web/dist"
