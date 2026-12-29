@@ -60,6 +60,9 @@ Resident Game::NewResident(int Entrance, int Floor, int Flat)
 	R.Grumpy = Roll() < (Senior ? 0.3 : 0.15);
 	R.LikesCake = Roll() < 0.25;
 	R.FavouriteFacade = RollInt(FacadeCount);
+	R.Persons = R.Type == ResidentType::Family ? 3 + RollInt(2) : 1 + RollInt(Senior ? 2 : 3);
+	R.Honest = Roll() < 0.75;
+	R.Reported = R.Honest ? R.Persons : std::max(1, R.Persons - 1);
 	return R;
 }
 
@@ -187,6 +190,117 @@ ActionResult Game::Coffee()
 	return ActionResult::Ok;
 }
 
+ActionResult Game::Verify(int Flat)
+{
+	if (Over) return ActionResult::GameOver;
+	if (!IsFlat(Flat)) return ActionResult::NoFlatSelected;
+	if (ActionPoints < 1) return ActionResult::NoActionPoints;
+	--ActionPoints;
+	Resident& R = Residents[Flat];
+	R.Suspected = false;
+	if (R.Reported == R.Persons && R.ReportedPersonMonths == R.RealPersonMonths)
+	{
+		R.Sympathy = Clamp100(R.Sympathy - 3);
+		return ActionResult::NoMismatch;
+	}
+	R.Reported = R.Persons;
+	R.ReportedPersonMonths = R.RealPersonMonths;
+	R.Sympathy = Clamp100(R.Sympathy - 6);
+	return ActionResult::Ok;
+}
+
+Season Game::SeasonOf(int MonthIndex)
+{
+	const int M = MonthIndex % 12;
+	if (M == 11 || M <= 1) return Season::Winter;
+	if (M <= 4) return Season::Spring;
+	if (M <= 7) return Season::Summer;
+	return Season::Autumn;
+}
+
+int Game::HeatRate(int MonthIndex)
+{
+	static const int Rates[12] = {45, 42, 30, 18, 5, 4, 4, 4, 8, 20, 32, 42};
+	return Rates[MonthIndex % 12];
+}
+
+void Game::ChangePersons(int Flat, int Delta)
+{
+	if (!IsFlat(Flat)) return;
+	Resident& R = Residents[Flat];
+	const int Now = std::clamp(R.Persons + Delta, 1, MaxPersons);
+	if (Now == R.Persons) return;
+	const bool Decrease = Now < R.Persons;
+	R.Persons = Now;
+	// poctivy hlasi vsetko, nepoctivy len to, co mu znizi platby
+	if (R.Honest || (Decrease && Now < R.Reported))
+	{
+		R.Reported = Now;
+		Notes.push_back({NoteKind::PersonsReported, Flat, Now});
+	}
+}
+
+void Game::LifeTick()
+{
+	for (int I = 0; I < FlatCount; ++I)
+	{
+		if (Roll() < 0.02) ChangePersons(I, Roll() < 0.55 ? 1 : -1);
+		Resident& R = Residents[I];
+		// susedia a vodomery obcas nieco prezradia, zriedka aj mylne
+		const double Chance = R.Reported != R.Persons ? 0.08 : 0.002;
+		if (!R.Suspected && Roll() < Chance)
+		{
+			R.Suspected = true;
+			Notes.push_back({NoteKind::Suspicion, I, -1});
+		}
+	}
+}
+
+void Game::AccrueMonth()
+{
+	const double Heat = HeatRate(Month) * (Done[static_cast<int>(Project::Insulation)] ? 0.7 : 1.0);
+	for (Resident& R : Residents)
+	{
+		R.RealPersonMonths += R.Persons;
+		R.ReportedPersonMonths += R.Reported;
+		YearCost += R.Persons * (Heat + WaterRate + WasteRate);
+	}
+}
+
+void Game::SettleYear()
+{
+	Settlement S;
+	S.Year = 2027 + Month / 12 - 1;
+	S.Cost = YearCost;
+	for (const Resident& R : Residents)
+	{
+		S.RealPersonMonths += R.RealPersonMonths;
+		S.ReportedPersonMonths += R.ReportedPersonMonths;
+	}
+	if (S.RealPersonMonths == 0 || S.ReportedPersonMonths == 0) return;
+	for (int I = 0; I < FlatCount; ++I)
+	{
+		const Resident& R = Residents[I];
+		const double Paid = S.Cost * R.ReportedPersonMonths / S.ReportedPersonMonths;
+		const double Fair = S.Cost * R.RealPersonMonths / S.RealPersonMonths;
+		S.Difference[I] = Paid - Fair;
+		if (R.ReportedPersonMonths != R.RealPersonMonths) ++S.WrongFlats;
+		if (S.Difference[I] > 20) ++S.Overcharged;
+		S.MaxOvercharge = std::max(S.MaxOvercharge, S.Difference[I]);
+	}
+	for (int I = 0; I < FlatCount; ++I)
+	{
+		Resident& R = Residents[I];
+		if (S.Overcharged == 0) R.Sympathy = Clamp100(R.Sympathy + 4);
+		else if (S.Difference[I] > 20) R.Sympathy = Clamp100(R.Sympathy - std::min(10.0, S.Difference[I] / 20));
+		R.RealPersonMonths = 0;
+		R.ReportedPersonMonths = 0;
+	}
+	YearCost = 0;
+	LastSettlement = S;
+	Notes.push_back({NoteKind::Settlement, -1, -1});
+}
+
 bool Game::ToggleAgenda(Project Which, int SelectedEntrance)
 {
 	const auto Found = std::find(Agenda.begin(), Agenda.end(), Which);
@@ -214,6 +328,9 @@ int Game::RandomOfType(ResidentType Type)
 void Game::ApplyEvent(HouseEvent Which)
 {
 	if (Which == HouseEvent::LiftBroken && Done[static_cast<int>(Project::Lift)]) return;
+	const bool RoofDone = Done[static_cast<int>(Project::Roof)];
+	const bool Insulated = Done[static_cast<int>(Project::Insulation)];
+	if ((Which == HouseEvent::RoofLeak && RoofDone) || (Which == HouseEvent::ColdFlats && Insulated)) return;
 	Notes.push_back({NoteKind::Event, static_cast<int>(Which), -1});
 	switch (Which)
 	{
@@ -247,6 +364,46 @@ void Game::ApplyEvent(HouseEvent Which)
 	case HouseEvent::Disco:
 		for (int I : Neighbours(RandomOfType(ResidentType::Young)))
 			if (Residents[I].Type == ResidentType::Senior) Residents[I].Tension += Rules ? 2 : 8;
+		break;
+	case HouseEvent::FrozenPavement:
+		for (Resident& R : Residents)
+			if (R.Type == ResidentType::Senior) R.Sympathy -= 2;
+		break;
+	case HouseEvent::Christmas:
+		for (Resident& R : Residents) R.Sympathy += 2;
+		break;
+	case HouseEvent::ColdFlats:
+		if (Done[static_cast<int>(Project::Insulation)]) break;
+		for (Resident& R : Residents)
+			if (R.Floor == 1 || R.Floor == Floors) R.Sympathy -= 3;
+		break;
+	case HouseEvent::CleanupDay:
+	case HouseEvent::Barbecue:
+	{
+		// spolocna akcia: jeden vchod sa lepsie spozna
+		const int E = RollInt(Entrances);
+		for (Resident& R : Residents)
+		{
+			if (R.Entrance != E) continue;
+			R.Sympathy += 3;
+			R.Tension = std::max(0.0, R.Tension - 15);
+		}
+		break;
+	}
+	case HouseEvent::Flowers:
+		for (Resident& R : Residents) R.Sympathy += 1;
+		break;
+	case HouseEvent::Heatwave:
+		for (Resident& R : Residents)
+			if (R.Floor == Floors) R.Sympathy -= Done[static_cast<int>(Project::Roof)] ? 1 : 3;
+		break;
+	case HouseEvent::RoofLeak:
+		if (Done[static_cast<int>(Project::Roof)]) break;
+		for (Resident& R : Residents)
+			if (R.Floor == Floors) R.Sympathy -= 5;
+		break;
+	case HouseEvent::Preserves:
+		Residents[RollInt(FlatCount)].Sympathy += 4;
 		break;
 	}
 }
@@ -307,6 +464,8 @@ void Game::Turnover(int Flat)
 	if (!IsFlat(Flat)) return;
 	const Resident Old = Residents[Flat];
 	Residents[Flat] = NewResident(Old.Entrance, Old.Floor, Old.Flat);
+	Residents[Flat].RealPersonMonths = Old.RealPersonMonths;
+	Residents[Flat].ReportedPersonMonths = Old.ReportedPersonMonths;
 	for (Resident& R : Residents)
 		R.Friends.erase(std::remove(R.Friends.begin(), R.Friends.end(), Flat), R.Friends.end());
 	Notes.push_back({NoteKind::Sold, Flat, -1});
@@ -315,7 +474,9 @@ void Game::Turnover(int Flat)
 bool Game::AdvanceMonth()
 {
 	if (Over) return false;
+	AccrueMonth();
 	++Month;
+	if (Month % 12 == 0) SettleYear();
 	ActionPoints = ActionPointsPerMonth;
 	Fund += FlatCount * 20 + Income;
 	for (Resident& R : Residents)
@@ -323,11 +484,27 @@ bool Game::AdvanceMonth()
 		R.Sympathy -= R.Grumpy ? 0.8 : 0.2;
 		if (!Done[static_cast<int>(Project::Lift)] && R.Entrance == 2 && R.Floor > 2)
 			R.Sympathy -= R.Type == ResidentType::Senior ? 1.0 : 0.5;
-		if (!Done[static_cast<int>(Project::Roof)] && R.Floor == Floors) R.Sympathy -= 0.8;
+		const bool Wet = SeasonOf(Month) == Season::Autumn || SeasonOf(Month) == Season::Winter;
+		if (!Done[static_cast<int>(Project::Roof)] && R.Floor == Floors) R.Sympathy -= Wet ? 1.2 : 0.4;
 		if (!Done[static_cast<int>(Project::Door)] && R.Floor == 1) R.Sympathy -= 0.3;
 	}
 	if (Roll() < 0.6) ApplyEvent(static_cast<HouseEvent>(RollInt(8)));
+	if (Roll() < 0.5)
+	{
+		static const std::vector<HouseEvent> BySeason[4] = {
+			{HouseEvent::FrozenPavement, HouseEvent::Christmas, HouseEvent::ColdFlats},
+			{HouseEvent::CleanupDay, HouseEvent::Flowers},
+			{HouseEvent::Barbecue, HouseEvent::Heatwave},
+			{HouseEvent::RoofLeak, HouseEvent::Preserves},
+		};
+		std::vector<HouseEvent> Pool = BySeason[static_cast<int>(SeasonOf(Month))];
+		// Vianoce len v decembri
+		if (Month % 12 != 11)
+			Pool.erase(std::remove(Pool.begin(), Pool.end(), HouseEvent::Christmas), Pool.end());
+		ApplyEvent(Pool[RollInt(static_cast<int>(Pool.size()))]);
+	}
 	if (Roll() < 0.15) Turnover(RollInt(FlatCount));
+	LifeTick();
 	NeighbourTick();
 	for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy);
 	if (Month % 6 != 0 && !Retry) return false;

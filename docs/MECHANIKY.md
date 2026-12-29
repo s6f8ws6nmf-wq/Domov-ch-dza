@@ -19,7 +19,22 @@ Zdroj: `reference/manazer-panelaku.html`.
 - **3D:** dom, stromy, cesta s autami; okná sfarbené podľa spokojnosti; otáčanie,
   priblíženie, klik na okno.
 
-## Rozdiel oproti predlohe
+## Pridané oproti predlohe
+
+**Logika:** hlasuje sa podľa vlastného záujmu (výťah chcú horné poschodia, strechu
+najvyššie, dvere prízemie); neopravené veci kazia náladu tým, ktorých sa týkajú;
+opravený výťah sa už nekazí; návšteva bytu raz za mesiac, pomoc seniorovi raz,
+káva raz do schôdze; spor sa dá riešiť, len keď existuje; hluk medzi kamarátmi nevadí.
+
+**Ročné obdobia:** zima, jar, leto, jeseň s vlastnými udalosťami; teplo sa platí
+najviac v zime, zateplenie ho zníži o 30 %; strecha zateká hlavne na jeseň a v zime.
+
+**Osobomesiace:** každý byt má skutočný a nahlásený počet osôb. Počty sa počas roka
+menia a nie každý to nahlási. Správca dostáva podozrenia a môže byt preveriť
+(1 akčný bod). V januári príde vyúčtovanie tepla, vody a odpadu podľa nahlásených
+osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustračné.
+
+## Rozdiel v menách
 
 Pôvodná hra spája meno a priezvisko náhodne, takže vzniká napríklad „pán Jozef
 Kováčová“. Jadro si preto pamätá pohlavie a tvar priezviska doplní UI. Rovnako

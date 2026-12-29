@@ -29,4 +29,7 @@ Kroky 1 až 8 sa upravia podľa HTML hry, aby sa z nej nič nestratilo.
 - Krok 0: rozbor hotový; kostra projektu **ešte neskompilovaná v Unreale**.
 - Krok 1: pravidlá sú v `Source/Panelak/*/Core`, testy `Tests/core/run.sh` (g++).
   Build v Unreale (`Scripts\verify.bat`) **ešte nebežal**.
+- Do jadra pribudli ročné obdobia, život v dome a osobomesiace s vyúčtovaním.
+  V kroku 2 treba obdobia aj ukázať (sneh, lístie, stromy), v kroku 4 tabuľku
+  osôb a vyúčtovanie.
 - Krok 2 začať až po úspešnom `Scripts\verify.bat`.

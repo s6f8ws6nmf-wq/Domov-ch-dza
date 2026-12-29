@@ -114,6 +114,52 @@ int main()
 		G.ApplyEvent(HouseEvent::LiftBroken);
 		EXPECT(G.Notes.empty());
 	}
+	{
+		EXPECT(Game::SeasonOf(0) == Season::Winter && Game::SeasonOf(2) == Season::Spring);
+		EXPECT(Game::SeasonOf(6) == Season::Summer && Game::SeasonOf(9) == Season::Autumn);
+		EXPECT(Game::SeasonOf(23) == Season::Winter);
+		EXPECT(Game::HeatRate(0) > Game::HeatRate(6));
+	}
+	{
+		// nenahlasena osoba: ostatni doplacaju, po prevereni uz nie
+		for (int Check = 0; Check < 2; ++Check)
+		{
+			Game G(8);
+			for (Resident& R : G.Residents)
+			{
+				R.Persons = R.Reported = 2;
+				R.Honest = false;
+				R.Sympathy = 50;
+			}
+			G.ChangePersons(0, 3);
+			EXPECT(G.Residents[0].Persons == 5 && G.Residents[0].Reported == 2);
+			for (G.Month = 0; G.Month < 12; ++G.Month) G.AccrueMonth();
+			if (Check)
+			{
+				EXPECT(G.Verify(0) == ActionResult::Ok);
+				EXPECT(G.Verify(1) == ActionResult::NoMismatch);
+			}
+			G.SettleYear();
+			const Settlement& S = G.LastSettlement;
+			EXPECT(S.Year == 2027);
+			double Sum = 0;
+			for (double D : S.Difference) Sum += D;
+			EXPECT(Sum < 0.01 && Sum > -0.01);
+			if (Check)
+				EXPECT(S.WrongFlats == 0 && S.Overcharged == 0 && S.ReportedPersonMonths == S.RealPersonMonths);
+			else
+				EXPECT(S.WrongFlats == 1 && S.Overcharged == 55 && S.Difference[0] < 0 && G.Residents[1].Sympathy < 50);
+			EXPECT(G.Residents[0].RealPersonMonths == 0 && G.YearCost == 0);
+		}
+	}
+	{
+		Game G(9);
+		G.Done[static_cast<int>(Project::Roof)] = true;
+		G.ApplyEvent(HouseEvent::RoofLeak);
+		EXPECT(G.Notes.empty());
+		for (int M = 0; M < 12; ++M) G.AdvanceMonth();
+		EXPECT(G.LastSettlement.Year == 2027 && G.LastSettlement.Cost > 0);
+	}
 	// vela nahodnych hier: hodnoty ostanu v medziach a hra sa nerozbije
 	for (std::uint32_t Seed = 0; Seed < 500; ++Seed)
 	{
@@ -124,6 +170,7 @@ int main()
 			G.Poster();
 			G.Mediate(Step % FlatCount);
 			G.ToggleAgenda(static_cast<Project>(Step % ProjectCount), Step % Entrances);
+			G.Verify((Step * 3) % FlatCount);
 			G.AdvanceMonth();
 			for (const Resident& R : G.Residents)
 				EXPECT(R.Sympathy >= 0 && R.Sympathy <= 100);

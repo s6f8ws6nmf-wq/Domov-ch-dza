@@ -21,10 +21,24 @@ constexpr int ActionPointsPerMonth = 3;
 constexpr double SecondsPerMonth = 18.0;
 constexpr int FirstNameCount = 18;
 constexpr int LastNameCount = 14;
+constexpr int MaxPersons = 6;
+// ilustracne sadzby v eurach na osobomesiac
+constexpr int WaterRate = 14;
+constexpr int WasteRate = 6;
 
 enum class ResidentType { Senior, Family, Young };
 enum class Project { Lift, Door, Roof, Solar, Loggia, Insulation };
-enum class HouseEvent { LiftBroken, DogComplaint, GreenGrant, Cake, Parking, Bench, Baby, Disco };
+enum class HouseEvent
+{
+	// kedykolvek
+	LiftBroken, DogComplaint, GreenGrant, Cake, Parking, Bench, Baby, Disco,
+	// podla rocneho obdobia
+	FrozenPavement, Christmas, ColdFlats,  // zima
+	CleanupDay, Flowers,                   // jar
+	Barbecue, Heatwave,                    // leto
+	RoofLeak, Preserves                    // jesen
+};
+enum class Season { Winter, Spring, Summer, Autumn };
 
 struct ProjectInfo { int Cost; int Sympathy; int Income; };
 const ProjectInfo& Info(Project Which);
@@ -48,9 +62,36 @@ struct Resident
 	std::vector<int> Friends;
 	int LastVisitMonth = -1;
 	bool Helped = false;
+
+	// osoby v byte: skutocnost hrac nevidi, kym byt nepreveri
+	int Persons = 1;
+	int Reported = 1;
+	bool Honest = true;
+	bool Suspected = false;
+	int RealPersonMonths = 0;      // za bezny rok
+	int ReportedPersonMonths = 0;  // za bezny rok
 };
 
-enum class NoteKind { Event, Sold, NoiseComplaint, Friendship };
+enum class NoteKind
+{
+	Event, Sold, NoiseComplaint, Friendship,
+	PersonsReported,  // A = byt, B = novy nahlaseny pocet
+	Suspicion,        // A = byt, kde pocet osob zrejme nesedi
+	Settlement        // vysledok v LastSettlement
+};
+
+// rocne vyuctovanie tepla, vody a odpadu
+struct Settlement
+{
+	int Year = 0;
+	double Cost = 0;  // co dom naozaj spotreboval
+	int RealPersonMonths = 0;
+	int ReportedPersonMonths = 0;
+	int WrongFlats = 0;
+	int Overcharged = 0;  // byty, ktore doplacaju za inych viac ako 20 EUR
+	double MaxOvercharge = 0;
+	std::array<double, FlatCount> Difference{};  // zaplatil minus mal zaplatit
+};
 struct Note
 {
 	NoteKind Kind;
@@ -60,7 +101,7 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, NotSenior, AlreadyDone
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, NotSenior, AlreadyDone, NoMismatch
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
@@ -97,6 +138,8 @@ public:
 	ActionResult HelpSenior(int Flat);
 	ActionResult HouseRules();
 	ActionResult Coffee();
+	// preveri pocet osob v byte; NoMismatch = sedelo to a sused sa urazil
+	ActionResult Verify(int Flat);
 	// prida alebo odoberie bod programu; vrati true, ak je po volani v programe
 	bool ToggleAgenda(Project Which, int SelectedEntrance);
 
@@ -106,6 +149,12 @@ public:
 	void ApplyEvent(HouseEvent Which);
 	void NeighbourTick();
 	void Turnover(int Flat);
+	void ChangePersons(int Flat, int Delta);
+	void AccrueMonth();   // pripocita prave uplynuly mesiac
+	void SettleYear();
+
+	static Season SeasonOf(int MonthIndex);
+	static int HeatRate(int MonthIndex);
 
 	std::vector<int> Neighbours(int Flat) const;
 	double AverageSympathy() const;
@@ -118,6 +167,8 @@ public:
 	std::vector<Project> Agenda;
 	std::array<bool, ProjectCount> Done{};
 	Meeting LastMeeting;
+	Settlement LastSettlement;
+	double YearCost = 0;
 	int Month = 0;  // 0 = januar 2027
 	int ActionPoints = ActionPointsPerMonth;
 	int Fund = 9000;
@@ -138,5 +189,6 @@ private:
 	Resident NewResident(int Entrance, int Floor, int Flat);
 	bool IsFlat(int Flat) const;
 	int RandomOfType(ResidentType Type);
+	void LifeTick();
 };
 }
