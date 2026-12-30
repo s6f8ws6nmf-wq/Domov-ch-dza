@@ -80,8 +80,10 @@ summary{cursor:pointer;padding:10px 0 4px;font-weight:600}
 #mbox h3{font-size:27px;line-height:1.1;letter-spacing:-.02em;font-weight:800}#mbox div{margin:9px 0}#mbox .deeds{margin-top:8px}
 #mbox #ok{position:sticky;bottom:-26px;text-align:center;padding:14px;margin-top:12px;font-size:16px;z-index:1}#mbox #no{text-align:center}
 #mbox textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:16px ui-monospace,monospace;word-break:break-all}
-#toast{position:fixed;top:82px;left:50%;transform:translate(-50%,-8px);background:var(--ink);color:#fff;border-radius:16px;padding:12px 18px;width:max-content;max-width:min(400px,92vw);z-index:4;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:var(--shadow);font-weight:500}
-#toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{background:#b9271f}
+#toast{position:fixed;top:82px;left:50%;transform:translate(-50%,-8px);background:#117a43;color:#fff;border-radius:18px;padding:13px 18px 13px 14px;width:max-content;max-width:min(430px,92vw);z-index:4;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:var(--shadow);font-weight:600;display:grid;grid-template-columns:auto 1fr;gap:8px 11px;align-items:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{background:#cc261c}#toast.warn{background:#ffc02e;color:#2b1d00}
+#toast svg{width:26px;height:26px;stroke-width:2.6}
+#toast em{grid-column:2;justify-self:start;font-style:normal;font-size:14px;background:#fff;color:#0f6a3a;border-radius:10px;padding:4px 10px}#toast em.down{color:#c0221a}
 #bubbles div{position:fixed;transform:translate(-50%,-100%);background:#fff;border-radius:14px 14px 14px 3px;padding:8px 12px;font-size:13px;font-weight:500;max-width:190px;box-shadow:var(--shadow);pointer-events:none;z-index:1}
 #bubbles .badge{background:none;box-shadow:none;padding:0;font-size:20px;transform:translate(-50%,-50%)}
 #finale{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none;text-align:center;color:#fff;padding:5vh 16px;text-shadow:0 2px 14px rgba(0,0,0,.6)}
@@ -174,7 +176,7 @@ const STAFF=[['Údržbár','opravuje poruchy a robí prevenciu',600],['Upratova�
 const CONTRACT=[['Poistenie domu','keď niekto vytopí suseda, zaplatíte len 100 €'],['Reklama na bočnej stene',''],['Skúšobňa kapely v pivnici','byty na 1. a 2. poschodí to počujú']];
 // názov, príjem, koho to hnevá, sťažnosť
 const AD=[['Párky',250,'Trochu kazí náladu všetkým','Od rána mám chuť na horčicu. Mám diétu!'],['Auto',320,'Hnevá seniorov a frflôšov','Auto na stene, ale parkovať nemám kde!'],['Mlieko',180,'Hnevá hlavne mladých','Tá krava sa mi v noci pozerá do okna.'],['Tyčinka',220,'Hnevá rodiny s deťmi','Deti ju chcú ku každému jedlu. Aj k polievke!'],['Spodné prádlo',500,'Pobúri seniorov a rodiny','Obrie trenky! A ja mám na návšteve pána farára!'],['Záložňa',420,'Hanbí sa celý dom','Návšteva sa pýtala, či sme založili aj výťah.'],['Klauniáda',300,'Desí deti aj frflôšov','Malý nespí. Vraj sa ten klaun pohol.'],['Politická strana',700,'Rozháda úplne všetkých','S touto stranou na stene ma v práci nezdravia!'],
- ['Kondómy',600,'Pohorší seniorov, mladí tlieskajú','Vnúčik sa pýtal, či sú to balóny. Nafúkol tri!'],['Erotický salón',900,'Seniori a rodiny sú v šoku','Muž si zrazu chodí každý večer „vyniesť smeti“!'],['Sexy sprejeri',380,'Seniori sa boja o omietku','Nakreslili mi na dvere srdce. A telefónne číslo!'],['Poľovníci',450,'Hnevá rodiny a mladých','Ten jeleň sa na mňa pozerá, akoby niečo vedel.'],['Štrajk babičiek',350,'Frflôši zúria, seniori sú hrdí','Babičky štrajkujú a ja som tri dni nevidel koláč!']];
+ ['Kondómy',600,'Pohorší seniorov, mladí tlieskajú','Vnúčik sa pýtal, či sú to balóny. Nafúkol tri!'],['Erotický salón',900,'Seniori a rodiny sú v šoku','Muž si zrazu chodí každý večer „vyniesť smeti“!'],['Sexy sprejeri',380,'Seniori sa boja o omietku','Nakreslili mi na dvere srdce. A telefónne číslo!'],['Poľovníci',450,'Hnevá rodiny a mladých','Ten jeleň sa na mňa pozerá, akoby niečo vedel.'],['Štrajkujúce babičky',350,'Frflôši zúria, seniori sú hrdí','Babičky štrajkujú a ja som tri dni nevidel koláč!']];
 const CONTRACT_SUM=[-120,250,180];
 const LEDGER=['Príspevky bytov','Výnosy projektov','Prenájmy','Dary a ocenenia','Mzdy','Úroky','Poistenie','Opravy','Projekty','Požiadavky','Drobnosti pre susedov','Škody','Požičané','Splatené'];
 const SHORT=['Výťah','Dvere','Strecha','Soláre','Loggie','Zateplenie'];
@@ -266,26 +268,35 @@ function takeNotes(){
   if(noise.length)log('Na hluk sa sťažuje '+noise[0]+(noise.length>1?' a ďalší ('+(noise.length-1)+')':'')+'.');
 }
 let toastT=0;
-function toast(t,bad){const e=$('toast');e.textContent=t;e.className='show'+(bad?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>{e.className='';},3500);}
+// zelená = podarilo sa, červená = sused sa nahneval alebo odmietol, žltá = teraz to nejde; mood = dopad na náladu
+function toast(t,kind,mood,down){
+  const e=$('toast');kind=kind===true?'bad':kind||'';e.innerHTML=ic(kind==='bad'?'sad':kind?'stop':'ok')+'<span></span>'+(mood?'<em class="'+(down?'down':'')+'"></em>':'');
+  e.querySelector('span').textContent=t;if(mood)e.querySelector('em').textContent=mood;
+  e.className='show '+kind;clearTimeout(toastT);toastT=setTimeout(()=>{e.className=kind;},3800);
+}
 function act(what,arg){
   if(what===0)skip.add(arg);
   const old=S,flat=what===0||what===2||what===3||what===6,r=call('pn_act','number',[what,arg]);
   refresh();
   const up=flat&&S.flats[arg]?' Spokojnosť '+old.flats[arg].sym+' → '+S.flats[arg].sym+' %.':'';
-  if(r)toast(ERR[r]+(r===8?up:''),true);
+  const hit=what===16&&arg===0&&old.flood?old.flood.up:flat?arg:-1,gap=hit>=0&&S.flats[hit]?S.flats[hit].sym-old.flats[hit].sym:0;
+  const mood=gap?(gap<0?'Nahneval'+(S.flats[hit].female?'a':'')+' sa: ':'Spokojnosť: ')+old.flats[hit].sym+' → '+S.flats[hit].sym+' %':what===9&&S.fee>old.fee?'Susedov to nahnevá':what===18&&S.ad>=0?AD[S.ad][2]:'';
+  const down=gap<0||what===9||what===18;
+  if(r===8){toast('Počet osôb sedí. Osobomesiace sú v poriadku.','',mood,down);log('✅ '+who(arg)+': počet osôb sedí.'+up);}
+  else if(r)toast(ERR[r],'warn');
   else{
     const got=S.requests.filter(q=>q.state===1&&old.requests.some(o=>o.id===q.id&&o.state===0));
     const msg=[()=>who(arg)+': „'+THOUGHT[S.flats[arg].thought]+'“'+up+(got.length?' Požiadavka: '+REQ[got[0].kind][0]+'.':''),
       ()=>'Pozvánka visí. Čakáme asi '+expected()+' ľudí.',()=>'Susedia sa porozprávali a hluk už tak nevadí.'+up,()=>'🤫 '+who(arg)+': „Aká obálka? Nijakú nevidím.“'+up,
       ()=>S.quiet?'O nočnom kľude rozhodne schôdza. Mladí už zbierajú hlasy proti.':'Nočný kľud na programe nie je.',()=>'Káva a koláče. Všetci sú milší a milovníci koláčov prídu na schôdzu.',
-      ()=>'Mali ste pravdu! V byte býva '+S.flats[arg].reported+' os., nahlásených bolo '+old.flats[arg].reported+'.',
+      ()=>'Mali ste pravdu! V byte býva '+S.flats[arg].reported+' os., nahlásených bolo '+old.flats[arg].reported+'. Už to sedí.'+up,
       ()=>DEV[arg][0]+': opravené.',()=>STAFF[arg][0]+(S.hired[arg]?' nastupuje.':' končí.'),()=>'Príspevok je '+S.fee+' € za byt.',
       ()=>'Banka poslala 5 000 €.',()=>'Splatené. Banka je dojatá.',()=>'V schránke: '+got.map(q=>REQ[q.kind][0]).join(', ')+'.',
       ()=>S.requests.some(q=>q.id===arg&&q.state===2)?'Je to na programe schôdze.':'Na programe to nie je.',
       ()=>S.agenda.includes(arg%10)?'Je to na programe schôdze.':'Na programe to nie je.',
       ()=>CONTRACT[arg][0]+(S.contracts[arg]?': platí.':': zrušené.')+' Mesačne teraz '+(S.net<0?'−':'+')+eur(Math.abs(S.net))+'.',
-      ()=>['Vinník platí a tvári sa, že za to môže práčka.','Fond zaplatil 800 € a susedia sa zasa zdravia.','Poisťovňa zaplatila. Áno, naozaj.'][arg],0,()=>S.ad<0?'Stena je zasa holá. Niektorým bude chýbať.':'Na stene visí: '+AD[S.ad][0]+'. Mesačne +'+eur(AD[S.ad][1])+'. '+AD[S.ad][2]+'.'][what]();
-    toast(msg);if([0,3,6,7,12,15,16,18].includes(what))log(msg);
+      ()=>['Vinník platí a tvári sa, že za to môže práčka.','Fond zaplatil 800 € a susedia sa zasa zdravia.','Poisťovňa zaplatila. Áno, naozaj.'][arg],0,()=>S.ad<0?'Stena je zasa holá. Niektorým bude chýbať.':'Na stene visí: '+AD[S.ad][0]+'. Mesačne +'+eur(AD[S.ad][1])+'.'][what]();
+    toast(up?msg.replace(up,''):msg,gap<0?'bad':'',mood,down);if([0,3,6,7,12,15,16,18].includes(what))log(msg);
   }
   save();render();bubbleTime=0;
 }
@@ -410,7 +421,7 @@ function judge(){
 }
 
 // ---------- panely ----------
-const ICON={x:'M6 6l12 12M18 6L6 18',money:'M3 7.5A2.5 2.5 0 015.5 5H18v4M3 7.5V17a2.5 2.5 0 002.5 2.5H21V9H5.5A2.5 2.5 0 013 7.5M16.5 14.2h.01',smile:'M12 3a9 9 0 100 18 9 9 0 000-18M8.5 14.2c1.8 2.3 5.2 2.3 7 0M9 9.5h.01M15 9.5h.01',flag:'M5 21V4M5 4.5c5-2.6 8 2.6 14 0v9c-6 2.6-9-2.6-14 0',
+const ICON={ok:'M5 12.5l4.5 4.5L19 7.5',sad:'M12 3a9 9 0 100 18 9 9 0 000-18M8.5 16.2c1.8-2.3 5.2-2.3 7 0M8 8.5l2.4 1.3M16 8.5l-2.4 1.3',stop:'M12 6v7.5M12 18h.01',x:'M6 6l12 12M18 6L6 18',money:'M3 7.5A2.5 2.5 0 015.5 5H18v4M3 7.5V17a2.5 2.5 0 002.5 2.5H21V9H5.5A2.5 2.5 0 013 7.5M16.5 14.2h.01',smile:'M12 3a9 9 0 100 18 9 9 0 000-18M8.5 14.2c1.8 2.3 5.2 2.3 7 0M9 9.5h.01M15 9.5h.01',flag:'M5 21V4M5 4.5c5-2.6 8 2.6 14 0v9c-6 2.6-9-2.6-14 0',
  brush:'M14.5 4.5l5 5L11 18l-5-5zM6 13l-2.5 7.5L11 18M12 7l5 5',list:'M10 6h10M10 12h10M10 18h10M4 6l1.2 1.2L7.5 5M4 12l1.2 1.2L7.5 11M4 18l1.2 1.2L7.5 17',vote:'M4 12v8h16v-8M7.5 12h9M8.5 12V4h7v8M10.7 7.8l1.1 1.1 2-2.2',house:'M5 21V3.5h14V21M3 21h18M9 7.5h.01M15 7.5h.01M9 11.5h.01M15 11.5h.01M10 21v-5h4v5',bell:'M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15zM10 21h4',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4',next:'M5 5l8 7-8 7zM18 5v14'};
 const ic=n=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[n]+'"/></svg>';
 document.querySelectorAll('[data-i]').forEach(e=>{e.outerHTML=ic(e.dataset.i);});
@@ -430,8 +441,8 @@ function advise(list){
   for(const i of list){const r=call('pn_act','number',[17,i*20+rec*2+(cakeOn?1:0)]);if(r===0)yes++;else if(r===11)no++;else{stop=r;break;}}
   refresh();
   if(list.length===1&&!stop)toast(who(list[0])+(yes?': „Dobre, dám hlas za '+FAC[rec]+'.“':': „Nie. Chcem '+FAC[S.flats[list[0]].choice]+' a hotovo!“'),!yes);
-  else if(yes+no)toast('Presvedčených '+yes+', odmietlo '+no+'.'+(stop?' '+ERR[stop]:''));
-  else toast(ERR[stop],true);
+  else if(yes+no)toast('Presvedčených '+yes+', odmietlo '+no+'.'+(stop?' '+ERR[stop]:''),no>yes);
+  else toast(ERR[stop],'warn');
   if(yes+no)log('Kampaň za '+FAC[rec]+': presvedčených '+yes+', odmietlo '+no+'.');
   save();render();bubbleTime=0;
 }
@@ -594,7 +605,7 @@ const ADDRAW=[
  ['#3a0620','#ff9ec4','Salón Zamat. Závesy zatiahnuté',c=>{for(let i=0;i<14;i++){const g=c.createLinearGradient(i*40,0,i*40+40,0);g.addColorStop(0,'#7d0c33');g.addColorStop(.5,'#c21c55');g.addColorStop(1,'#6a082a');c.fillStyle=g;c.fillRect(i*40,0,41,310);}for(let i=0;i<7;i++)oval(c,40+i*80,0,46,44,'#e0b040');for(let i=0;i<7;i++)oval(c,40+i*80,-8,46,38,'#a3123f');const heart=()=>{c.beginPath();c.moveTo(280,270);c.bezierCurveTo(130,180,170,70,280,130);c.bezierCurveTo(390,70,430,180,280,270);};heart();c.fillStyle='rgba(40,0,20,.55)';c.fill();c.shadowColor='#ff5fa2';c.shadowBlur=26;c.strokeStyle='#ffc2dc';c.lineWidth=9;heart();c.stroke();c.shadowBlur=0;circ(c,280,170,15,'#ffc2dc');poly(c,'#ffc2dc',[[280,165],[293,215],[267,215]]);}],
  ['#e9e2d6','#b3127d','Sexy sprejeri: dáme vám farbu',c=>{for(let y=0;y<8;y++)for(let x=-1;x<8;x++){c.fillStyle=(x+y)%3?'#c9694b':'#b95b3f';c.fillRect(x*80+(y%2)*40+2,y*40+2,76,36);}for(const [x,y,r,f] of[[90,90,46,'#18c7c0'],[480,80,54,'#ffd23c'],[290,250,40,'#ff4fa3']]){circ(c,x,y,r,f);for(let i=0;i<8;i++)circ(c,x+Math.cos(i*.8)*r*1.35,y+Math.sin(i*.8)*r*1.3,r*.16,f);pipe(c,[[x-r*.4,y],[x-r*.4,y+r*1.7]],8,f);}for(const [x,f] of[[190,'#ff4fa3'],[385,'#2348e0']]){c.fillStyle=f;c.fillRect(x-48,110,96,190);oval(c,x,110,48,18,'#d9dce2');c.fillStyle='#d9dce2';c.fillRect(x-20,72,40,38);c.fillStyle='#fff';c.fillRect(x-13,52,26,24);c.fillStyle='#14161c';c.fillRect(x-42,150,36,26);c.fillRect(x+6,150,36,26);c.fillRect(x-42,150,84,8);c.strokeStyle='#fff';c.lineWidth=7;c.beginPath();c.arc(x,200,24,.2,2.6);c.stroke();poly(c,'#14161c',[[x-26,250],[x,263],[x-26,278]]);poly(c,'#14161c',[[x+26,250],[x,263],[x+26,278]]);}}],
  ['#3f5a2c','#ffe9b0','Poľovníci: jeleň je v obraze',c=>{for(let i=0;i<9;i++)poly(c,i%2?'#2f4621':'#4d6c36',[[i*70-60,310],[i*70+10,60+i%3*40],[i*70+80,310]]);for(const k of[-1,1]){pipe(c,[[280+k*36,110],[280+k*85,60],[280+k*105,12]],14,'#e2c08c');pipe(c,[[280+k*85,60],[280+k*140,45]],12,'#e2c08c');pipe(c,[[280+k*62,82],[280+k*70,30]],12,'#e2c08c');oval(c,280+k*82,150,40,18,'#8a5a33',k*.3);}oval(c,280,190,66,92,'#a56c3e');oval(c,280,250,38,32,'#d9b083');oval(c,280,238,19,13,'#22160e');for(const k of[-1,1]){circ(c,280+k*28,168,15,'#fff');circ(c,280+k*28+5,170,8,'#1b120a');pipe(c,[[280+k*46,144],[280+k*16,150]],6,'#5b371c');}poly(c,'#27421f',[[205,112],[355,112],[330,92],[318,50],[245,50],[230,92]]);c.fillStyle='#b3262e';c.fillRect(231,84,99,13);pipe(c,[[322,86],[362,34]],8,'#e8e2d0');}],
- ['#ffd9e4','#7a1640','Babičky štrajkujú. Koláče nebudú',c=>{for(const [x,y,k,f] of[[130,190,.8,'#6fb7a8'],[430,190,.8,'#e8a33d'],[285,180,1.1,'#8c4fc4']]){c.save();c.translate(x,y);c.scale(k,k);poly(c,f,[[-85,130],[-60,55],[60,55],[85,130]]);circ(c,0,-62,26,'#e4e4ea');circ(c,0,0,60,'#e4e4ea');oval(c,0,12,47,50,'#f5cfae');for(const q of[-1,1]){circ(c,q*20,8,16,'#fff');c.strokeStyle='#3b3340';c.lineWidth=5;c.stroke();circ(c,q*20,10,6,'#3b3340');pipe(c,[[q*34,-16],[q*10,-8]],5,'#a9a9b4');}oval(c,0,42,14,9,'#a3263f');c.restore();}for(const [x,y,r,s] of[[80,55,-.08,'DOSŤ!'],[478,52,.08,'UŽ NIE!']]){c.save();c.translate(x,y);c.rotate(r);pipe(c,[[0,30],[r*60,150]],9,'#a8743f');c.fillStyle='#fff';c.fillRect(-68,-32,136,64);c.fillStyle='#d8342c';c.font='800 32px Onest,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,2);c.restore();}}]
+ ['#ffd9e4','#7a1640','Štrajkujúce babičky: koláč nebude',c=>{for(const [x,y,k,f] of[[130,190,.8,'#6fb7a8'],[430,190,.8,'#e8a33d'],[285,180,1.1,'#8c4fc4']]){c.save();c.translate(x,y);c.scale(k,k);poly(c,f,[[-85,130],[-60,55],[60,55],[85,130]]);circ(c,0,-62,26,'#e4e4ea');circ(c,0,0,60,'#e4e4ea');oval(c,0,12,47,50,'#f5cfae');for(const q of[-1,1]){circ(c,q*20,8,16,'#fff');c.strokeStyle='#3b3340';c.lineWidth=5;c.stroke();circ(c,q*20,10,6,'#3b3340');pipe(c,[[q*34,-16],[q*10,-8]],5,'#a9a9b4');}oval(c,0,42,14,9,'#a3263f');c.restore();}for(const [x,y,r,s] of[[80,55,-.08,'DOSŤ!'],[478,52,.08,'UŽ NIE!']]){c.save();c.translate(x,y);c.rotate(r);pipe(c,[[0,30],[r*60,150]],9,'#a8743f');c.fillStyle='#fff';c.fillRect(-68,-32,136,64);c.fillStyle='#d8342c';c.font='800 32px Onest,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,2);c.restore();}}]
 ];
 const adArt=[],posters=[],adTex=[];
 function adwork(i){if(!adArt[i]){const [bg,ink,text,draw]=ADDRAW[i],e=document.createElement('canvas'),c=e.getContext('2d');e.width=AW;e.height=AH;c.fillStyle=bg;c.fillRect(0,0,AW,AH);draw(c);c.fillStyle=bg;c.fillRect(0,310,AW,90);c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';let z=50;do c.font='800 '+z+'px Onest,system-ui,sans-serif';while(c.measureText(text).width>AW-40&&--z>20);c.fillText(text,AW/2,354);adArt[i]=e;}return adArt[i];}

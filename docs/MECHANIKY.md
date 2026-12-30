@@ -105,7 +105,7 @@ S pravdepodobnosťou 20 % mesačne sa niekto z nahnevaných sťažuje a klesne o
 | Erotický salón | 900 € | −1,8 / −1,6 / +0,3 / −1,4 |
 | Sexy sprejeri | 380 € | −0,9 / −0,3 / +0,4 / −0,9 |
 | Poľovníci | 450 € | −0,1 / −0,8 / −0,8 / +0,2 |
-| Štrajk babičiek | 350 € | +0,4 / −0,4 / −0,3 / −1,0 |
+| Štrajkujúce babičky | 350 € | +0,4 / −0,4 / −0,3 / −1,0 |
 
 Čím viac reklama hnevá, tým skôr susedia spíšu **petíciu**. Najbližšia schôdza potom hlasuje
 o zvesení; spokojní susedia hlasujú skôr proti. Zvesenú reklamu nemožno 12 mesiacov vrátiť.
