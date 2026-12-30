@@ -2,6 +2,7 @@
 #include "Core/PanelakSim.h"
 
 #include <cstdio>
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -231,6 +232,43 @@ int main()
 			if (!Case) { G.Month = G.Deadline + 3; Everyone(G, 100); G.AdvanceMonth(); EXPECT(!G.Over); }
 		}
 	}
+	// uplatok sa casom prevali a vhodna obhajoba presvedci vsetkych, ziadna nie
+	for (std::uint32_t Seed = 0; Seed < 40; ++Seed)
+	{
+		Game G(Seed);
+		G.Fund = 100000;
+		EXPECT(G.Visit(3) == ActionResult::Ok && G.Repair(Device::Roof) == ActionResult::Ok);
+		EXPECT(G.Coffee() == ActionResult::Ok && G.HouseRules() == ActionResult::Ok);
+		EXPECT(G.BribeChance() == 0 && G.Defend({}) == ActionResult::NothingToDo);
+		const double Before = G.Residents[5].Sympathy;
+		for (int I = 0; I < 12; ++I) EXPECT(G.Bribe(I) == ActionResult::Ok);
+		EXPECT(G.Residents[5].Sympathy > Before && G.Bribe(5) == ActionResult::AlreadyBribed);
+		EXPECT(G.BribeChance() > 0.5);
+		for (int I = 0; I < 30 && !G.Trial.Active && !G.Over; ++I) { Everyone(G, 50); G.AdvanceMonth(); }
+		if (!G.Trial.Active) continue;
+		const int Month = G.Month;
+		EXPECT(!G.AdvanceMonth() && G.Month == Month && G.Bribe(20) == ActionResult::NothingToDo);
+		Game Saved(1);
+		EXPECT(Saved.Load(G.Save()) && Saved.Trial.Active && Saved.Trial.Wants == G.Trial.Wants);
+		EXPECT(G.Defend({Deed::Solar}) == ActionResult::NothingToDo);  // to sa nestalo
+		EXPECT(G.Defend({Deed::Visits, Deed::Visits}) == ActionResult::NothingToDo);
+		std::vector<Deed> Best;
+		for (Topic T : G.Trial.Wants)
+			for (int D = 0; D < DeedCount; ++D)
+			{
+				const Deed X = static_cast<Deed>(D);
+				if (X == Deed::Bribes || !G.Achieved(X) || Game::TopicOf(X) != T) continue;
+				if (std::find(Best.begin(), Best.end(), X) == Best.end()) Best.push_back(X);
+				break;
+			}
+		EXPECT(static_cast<int>(Best.size()) == CampCount);
+		EXPECT(G.Defend(Best) == ActionResult::Ok && G.LastRecall.Survived && !G.Over && !G.Trial.Active);
+		int Keep = 0;
+		for (int K : G.LastRecall.Keep) Keep += K;
+		EXPECT(Keep == FlatCount && G.BribeChance() == 0);
+		Everyone(Saved, 45);
+		EXPECT(Saved.Defend({Deed::Bribes}) == ActionResult::Ok && !Saved.LastRecall.Survived && Saved.Over);
+	}
 	{
 		// sutaz o fasadu: ciel je splneny az po hlasovani vsetkych bytov
 		Game G(33);
@@ -332,6 +370,10 @@ int main()
 		Game G2(1);
 		EXPECT(G2.Load(Old2) && G2.Month == 10 && !G2.History.empty() && !G2.Contest.Active);
 		EXPECT(G2.Residents[7].FacadeChoice == G2.Residents[7].FavouriteFacade);
+		std::ifstream File3(TEST_DIR "/save_v3.txt");
+		const std::string Old3((std::istreambuf_iterator<char>(File3)), std::istreambuf_iterator<char>());
+		Game G3(1);
+		EXPECT(G3.Load(Old3) && G3.Month == 10 && !G3.Trial.Active && G3.BribeChance() == 0);
 		Game H(2);
 		EXPECT(H.Load(G.Save()) && H.Month == 10);
 	}

@@ -45,6 +45,14 @@ constexpr int FloodDeductible = 100;
 constexpr int FloodCourtCost = 1500;
 constexpr int FloodPatience = 3;  // mesiacov, potom ide poskodeny na sud
 
+// uplatky z fondu a schodza o odvolani
+constexpr int BribeCost = 300;
+constexpr int BribeMonths = 6;       // tak dlho sa to moze prevalit a tak dlho druhy raz neberie
+constexpr double BribeRisk = 0.06;   // za mesiac a obalku
+constexpr int CampCount = 4;         // seniori, rodiny, mladi, frflosi
+constexpr int DefenceSize = 4;       // kolko cinov smie spravca pripomenut
+constexpr int TopicCount = 5;
+
 // poziadavky obyvatelov
 constexpr int RequestKindCount = 10;
 constexpr int MaxRequestAgenda = 3;
@@ -104,6 +112,29 @@ struct FacadeContest { bool Active = false; int Since = 0; int Talks = 0; };
 struct Flood { bool Active = false; int Upper = 0; int Lower = 0; int Since = 0; bool Insured = false; };
 enum class FloodFix { CulpritPays, FundPays, InsurancePays };
 
+// co chce tabor na schodzi o odvolani pocut
+enum class Topic { Comfort, Money, Peace, Joy, Care };
+// co vsetko mohol spravca pre dom urobit; prvych sest je v poradi Project
+enum class Deed
+{
+	Lift, Door, Roof, Solar, Loggia, Insulation,
+	Facade, Repairs, Staff, Verified, Insurance, Banner, LowFee,
+	Rules, Mediated, Coffee, Requests, Visits, Flood, Bribes
+};
+constexpr int DeedCount = 20;
+struct Recall
+{
+	bool Active = false;
+	int Bribed = 0;   // koho sa prevalila obalka
+	int Snitch = 0;   // kto to vyniesol
+	std::array<Topic, CampCount> Wants{};
+};
+struct RecallResult
+{
+	std::array<int, CampCount> Keep{}, Against{};
+	bool Survived = true;
+};
+
 struct Finances { int Fees = 0; int ProjectIncome = 0; int Wages = 0; int Interest = 0; };
 
 struct ProjectInfo { int Cost; int Sympathy; int Income; };
@@ -130,7 +161,7 @@ struct Resident
 	bool Complained = false;
 	std::vector<int> Friends;
 	int LastVisitMonth = -1;
-	bool Helped = false;
+	int LastBribe = -1;
 
 	// osoby v byte: skutocnost hrac nevidi, kym byt nepreveri
 	int Persons = 1;
@@ -157,7 +188,8 @@ enum class NoteKind
 	RequestExpired,   // A = byt, B = druh poziadavky
 	Flooded,          // A = vinnik (hore), B = vytopeny (dole)
 	FloodCourt,       // A = vinnik, B = vytopeny; dom zaplatil sud
-	FacadeChosen      // A = vitazna fasada
+	FacadeChosen,     // A = vitazna fasada
+	BribeFound        // A = podplateny, B = kto to vyniesol; zacala sa schodza o odvolani
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -181,7 +213,7 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, NotSenior, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
@@ -217,7 +249,14 @@ public:
 	ActionResult Visit(int Flat);
 	ActionResult Poster();
 	ActionResult Mediate(int Flat);
-	ActionResult HelpSenior(int Flat);
+	ActionResult Bribe(int Flat);
+	double BribeChance() const;           // ze sa to tento mesiac prevali
+	void StartRecall(int BribedFlat);
+	static int CampOf(const Resident& Who);
+	static Topic TopicOf(Deed Which);
+	int Achieved(Deed Which) const;       // kolkokrat to spravca urobil, 0 = nikdy
+	// obhajoba: najviac DefenceSize roznych skutocnych cinov
+	ActionResult Defend(const std::vector<Deed>& Chosen);
 	ActionResult HouseRules();
 	ActionResult Coffee();
 	// preveri pocet osob v byte; NoMismatch = sedelo to a sused sa urazil
@@ -307,6 +346,10 @@ public:
 	int Facade = -1;  // -1 = povodna
 	FacadeContest Contest;
 	std::array<int, FacadeCount> FacadeTally{};  // vysledok poslednej sutaze
+	Recall Trial;
+	RecallResult LastRecall;
+	int LastTrial = -1;
+	std::array<int, DeedCount> Deeds{};  // pocitadla cinov, ktore nevidno zo stavu domu
 	int LoggiaEntrance = 0;
 	bool Rules = false;
 	bool Retry = false;
@@ -324,6 +367,8 @@ private:
 	void LifeTick();
 	void HouseTick();
 	void FloodTick();
+	void BribeTick();
+	void Count(Deed What) { ++Deeds[static_cast<int>(What)]; }
 	void Book(Money What, int Amount);
 	void RequestTick();
 	void ApplyRequestEffect(RequestKind Kind);

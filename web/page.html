@@ -69,6 +69,8 @@ small{color:#666}
 .gal button.on{border-color:#2a9d4e}
 .gal img{width:100%;display:block;border-radius:5px;margin-bottom:3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px}.two button{margin:0;text-align:center}
+.deeds{margin-top:6px}.deeds button{text-align:left;font-size:14px}
+#mbox #ok{position:sticky;bottom:-18px;text-align:center;padding:11px}
 #finale{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none;text-align:center;color:#fff;padding:5vh 16px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
 #finale h2{font-size:clamp(28px,6vw,60px);margin:0}#finale p{font-size:clamp(16px,2.4vw,24px);margin:6px 0}
 #finale button{width:auto;pointer-events:auto;font-size:17px;padding:12px 22px;background:#2a9d4e}
@@ -110,7 +112,7 @@ const THOUGHT=['Dnes sa tu dá žiť.','Zasa po schodoch! Kedy opravíte výťah
 const EVENTS=['Výťah na vchode C zasa stojí. Ľudia nadávajú na schodoch.','Pán z 3. poschodia sa sťažuje na psa zo susedstva.','Mesto poslalo 500 € na údržbu zelene.','Pani Božena upiekla bábovku pre celý vchod!','Niekto zaparkoval na chodníku. Vojna sa rozbieha.','Dedko z 1. poschodia sa pýta na lavičku.','Bábätko plače a celý vchod to počuje.','Diskotéka v byte do rána.','Neposypaný chodník. Seniori kĺžu ako na olympiáde.','Vianoce! Celý dom vonia kapustnicou.','V krajných bytoch mrzne. Radiátory len predstierajú.','Jarná brigáda zblížila jeden vchod.','Na balkónoch rozkvitli muškáty.','Grilovačka na dvore. Dym je vidieť až v susednom meste.','Horúčavy. Na najvyššom poschodí sa dá piecť chlieb.','Prší a zateká do najvyššieho poschodia.','Niekto rozdáva domáci lekvár.'];
 const FAC=['Dúhové pruhy','Pohľadnica z Tatier','Lúka s kravami','Bowlingová oranž','Pivová fľaša','Šachovnica'];
 const FICON=['🌈','⛰️','🐄','🎳','🍺','♟️'];
-const ERR=['','Hra sa skončila.','Došli akčné body. Posuňte mesiac.','Vo fonde na to nie sú peniaze.','Najprv kliknite na okno bytu.','Tu žiadny spor nie je.','Pomoc s dverami je len pre seniorov.','To už ste urobili.','Počet osôb sedel. Sused sa urazil.','Teraz netreba nič robiť.','Banka viac nepožičia.','','Na tento mesiac ste rozhovory minuli.'];
+const ERR=['','Hra sa skončila.','Došli akčné body. Posuňte mesiac.','Vo fonde na to nie sú peniaze.','Najprv kliknite na okno bytu.','Tu žiadny spor nie je.','Tento byt už obálku dostal. Druhú zatiaľ nevezme.','To už ste urobili.','Počet osôb sedel. Sused sa urazil.','Teraz netreba nič robiť.','Banka viac nepožičia.','','Na tento mesiac ste rozhovory minuli.'];
 
 const $=id=>document.getElementById(id), eur=v=>v.toLocaleString('sk')+' €';
 let rec=-1,cakeOn=false,pending=null,finale=null;
@@ -185,6 +187,7 @@ function takeNotes(){
     else if(k===16)log('⚖ '+who(b)+' vyhral'+(S.flats[b].female?'a':'')+' súd. Dom zaplatil za vytopenie.');
     else if(k===17){log('🗳 Fasádu vyhral návrh '+FAC[a]+' ('+S.tally[a]+' z 56 hlasov).');pending={i:a,won:pending?pending.won:false};if(tab===5)tab=0;rec=-1;}
     else if(k===11){log('🎯 Všetkých 6 bodov je splnených!');pending={i:pending?pending.i:S.facade,won:true};}
+    else if(k===18)log('🚨 '+who(b)+' prezradil'+(S.flats[b].female?'a':'')+', že '+who(a)+' má obálku z fondu. Zvoláva sa schôdza o vašom odvolaní!');
     else if(k===13)log('✉ '+who(a)+' má požiadavku: '+REQ[b][0]+'.');
     else if(k===14)log(who(a)+' už nečaká: '+REQ[b][0]+'. Urazil'+(S.flats[a].female?'a':'')+' sa.');
   }
@@ -201,7 +204,7 @@ function act(what,arg){
   else{
     const got=S.requests.filter(q=>q.state===1&&old.requests.some(o=>o.id===q.id&&o.state===0));
     const msg=[()=>who(arg)+': „'+THOUGHT[S.flats[arg].thought]+'“'+up+(got.length?' Požiadavka: '+REQ[got[0].kind][0]+'.':''),
-      ()=>'Pozvánka visí. Čakáme asi '+expected()+' ľudí.',()=>'Susedia sa porozprávali a hluk už tak nevadí.'+up,()=>'Madlo drží, '+who(arg)+' tiež.'+up,
+      ()=>'Pozvánka visí. Čakáme asi '+expected()+' ľudí.',()=>'Susedia sa porozprávali a hluk už tak nevadí.'+up,()=>'🤫 '+who(arg)+': „Aká obálka? Nijakú nevidím.“'+up,
       ()=>'Od desiatej je ticho. Mladí to nesú ťažko.',()=>'Káva a koláče. Všetci sú milší a milovníci koláčov prídu na schôdzu.',
       ()=>'Mali ste pravdu! V byte býva '+S.flats[arg].reported+' os., nahlásených bolo '+old.flats[arg].reported+'.',
       ()=>DEV[arg][0]+': opravené.',()=>STAFF[arg][0]+(S.hired[arg]?' nastupuje.':' končí.'),()=>'Príspevok je '+S.fee+' € za byt.',
@@ -271,7 +274,7 @@ function showModal(){
   $('ok').onclick=close(3);if(b2)$('no').onclick=close(5);
 }
 function month(){
-  if(S.over||modals.length||finale||pending)return;
+  if(S.over||modals.length||finale||pending||S.trial)return;
   const meet=call('pn_month','number');skip.clear();refresh();
   const notes=JSON.parse(call('pn_settlement','string'));
   takeNotes();{const h=document.createElement('div');h.className='m';h.textContent=MONTHS[S.month%12]+' '+(2027+Math.floor(S.month/12));$('log').prepend(h);}
@@ -297,6 +300,37 @@ function meeting(){
   if(lines.length===1)lines.push('Program bol prázdny. Debatovalo sa o psoch.');
   if(m.outcome===3)return modal('Odvolali vás',lines.concat('Priemerná spokojnosť klesla pod 25 %.'),'Nová hra',restart);
   modal('Domová schôdza',lines,'Pokračovať');
+}
+
+// ---------- schôdza o odvolaní ----------
+const CAMP=['👵 Seniori','👨‍👩‍👧 Rodiny s deťmi','🎧 Mladí','😤 Frflôši'];
+// čo tábor vyčíta, podľa témy; z výčitky sa dá uhádnuť, čo chce počuť
+const WANT=['„Peniaze na obálky boli, a čo sa tu vlastne opravilo?“','„To sú naše peniaze! Čo ste nám ušetrili alebo zarobili?“','„V tomto dome sa nedá v pokoji ani vyspať!“','„Bývame v šedej krabici. Kedy tu bolo naposledy veselo?“','„Na nás ste si nespomenuli. Obálku dostal iný!“'];
+const DEED=['Vybavil som nový výťah','Dal som nové vchodové dvere','Opravil som strechu','Dal som na strechu solárne panely','Uzavrel som loggie','Zateplil som celý dom','Máme najbláznivejšiu fasádu v meste','Osobne som riešil poruchy','Zamestnal som ľudí, čo sa starajú o dom','Odhalil som čierne duše, za ktoré ste doplácali','Poistil som dom','Prenajal som stenu párku','Znížil som vám príspevok','Zaviedol som nočný kľud','Zmieril som rozhádaných susedov','Nosil som vám kávu a koláče','Splnil som vaše absurdné želania','Chodil som k vám domov na kus reči','Zachránil som vytopeného suseda','Rozdával som obálky (veď nie každému!)'];
+const COUNTED=[7,14,15,16,17,18,19];
+let defence=[];
+function openTrial(){
+  defence=[];const t=S.trial;
+  modal('🚨 Schôdza o vašom odvolaní',['Obálka sa prevalila! <b>'+who(t.snitch)+'</b> všetkým povedal'+(S.flats[t.snitch].female?'a':'')+', že '+who(t.bribed)+' má od vás obálku z fondu. Prišlo všetkých 56 bytov.',
+    '<div id="trial"></div>'],'Predniesť obhajobu',judge);
+  drawTrial();
+}
+const deedLimit=()=>Math.min(4,S.deeds.filter(Boolean).length);
+function drawTrial(){
+  const el=$('trial');if(!el)return;const top=$('mbox').scrollTop;
+  el.innerHTML='<b>Čo vám vyčítajú</b>'+S.trial.wants.map((w,i)=>'<div class="task"><b>'+CAMP[i]+'</b> <small>'+S.flats.filter(a=>(a.grumpy?3:a.type)===i).length+' bytov</small><br>'+WANT[w]+'</div>').join('')
+    +'<b>Čo ste pre dom urobili</b><br><small>Pripomeňte im '+(deedLimit()===4?'4 veci':'najviac '+deedLimit())+'. Každá skupina chce počuť odpoveď na svoju výčitku.</small><div class="two deeds">'
+    +S.deeds.map((n,i)=>n?'<button class="'+(defence.includes(i)?'':'sec')+'" aria-pressed="'+defence.includes(i)+'" data-d="'+i+'"'+(!defence.includes(i)&&defence.length>=4?' disabled':'')+'>'+(defence.includes(i)?'☑ ':'☐ ')+DEED[i]+(COUNTED.includes(i)&&n>1?' <small style="color:inherit">('+n+'×)</small>':'')+'</button>':'').join('')+'</div>';
+  $('ok').disabled=defence.length<deedLimit();$('ok').textContent='Predniesť obhajobu ('+defence.length+' z '+deedLimit()+')';
+  $('mbox').scrollTop=top;
+}
+function judge(){
+  const r=JSON.parse(call('pn_defend','string',[defence.reduce((n,i)=>n|1<<i,0)]));refresh();if(!r)return;
+  const keep=r.keep.reduce((a,b)=>a+b),out=56-keep;
+  const lines=['<b>Za vás: '+keep+' · za odvolanie: '+out+'</b>'].concat(CAMP.map((n,i)=>r.keep[i]+r.against[i]?n+': '+(r.against[i]?r.keep[i]+' za vás, '+r.against[i]+' proti':'všetci za vás ✓'):'').filter(Boolean));
+  if(!r.ok)modal('Odvolali vás',lines.concat('Odišli ste s kartónovou krabicou a jedným kaktusom. Fond si vydýchol.'),'Nová hra',newGame);
+  else modal(out?'Tesné, ale ostávate':'Presvedčili ste všetkých!',lines.concat(out?'Na odvolanie bolo treba viac ako 28 hlasov.':'Na konci vám dokonca zatlieskali. O obálkach sa už nehovorí.'),'Uf, pokračovať');
+  log((r.ok?'⚖ Schôdza vás neodvolala':'⚖ Schôdza vás odvolala')+' ('+keep+' za vás, '+out+' proti).');save();
 }
 
 // ---------- panely ----------
@@ -397,7 +431,8 @@ function render(){
    +(a.suspected?'<div class="task hot"><b>Nahlásených '+a.reported+' osôb, asi ich je viac</b></div>':'')
    +(S.contest?'<div class="row"><b>Fasáda</b><br>'+(a.choice>=0?'Chce '+FICON[a.choice]+' '+FAC[a.choice]+'<br>':'')+(rec<0?link('Vyberte, čo presadzujete','5.0'):a.choice===rec?'✓ Bude hlasovať, ako chcete.':a.talked?'<small>Tento mesiac ste sa už rozprávali.</small>':[0,1].map(k=>'<button class="'+(k?'sec':'')+'" data-p="'+k+'">Poradiť '+FAC[rec]+(k?' s koláčom za 20 €':'')+(a.choice<0?'':' · šanca '+call('pn_chance','number',[sel,rec,k])+' %')+'</button>').join(''))+'</div>':'')
    +'<div class="row">'+btn('Navštíviť · 1 akcia',0,sel,'',!S.ap||skip.has(sel))+btn('Preveriť počet osôb · 1 akcia',6,sel,'sec',!S.ap)
-   +(a.tension>=10?btn('Urovnať spor so susedmi · 1 akcia',2,sel,'sec',!S.ap):'')+(a.type===0?btn('Namontovať madlo · 300 €',3,sel,'sec'):'')+'</div>'
+   +(a.tension>=10?btn('Urovnať spor so susedmi · 1 akcia',2,sel,'sec',!S.ap):'')+btn('🤫 Podplatiť z fondu · 300 €<br><small style="color:inherit">'+(a.bribed?'obálku už má':'spokojnosť +25, ale môže sa to prevaliť')+'</small>',3,sel,'sec',a.bribed)
+   +(S.risk?'<small>Riziko, že sa obálky tento mesiac prevalia: <b>'+S.risk+'\u00a0%</b></small>':'')+'</div>'
    +'<details'+(more?' open':'')+'><summary>Viac o byte</summary>'+addr(sel)+'<br>'+TYPES[a.type]+(a.grumpy?' · mrzutý typ':'')+(a.cake?' · miluje koláče':'')
    +'<br>Nahlásené osoby: '+a.reported+(a.tension?'<br>Napätie so susedmi: '+a.tension+' %':'')+(a.friends.length?'<br>Kamaráti: '+a.friends.map(who).join(', '):'')
    +(!S.contest&&S.facade<0&&a.choice>=0?'<br>Obľúbená fasáda: '+FICON[a.choice]+' '+FAC[a.choice]:'')+'</details>';
@@ -413,6 +448,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.x==='side'){$('side').classList.remove('open');render();}
   else if(b.dataset.x==='info'){sel=-1;$('info').classList.remove('open');render();}
   else if(b.dataset.a!==undefined){if(b.dataset.s!==undefined)sel=+b.dataset.s;act(+b.dataset.a,+b.dataset.v);}
+  else if(b.dataset.d!==undefined){const i=+b.dataset.d;defence=defence.includes(i)?defence.filter(x=>x!==i):defence.length<4?defence.concat(i):defence;drawTrial();}
   else if(b.dataset.f!==undefined){rec=+b.dataset.f;render();bubbleTime=0;}
   else if(b.dataset.c!==undefined)advise(todo(+b.dataset.c));
   else if(b.dataset.p!==undefined){const c=cakeOn;cakeOn=b.dataset.p==='1';advise([sel]);cakeOn=c;render();}
@@ -601,6 +637,7 @@ let aim=innerWidth<820?-4:11,last=performance.now(),shown=-1;
 function loop(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(pending&&!modals.length&&!finale)startFinale();
+  if(S.trial&&!S.over&&!modals.length&&!finale&&!pending)openTrial();
   paint();if(finale)tickFinale(dt);
   for(const c of cars){c.g.position.x+=c.v*dt;if(Math.abs(c.g.position.x)>130)c.g.position.x=-Math.sign(c.v)*130;}
   const fall=season()===0?4:2.5;

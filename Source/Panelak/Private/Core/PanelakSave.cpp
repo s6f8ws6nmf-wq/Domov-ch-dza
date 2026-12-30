@@ -10,7 +10,7 @@ namespace panelak
 {
 namespace
 {
-constexpr int SaveVersion = 3;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int SaveVersion = 4;  // zvysit pri kazdej zmene poradia alebo obsahu poli
 constexpr int Big = 1000000000;
 
 struct Writer
@@ -90,7 +90,8 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 		Flag(Ar, R.Complained);
 		List(Ar, R.Friends, FlatCount, [&Ar](int& F) { Ar.Int(F, 0, FlatCount - 1); });
 		Ar.Int(R.LastVisitMonth, -1, Big);
-		Flag(Ar, R.Helped);
+		if (Ar.Version < 4) { bool Handrail = false; Flag(Ar, Handrail); }
+		else Ar.Int(R.LastBribe, -1, Big);
 		Ar.Int(R.Persons, 1, MaxPersons);
 		Ar.Int(R.Reported, 1, MaxPersons);
 		Flag(Ar, R.Honest);
@@ -167,11 +168,21 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 		Flag(Ar, R.FacadeKnown);
 		Ar.Int(R.LastFacadeTalk, -1, Big);
 	}
+	if (Ar.Version < 4)
+		// starsia hra ciny nepocitala, navstevy sa daju zistit
+		for (const Resident& R : Residents) Deeds[static_cast<int>(Deed::Visits)] += R.Visited ? 1 : 0;
 	if (Ar.Version < 3) return;
 	Flag(Ar, Contest.Active);
 	Ar.Int(Contest.Since, 0, Big);
 	Ar.Int(Contest.Talks, 0, FacadeTalksPerMonth);
 	for (int& V : FacadeTally) Ar.Int(V, 0, FlatCount);
+	if (Ar.Version < 4) return;
+	Flag(Ar, Trial.Active);
+	Ar.Int(Trial.Bribed, 0, FlatCount - 1);
+	Ar.Int(Trial.Snitch, 0, FlatCount - 1);
+	for (Topic& T : Trial.Wants) Enum(Ar, T, TopicCount);
+	Ar.Int(LastTrial, -1, Big);
+	for (int& V : Deeds) Ar.Int(V, 0, Big);
 }
 
 std::string Game::Save()

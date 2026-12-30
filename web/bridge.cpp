@@ -40,7 +40,7 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 0: R = G->Visit(Arg); break;
 	case 1: R = G->Poster(); break;
 	case 2: R = G->Mediate(Arg); break;
-	case 3: R = G->HelpSenior(Arg); break;
+	case 3: R = G->Bribe(Arg); break;
 	case 4: R = G->HouseRules(); break;
 	case 5: R = G->Coffee(); break;
 	case 6: R = G->Verify(Arg); break;
@@ -57,6 +57,19 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 14: G->ToggleAgenda(static_cast<Project>(Arg % 10), Arg / 10); break;
 	}
 	return static_cast<int>(R);
+}
+
+// obhajoba na schodzi o odvolani; Mask ma bit pre kazdy vybrany cin
+EMSCRIPTEN_KEEPALIVE const char* pn_defend(int Mask)
+{
+	std::vector<Deed> Chosen;
+	for (int I = 0; I < DeedCount; ++I)
+		if (Mask >> I & 1) Chosen.push_back(static_cast<Deed>(I));
+	if (G->Defend(Chosen) != ActionResult::Ok) return "null";
+	const RecallResult& R = G->LastRecall;
+	auto Ints = [](const std::array<int, CampCount>& A) { return List(A, [](int V) { return N(V); }); };
+	Out = "{\"ok\":" + std::string(B(R.Survived)) + ",\"keep\":" + Ints(R.Keep) + ",\"against\":" + Ints(R.Against) + "}";
+	return Out.c_str();
 }
 
 EMSCRIPTEN_KEEPALIVE int pn_chance(int Flat, int Which, int Cake)
@@ -86,6 +99,11 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	S += ",\"contest\":" + (g.Contest.Active ? "{\"left\":" + N(FacadeMonths - (g.Month - g.Contest.Since))
 		+ ",\"talks\":" + N(g.Contest.Talks) + "}" : std::string("null"));
 	S += ",\"tally\":" + List(g.FacadeTally, [](int V) { return N(V); });
+	S += ",\"trial\":" + (g.Trial.Active ? "{\"bribed\":" + N(g.Trial.Bribed) + ",\"snitch\":" + N(g.Trial.Snitch)
+		+ ",\"wants\":" + List(g.Trial.Wants, [](Topic T) { return N(static_cast<int>(T)); }) + "}" : std::string("null"));
+	S += ",\"risk\":" + N(g.BribeChance() * 100) + ",\"deeds\":[";
+	for (int I = 0; I < DeedCount; ++I) S += (I ? "," : "") + N(g.Achieved(static_cast<Deed>(I)));
+	S += "]";
 	std::string Votes;
 	for (int I = 0; I < ProjectCount; ++I) Votes += (I ? "," : "") + N(g.Support(static_cast<Project>(I)) * 100);
 	S += ",\"support\":[" + Votes + "]";
@@ -108,6 +126,7 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 			+ ",\"female\":" + B(R.Female) + ",\"sym\":" + N(R.Sympathy) + ",\"tension\":" + N(R.Tension)
 			+ ",\"grumpy\":" + B(R.Grumpy) + ",\"cake\":" + B(R.LikesCake) + ",\"choice\":" + N(R.FacadeKnown ? R.FacadeChoice : -1)
 			+ ",\"talked\":" + B(R.LastFacadeTalk == g.Month)
+			+ ",\"bribed\":" + B(R.LastBribe >= 0 && g.Month - R.LastBribe < BribeMonths)
 			+ ",\"visited\":" + B(R.Visited) + ",\"reported\":" + N(R.Reported) + ",\"suspected\":" + B(R.Suspected)
 			+ ",\"thought\":" + N(static_cast<int>(g.ThoughtOf(I)))
 			+ ",\"friends\":" + List(R.Friends, [](int F) { return N(F); }) + "}";

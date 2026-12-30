@@ -7,7 +7,7 @@ Zdroj: `reference/manazer-panelaku.html`.
   mrzutosť, láska ku koláčom, obľúbená fasáda (vidno až po návšteve).
 - **Čas:** 1 mesiac = 18 s, 3 akčné body mesačne, začína sa v januári 2027.
 - **Peniaze:** 9000 € na začiatku, mesačne 20 € za byt + výnosy projektov.
-- **Akcie:** návšteva, sprostredkovanie sporu, pomoc seniorovi (300 €), domový
+- **Akcie:** návšteva, sprostredkovanie sporu, úplatok z fondu (300 €), domový
   poriadok (200 €), pozvánka, káva a koláče (150 €).
 - **Schôdza:** každých 6 mesiacov; treba 50 %, pri opakovaní o mesiac 30 %.
   Program má najviac 3 body. Loggie schvaľuje len jeden vchod.
@@ -23,7 +23,7 @@ Zdroj: `reference/manazer-panelaku.html`.
 
 **Logika:** hlasuje sa podľa vlastného záujmu (výťah chcú horné poschodia, strechu
 najvyššie, dvere prízemie); neopravené veci kazia náladu tým, ktorých sa týkajú;
-opravený výťah sa už nekazí; návšteva bytu raz za mesiac, pomoc seniorovi raz,
+opravený výťah sa už nekazí; návšteva bytu raz za mesiac, úplatok jednému bytu raz za 6 mesiacov,
 káva raz do schôdze; spor sa dá riešiť, len keď existuje; hluk medzi kamarátmi nevadí.
 
 **Ročné obdobia:** zima, jar, leto, jeseň s vlastnými udalosťami; teplo sa platí
@@ -48,6 +48,11 @@ osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustra
   vedie 20 rozhovorov mesačne, zisťuje názory a presviedča (koláč za 20 € pomáha).
   Hlasuje všetkých 56 bytov. Výhra príde, keď je splnených 6 bodov aj vybraná fasáda;
   dom sa odhalí s konfetami.
+- **Úplatok a odvolanie:** obálka z fondu pridá bytu 25 bodov spokojnosti. Každá obálka
+  má 6 mesiacov riziko 6 % mesačne, že sa prevalí. Potom sa hneď koná schôdza o odvolaní:
+  štyri tábory (seniori, rodiny, mladí, frflôši) majú každý svoju výčitku a správca vyberie
+  4 skutočné činy. Tábor, ktorého výčitke čin odpovedá, je celý za neho; ostatní hlasujú
+  podľa spokojnosti. Odvolá ho viac ako 28 hlasov. Tábory chcú len to, na čo má čím odpovedať.
 - Zmluvy: poistenie domu (−120 €/mes.), reklama na stene (+250 €), skúšobňa kapely
   v pivnici (+180 €); obe prenájmy kazia náladu.
 - Účtovná kniha: každý pohyb fondu má kategóriu, drží sa 12 mesiacov dozadu.

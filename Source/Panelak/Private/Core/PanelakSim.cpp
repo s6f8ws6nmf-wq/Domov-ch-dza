@@ -117,6 +117,7 @@ ActionResult Game::Visit(int Flat)
 	if (R.LastVisitMonth == Month) return ActionResult::AlreadyDone;
 	if (ActionPoints < 1) return ActionResult::NoActionPoints;
 	--ActionPoints;
+	Count(Deed::Visits);
 	R.LastVisitMonth = Month;
 	R.Sympathy = Clamp100(R.Sympathy + (R.Visited ? 3 : R.Grumpy ? 4 : 9));
 	R.Visited = true;
@@ -148,6 +149,7 @@ ActionResult Game::Mediate(int Flat)
 			Partner = I;
 	if (Partner < 0) return ActionResult::NoDispute;
 	--ActionPoints;
+	Count(Deed::Mediated);
 	Resident& P = Residents[Partner];
 	R.Tension = Clamp100(R.Tension - 30);
 	P.Tension = Clamp100(P.Tension - 30);
@@ -156,18 +158,123 @@ ActionResult Game::Mediate(int Flat)
 	return ActionResult::Ok;
 }
 
-ActionResult Game::HelpSenior(int Flat)
+ActionResult Game::Bribe(int Flat)
 {
 	if (Over) return ActionResult::GameOver;
+	if (Trial.Active) return ActionResult::NothingToDo;
 	if (!IsFlat(Flat)) return ActionResult::NoFlatSelected;
 	Resident& R = Residents[Flat];
-	if (R.Type != ResidentType::Senior) return ActionResult::NotSenior;
-	if (R.Helped) return ActionResult::AlreadyDone;
-	if (Fund < 300) return ActionResult::NoMoney;
-	Book(Money::Care, -300);
-	R.Helped = true;
-	R.Sympathy = Clamp100(R.Sympathy + 8);
-	R.Tension = Clamp100(R.Tension - 15);
+	if (R.LastBribe >= 0 && Month - R.LastBribe < BribeMonths) return ActionResult::AlreadyBribed;
+	if (Fund < BribeCost) return ActionResult::NoMoney;
+	Book(Money::Care, -BribeCost);
+	R.LastBribe = Month;
+	R.Sympathy = Clamp100(R.Sympathy + 25);
+	Count(Deed::Bribes);
+	return ActionResult::Ok;
+}
+
+double Game::BribeChance() const
+{
+	int Fresh = 0;
+	for (const Resident& R : Residents)
+		if (R.LastBribe >= 0 && Month - R.LastBribe <= BribeMonths && R.LastBribe >= LastTrial) ++Fresh;
+	return std::min(0.9, Fresh * BribeRisk);
+}
+
+void Game::BribeTick()
+{
+	const double Chance = BribeChance();
+	if (Trial.Active || Chance <= 0 || Roll() >= Chance) return;
+	std::vector<int> Suspects;
+	for (int I = 0; I < FlatCount; ++I)
+		if (Residents[I].LastBribe >= 0 && Month - Residents[I].LastBribe <= BribeMonths && Residents[I].LastBribe >= LastTrial) Suspects.push_back(I);
+	StartRecall(Suspects[RollInt(static_cast<int>(Suspects.size()))]);
+}
+
+int Game::CampOf(const Resident& Who) { return Who.Grumpy ? 3 : static_cast<int>(Who.Type); }
+
+Topic Game::TopicOf(Deed Which)
+{
+	switch (Which)
+	{
+	case Deed::Lift: case Deed::Door: case Deed::Roof: case Deed::Repairs: case Deed::Staff: return Topic::Comfort;
+	case Deed::Rules: case Deed::Mediated: return Topic::Peace;
+	case Deed::Loggia: case Deed::Facade: case Deed::Coffee: case Deed::Requests: return Topic::Joy;
+	case Deed::Visits: case Deed::Flood: return Topic::Care;
+	default: return Topic::Money;
+	}
+}
+
+int Game::Achieved(Deed Which) const
+{
+	const int I = static_cast<int>(Which);
+	if (I < ProjectCount) return Done[I] ? 1 : 0;
+	switch (Which)
+	{
+	case Deed::Facade: return Facade >= 0 ? 1 : 0;
+	case Deed::Staff: return static_cast<int>(std::count(Hired.begin(), Hired.end(), true));
+	case Deed::Insurance: return Contracts[static_cast<int>(Contract::Insurance)] ? 1 : 0;
+	case Deed::Banner: return Contracts[static_cast<int>(Contract::Banner)] ? 1 : 0;
+	case Deed::LowFee: return Fee < DefaultFee ? 1 : 0;
+	case Deed::Rules: return Rules ? 1 : 0;
+	case Deed::Requests: return static_cast<int>(std::count(Built.begin(), Built.end(), true));
+	default: return Deeds[I];
+	}
+}
+
+void Game::StartRecall(int BribedFlat)
+{
+	if (Over || Trial.Active || !IsFlat(BribedFlat)) return;
+	Trial.Active = true;
+	Trial.Bribed = BribedFlat;
+	const std::vector<int> Near = Neighbours(BribedFlat);
+	Trial.Snitch = Near[RollInt(static_cast<int>(Near.size()))];
+	// tabory chcu len to, na co spravca vie odpovedat, aby sa schodza vzdy dala vyhrat
+	std::vector<Topic> Pool;
+	for (int T = 0; T < TopicCount; ++T)
+		for (int D = 0; D < DeedCount; ++D)
+			if (static_cast<Deed>(D) != Deed::Bribes && Achieved(static_cast<Deed>(D)) > 0 && TopicOf(static_cast<Deed>(D)) == static_cast<Topic>(T))
+			{
+				Pool.push_back(static_cast<Topic>(T));
+				break;
+			}
+	if (Pool.empty())
+		for (int T = 0; T < TopicCount; ++T) Pool.push_back(static_cast<Topic>(T));
+	for (int I = static_cast<int>(Pool.size()) - 1; I > 0; --I) std::swap(Pool[I], Pool[RollInt(I + 1)]);
+	for (int I = 0; I < CampCount; ++I) Trial.Wants[I] = Pool[I % Pool.size()];
+	Notes.push_back({NoteKind::BribeFound, BribedFlat, Trial.Snitch});
+}
+
+ActionResult Game::Defend(const std::vector<Deed>& Chosen)
+{
+	if (Over) return ActionResult::GameOver;
+	if (!Trial.Active || static_cast<int>(Chosen.size()) > DefenceSize) return ActionResult::NothingToDo;
+	std::array<bool, TopicCount> Said{};
+	bool Boasted = false;  // chvalit sa uplatkami nie je obhajoba
+	for (std::size_t I = 0; I < Chosen.size(); ++I)
+	{
+		if (Achieved(Chosen[I]) < 1 || std::count(Chosen.begin(), Chosen.end(), Chosen[I]) > 1) return ActionResult::NothingToDo;
+		if (Chosen[I] == Deed::Bribes) Boasted = true;
+		else Said[static_cast<int>(TopicOf(Chosen[I]))] = true;
+	}
+	LastRecall = {};
+	int Against = 0;
+	for (Resident& R : Residents)
+	{
+		const int Camp = CampOf(R);
+		// koho obhajoba presvedcila, ten je za; ostatni sa rozhodnu podla nalady
+		const bool Keep = Said[static_cast<int>(Trial.Wants[Camp])]
+			|| R.Sympathy + Roll() * 30 - (Boasted ? 35 : 15) >= 70;
+		if (Keep) ++LastRecall.Keep[Camp];
+		else { ++LastRecall.Against[Camp]; ++Against; }
+		R.Sympathy = Clamp100(R.Sympathy + (Keep ? 3 : -4));
+	}
+	LastRecall.Survived = Against * 2 <= FlatCount;
+	Trial = {};
+	LastTrial = Month;
+	// co sa uz raz prebralo, druhy raz nikoho nezaujima
+	for (Resident& R : Residents) R.LastBribe = -1;
+	if (!LastRecall.Survived) Over = true;
 	return ActionResult::Ok;
 }
 
@@ -190,6 +297,7 @@ ActionResult Game::Coffee()
 	if (Fund < 150) return ActionResult::NoMoney;
 	Book(Money::Care, -150);
 	CakeBonus = 20;
+	Count(Deed::Coffee);
 	for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy + 2);
 	return ActionResult::Ok;
 }
@@ -207,6 +315,7 @@ ActionResult Game::Verify(int Flat)
 		R.Sympathy = Clamp100(R.Sympathy - 3);
 		return ActionResult::NoMismatch;
 	}
+	Count(Deed::Verified);
 	R.Reported = R.Persons;
 	R.ReportedPersonMonths = R.RealPersonMonths;
 	R.Sympathy = Clamp100(R.Sympathy - 6);
@@ -238,6 +347,7 @@ ActionResult Game::Repair(Device Which)
 	--ActionPoints;
 	Book(Money::Repairs, -RepairCost(Which));
 	Restore(Which, 45);
+	Count(Deed::Repairs);
 	return ActionResult::Ok;
 }
 
@@ -362,6 +472,7 @@ ActionResult Game::ResolveFlood(FloodFix How)
 	Down.Sympathy = Clamp100(Down.Sympathy + 14);
 	Down.Tension = Clamp100(Down.Tension - 35);
 	Leak.Active = false;
+	Count(Deed::Flood);
 	return ActionResult::Ok;
 }
 
@@ -934,7 +1045,7 @@ void Game::Turnover(int Flat)
 
 bool Game::AdvanceMonth()
 {
-	if (Over) return false;
+	if (Over || Trial.Active) return false;  // najprv sa musi rozhodnut o odvolani
 	AccrueMonth();
 	++Month;
 	if (Month % 12 == 0) SettleYear();
@@ -1027,6 +1138,7 @@ bool Game::AdvanceMonth()
 		Over = true;  // body schodze nie su splnene, spravcu odvolaju
 		Notes.push_back({NoteKind::GoalMissed, -1, -1});
 	}
+	if (!Over) BribeTick();
 	return Meet;
 }
 
