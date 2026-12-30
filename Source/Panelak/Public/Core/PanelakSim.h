@@ -535,7 +535,7 @@ public:
 	int LastTrial = -1;
 	Rumour Gossip;
 	std::array<int, DeedCount> Deeds{};  // pocitadla cinov, ktore nevidno zo stavu domu
-	int LoggiaEntrance = 0;
+	int LoggiaEntrance = 0;  // uz sa nepouziva (za balkony hlasuje cely dom), ostava kvoli starym ulozeniam
 	bool Rules = false;
 	bool RulesProposed = false;
 	bool Retry = false;

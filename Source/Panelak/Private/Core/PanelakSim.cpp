@@ -18,7 +18,7 @@ const ProjectInfo& Info(Project Which)
 		{2500, 3, 0},     // dvere
 		{18000, 6, 120},  // strecha: menej zatekania
 		{12000, 0, 350},  // solar
-		{6000, 2, 80},    // loggie: menej unika teplo
+		{6000, 2, 80},    // balkony: menej unika teplo
 		{45000, 8, 400},  // zateplenie: bez uveru sa stihne tazko
 		{9000, 1, 0},     // antena na Mars: castejsie navstevy mimozemstanov
 	};
@@ -283,7 +283,6 @@ double Game::BoardWish(const Resident& Who, int Item) const
 	if (Item == BoardRules) return Who.Type == ResidentType::Senior ? 0.3 : Who.Type == ResidentType::Family ? 0.15 : -0.45;
 	if (Item == BoardWall) return Who.Grumpy ? -0.25 : Who.Type == ResidentType::Senior ? -0.1 : Who.Type == ResidentType::Young ? 0.1 : 0.0;
 	const Project P = static_cast<Project>(Item);
-	if (P == Project::Loggia && Who.Entrance != LoggiaEntrance) return 0.0;  // ostatnych vchodov sa netyka
 	return Interest(Who, P);
 }
 
@@ -309,7 +308,7 @@ double Game::VoteChance(const Resident& Who, int Item) const
 	const bool Hanging = std::find(Items.begin(), Items.end(), Item) != Items.end();
 	// oblubeny bod na tabuli potiahne aj ostatne, neoblubeny im skodi
 	const double Beside = std::clamp((BoardMood(Who) - (Hanging ? Wish : 0.0)) * 0.5, -0.25, 0.25);
-	const bool Easy = Item >= BoardRequest || (Item < ProjectCount && static_cast<Project>(Item) != Project::Loggia);
+	const bool Easy = Item >= BoardRequest || Item < ProjectCount;
 	const double Chance = std::clamp(Who.Sympathy / 100 + (Easy ? 0.15 : 0.1) + Wish + Beside, 0.0, 1.0);
 	return Counter.Active && Item == static_cast<int>(Counter.Against) ? Chance * (1 - CounterChance(Who)) : Chance;
 }
@@ -320,7 +319,6 @@ double Game::BoardSupport(int Item) const
 	int Voters = 0;
 	for (const Resident& R : Residents)
 	{
-		if (Item == static_cast<int>(Project::Loggia) && R.Entrance != LoggiaEntrance) continue;
 		++Voters;
 		Sum += VoteChance(R, Item);
 	}
@@ -351,7 +349,7 @@ void Game::HangCounter()
 	for (int I = 0; I < FlatCount; ++I)
 	{
 		const Resident& R = Residents[I];
-		if (Backs(R, LobbyOf(Against)) || (Against == Project::Loggia && R.Entrance != LoggiaEntrance)) continue;
+		if (Backs(R, LobbyOf(Against))) continue;
 		if (Leader < 0 || R.Sympathy + Interest(R, Against) * 60 < Residents[Leader].Sympathy + Interest(Residents[Leader], Against) * 60) Leader = I;
 	}
 	if (Leader < 0) return;
@@ -2031,7 +2029,6 @@ Meeting Game::RunMeeting()
 			M.Votes.push_back({Which, VoteOutcome::NoMoney, 0});
 			continue;
 		}
-		const bool Loggia = Which == Project::Loggia;
 		const std::vector<double> Chance = Chances(static_cast<int>(Which));
 		int Voters = 0;
 		int Yes = 0;
@@ -2040,7 +2037,6 @@ Meeting Game::RunMeeting()
 		for (int I : Present)
 		{
 			const Resident& R = Residents[I];
-			if (Loggia && R.Entrance != LoggiaEntrance) continue;
 			++Voters;
 			const double Dice = Roll();
 			if (Dice < Chance[I]) ++Yes;
@@ -2069,8 +2065,7 @@ Meeting Game::RunMeeting()
 		if (Which == Project::Lift) Restore(Device::Lift, 100);
 		if (Which == Project::Roof) Restore(Device::Roof, 100);
 		for (Resident& R : Residents)
-			if (!Loggia || R.Entrance == LoggiaEntrance)
-				R.Sympathy += P.Sympathy + std::max(0.0, Interest(R, Which)) * 20;
+			R.Sympathy += P.Sympathy + std::max(0.0, Interest(R, Which)) * 20;
 
 		if (Which == Project::Insulation)
 		{

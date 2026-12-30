@@ -11,7 +11,7 @@ Zdroj: `reference/manazer-panelaku.html`.
   poriadok (nočný kľud, schvaľuje ho schôdza), pozvánka, káva a koláče (150 €).
 - **Schôdza:** každých 6 mesiacov; treba 50 %, pri opakovaní o mesiac 30 %.
   Na tabuľu sa zmestia **spolu najviac 3 body**: projekty, želania susedov, nočný kľud, reklama aj nájomník.
-  Petícia proti reklame je navyše. Balkóny schvaľuje len jeden vchod.
+  Petícia proti reklame je navyše.
 - **Tabuľa:** každý sused každý bod chce alebo nechce (−0,45 až +0,5). Súčet za celú tabuľu (najviac ±0,6)
   mu mesačne mení spokojnosť (× 2,5), zvyšuje účasť (do +12 %) a posúva hlas pri ostatných bodoch
   (polovica súčtu, najviac ±25 %). Obľúbený bod tak potiahne neobľúbený, sporný uškodí všetkým.
