@@ -10,7 +10,7 @@ namespace panelak
 {
 namespace
 {
-constexpr int SaveVersion = 10;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int SaveVersion = 11;  // zvysit pri kazdej zmene poradia alebo obsahu poli
 constexpr int Big = 1000000000;
 
 struct Writer
@@ -268,6 +268,9 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 		Ar.Int(OfferSalt[I], 0, Big);
 		Flag(Ar, StaffVote[I]);
 	}
+	if (Ar.Version < 11) return;  // predtym spravca zvysoval prispevok sam
+	Ar.Int(FeeProposed, 0, MaxFee);
+	Ar.Int(FeeTalks, 0, FeeTalksPerMonth);
 }
 
 std::string Game::Save()

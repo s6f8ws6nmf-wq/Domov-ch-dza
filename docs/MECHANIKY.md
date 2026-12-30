@@ -63,7 +63,7 @@ osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustra
 - Výťah, dvere, strecha, potrubie a kúrenie sa opotrebúvajú a kazia; oprava stojí
   peniaze a akčný bod, veľký projekt zariadenie obnoví.
 - Zamestnanci: údržbár 600 €/mes., upratovačka 400 €/mes. (pozri Poruchy a zamestnanci).
-- Príspevok do fondu 10–50 € za byt: viac peňazí, menej spokojnosti.
+- Príspevok do fondu 10–50 € za byt: viac peňazí, menej spokojnosti. Znížiť ho môže správca hneď, zvýšenie schvaľuje schôdza (pozri Vyšší príspevok).
 - Úver po 5000 € do 40 000 €, úrok 1 % mesačne.
 - Hodnotenie domu 0–999, ročné ocenenia, myšlienky obyvateľov.
 - **Bez dlhu:** hra sa dá vyhrať až vtedy, keď je splatený celý úver. Keď je zateplenie schválené načas, na splatenie už termín nie je.
@@ -153,6 +153,14 @@ Reklamu musí najprv povoliť schôdza (návrh „Reklama na bočnej stene“), 
 Po návšteve môže správca v tom byte lobovať za jednu tému: projekt, nočný kľud, reklamu alebo
 nájomníka. Šanca je 30 % + 0,7 × spokojnosť (frflôš −15 %). Presvedčený sused aj jeho kamaráti
 hlasujú za; presvedčeným o reklame reklama nekazí náladu a nehlasujú za jej zvesenie.
+
+## Vyšší príspevok
+
+- Správca navrhne sumu (+5, +10 alebo +15 €) a tá zaberie jedno miesto na tabuli. Hnevá všetkých, najviac seniorov a frflošov.
+- O návrhu rozhoduje nadpolovičná väčšina prítomných na schôdzi. Bez presviedčania prejde len výnimočne.
+- Presviedčať sa dá obchádzkou (10 rozhovorov mesačne, bez akcie) alebo ako téma lobovania pri návšteve. Šanca je o 10 % nižšia než pri inom lobovaní a s vyššou sumou ďalej klesá. Odmietnutie stojí 2 % spokojnosti, skúsiť sa dá znova o mesiac.
+- Kto súhlasil s menšou sumou, o vyššej chce počuť znova.
+- Po schválení sa nahnevajú tí, ktorých nikto nepresvedčil (0,4 % za každé euro).
 
 ## Suterén
 

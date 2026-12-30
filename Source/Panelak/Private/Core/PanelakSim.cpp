@@ -190,6 +190,7 @@ void Game::AllyTalk(int Flat)
 	if (Gossip.Agreed) Topics.push_back(LobbyDemand);
 	if (Folly.Active) Topics.push_back(LobbyCancel);
 	if (LevelProposed) Topics.push_back(LobbyLevel);
+	if (FeeProposed) Topics.push_back(LobbyFee);
 	const Resident& Me = Residents[Flat];
 	int Gained = 0;
 	for (int I : Neighbours(Flat))
@@ -256,11 +257,18 @@ std::vector<int> Game::Board() const
 	for (int I = 0; I < StaffCount; ++I)
 		if (StaffVote[I]) Items.push_back(BoardStaff + I);
 	if (LevelProposed) Items.push_back(BoardLevel);
+	if (FeeProposed) Items.push_back(BoardFee);
 	return Items;
 }
 
 double Game::BoardWish(const Resident& Who, int Item) const
 {
+	if (Item == BoardFee)
+	{
+		// platit viac nechce nikto, najmenej seniori a frflosi
+		static const double Wishes[CampCount] = {-0.3, -0.2, -0.15, -0.4};
+		return Wishes[CampOf(Who)] - (FeeProposed ? FeeProposed - Fee - 5 : 0) * 0.012;
+	}
 	if (Item == BoardLevel)
 	{
 		// seniori, rodiny, mladi, frflosi
@@ -298,6 +306,7 @@ double Game::VoteChance(const Resident& Who, int Item) const
 	int Topic = -1;
 	if (Item < ProjectCount) Topic = LobbyOf(static_cast<Project>(Item));
 	else if (Item == BoardLevel) Topic = LobbyLevel;
+	else if (Item == BoardFee) Topic = LobbyFee;
 	else if (Item == BoardRules) Topic = LobbyRules;
 	else if (Item == BoardWall) Topic = LobbyWall;
 	else if (Item < BoardRequest) Topic = LobbyTenant + Item - BoardTenant;
@@ -869,8 +878,54 @@ ActionResult Game::Overhaul()
 ActionResult Game::SetFee(int Euros)
 {
 	if (Over) return ActionResult::GameOver;
+	if (Euros > Fee) return ActionResult::NeedVote;
 	Fee = std::clamp(Euros, MinFee, MaxFee);
 	return ActionResult::Ok;
+}
+
+ActionResult Game::ProposeFee(int Euros)
+{
+	if (Over) return ActionResult::GameOver;
+	if (Euros <= Fee || Euros > MaxFee) return ActionResult::NothingToDo;
+	if (!FeeProposed && BoardFull()) return ActionResult::AgendaFull;
+	const int Next = Euros == FeeProposed ? 0 : Euros;
+	// kto suhlasil s mensou sumou, o vyssej chce pocut znova
+	if (Next == 0 || Next > FeeProposed)
+		for (Resident& R : Residents) R.Convinced &= ~(1 << LobbyFee);
+	FeeProposed = Next;
+	return ActionResult::Ok;
+}
+
+double Game::FeeChance(int Flat) const
+{
+	if (!IsFlat(Flat)) return 0.0;
+	if (Backs(Residents[Flat], LobbyFee)) return 1.0;
+	const int Rise = FeeProposed ? FeeProposed - Fee : 5;
+	return std::clamp(LobbyChance(Flat) - 0.1 - (Rise - 5) * 0.015, 0.05, 0.95);
+}
+
+ActionResult Game::AdviseFee(int Flat)
+{
+	if (Over) return ActionResult::GameOver;
+	if (!IsFlat(Flat)) return ActionResult::NoFlatSelected;
+	if (!FeeProposed) return ActionResult::NothingToDo;
+	Resident& R = Residents[Flat];
+	if (Backs(R, LobbyFee) || R.LastLobby == Month) return ActionResult::AlreadyDone;
+	if (FeeTalks < 1) return ActionResult::NoTalks;
+	--FeeTalks;
+	R.LastLobby = Month;
+	if (Roll() >= FeeChance(Flat))
+	{
+		R.Sympathy = Clamp100(R.Sympathy - 2);
+		return ActionResult::Refused;
+	}
+	R.Convinced |= 1 << LobbyFee;
+	return ActionResult::Ok;
+}
+
+int Game::FeeVotes() const
+{
+	return static_cast<int>(std::count_if(Residents.begin(), Residents.end(), [this](const Resident& R) { return Backs(R, LobbyFee); }));
 }
 
 ActionResult Game::TakeLoan()
@@ -939,10 +994,11 @@ ActionResult Game::Lobby(int Flat, int Topic)
 	if (!IsFlat(Flat)) return ActionResult::NoFlatSelected;
 	if (Topic < 0 || Topic >= LobbyCount || Topic == LobbyCancel || Topic == static_cast<int>(Project::Door)) return ActionResult::NothingToDo;
 	if (Topic == LobbyDemand && !Gossip.Agreed) return ActionResult::NothingToDo;
+	if ((Topic == LobbyFee || Topic == LobbyLevel) && !TopicOpen(Topic)) return ActionResult::NothingToDo;
 	Resident& R = Residents[Flat];
 	if (R.LastVisitMonth != Month) return ActionResult::NeedVisit;
 	if (R.LastLobby == Month || Backs(R, Topic)) return ActionResult::AlreadyDone;
-	const double Chance = LobbyChance(Flat);
+	const double Chance = Topic == LobbyFee ? FeeChance(Flat) : LobbyChance(Flat);
 	R.LastLobby = Month;
 	if (Roll() >= Chance)
 	{
@@ -965,6 +1021,8 @@ bool Game::TopicOpen(int Topic) const
 	if (Topic == LobbyWall) return Month >= WallBan;
 	if (Topic == LobbyDemand) return Gossip.Agreed;
 	if (Topic == LobbyLevel) return Level > 1 && !LevelBuilt;
+	if (Topic == LobbyFee) return FeeProposed > 0;
+	if (Topic == LobbyCancel) return Folly.Active;
 	return static_cast<int>(Basement) != Topic - LobbyTenant;
 }
 
@@ -1958,6 +2016,7 @@ bool Game::AdvanceMonth()
 		}
 	}
 	for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy);
+	FeeTalks = FeeTalksPerMonth;
 	const bool Meet = Month % 6 == 0 || Retry;
 	if (Contest.Active)
 	{
@@ -2169,6 +2228,23 @@ Meeting Game::RunMeeting()
 			}
 		}
 		LevelProposed = false;
+	}
+	if (FeeProposed)
+	{
+		const std::vector<double> Chance = Chances(BoardFee);
+		M.FeeVoted = FeeProposed;
+		for (int I : Present)
+			if (Roll() < Chance[I]) ++M.FeeYes;
+		M.FeePassed = M.FeeYes * 2 > M.Present;
+		if (M.FeePassed)
+		{
+			// koho nikto nepresvedcil, toho vyssi ucet nahneva
+			for (Resident& R : Residents)
+				if (!Backs(R, LobbyFee)) R.Sympathy -= (FeeProposed - Fee) * 0.4;
+			Fee = FeeProposed;
+		}
+		FeeProposed = 0;
+		for (Resident& R : Residents) R.Convinced &= ~(1 << LobbyFee);
 	}
 	VoteRequests(M, Present);
 	Agenda.clear();

@@ -183,8 +183,8 @@ const FIRMQ=[['Porúch o polovicu menej, no asi na každú tretiu opravu nepríd
 const QN=['lacná','poctivá','špičková'];
 // levely: po zateplení prichádzajú čoraz väčšie nezmysly
 const LEVEL=[0,['🧱','Zateplenie a nová fasáda','Zateplenie',''],['🏗️','Nadstavba: dve nové poschodia','Nadstavba','Pribudne 16 bytov a ich príspevky.'],['🏢','Dostavba druhého bloku','Druhý blok','Pribudne 28 bytov a ich príspevky.'],['🚠','Lanovka medzi blokmi','Lanovka','Do vedľajšieho bloku na kávu lanovkou. Turisti platia.'],['🌊','Akvapark na streche','Akvapark','Tobogany z ôsmeho poschodia rovno do bazéna.'],['🚇','Metro v pivnici','Metro','Konečná stanica Pivnica, prestup na linku Kočikáreň.'],['🏰','Prestavba na hrad','Hrad','Veže, vlajky a korunovácia správcu každú sobotu.'],['🚀','Kozmodróm na parkovisku','Kozmodróm','Parkovacie miesta sa rušia, štartuje sa v párne dni.'],['🐔','Blok na kuracích nohách','Kuracie nohy','V zime sa druhý blok presunie sám na slnko.'],['🪐','Presťahovať dom na Mars','Let na Mars','Výťah pôjde konečne hore poriadne.']];
-const TOPIC=['Výťah','Dvere','Strecha','Soláre','Balkóny','Zateplenie','Nočný kľud','Reklama','Mimozemšťania','Kuchyňa','Fotoklub','Útulok','Podmienka svedka','Anténa na Mars','','Stavba'];
-const TOPIC_I=['🛗','','🏠','☀️','🪟','🧱','🌙','📢','👽','🍛','📸','🤝','🤫','📡','','🏗️'];
+const TOPIC=['Výťah','Dvere','Strecha','Soláre','Balkóny','Zateplenie','Nočný kľud','Reklama','Mimozemšťania','Kuchyňa','Fotoklub','Útulok','Podmienka svedka','Anténa na Mars','Zrušiť nezmysel','Stavba','Vyšší príspevok'];
+const TOPIC_I=['🛗','','🏠','☀️','🪟','🧱','🌙','📢','👽','🍛','📸','🤝','🤫','📡','❌','🏗️','💶'];
 const WHY=['Najprv nech je ticho. Od susedov počujem aj myšlienky!','Najprv nech v dome všetko funguje.','Najprv nech je na chodbe čisto.','Pre vás zatiaľ neurobím nič.','Zásadne nie! Musel by som vás mať naozaj rád.'];
 const whyOf=a=>a.female?WHY[a.why].replace('Musel','Musela').replace('rád','rada'):WHY[a.why];
 const WAY=[['Ospravedlniť sa','Je na vás nahnevan','Najprv treba vyžehliť vzťahy, súhlas príde až potom.'],['Pomôcť s niečím doma','Zatiaľ vás berie s rezervou.','Pomoc poteší a možno zmení názor.'],['Požiadať o láskavosť','Má vás v obľube.','Stačí pekne poprosiť.']];
@@ -250,7 +250,7 @@ function askCode(){
 const devName=i=>DEV[i][0].toLowerCase()+(i<2?' vo vchode '+'ABCD'[S.devices[i][3]]:'');
 let ufoAt=-1,ufoFrom=-1; // v ktorom mesiaci priletelo UFO, aby ho bolo vidno
 // protinávrhy: čo chcú susedia namiesto projektu (podľa čísla projektu)
-const FOLLY=[['🏹','Katapult na balkóny','Výťah nie! Chceme katapult na balkóny, do piateho za sekundu!','Ranná doprava do práce má občas medzipristátie na strome.'],0,['🦈','Bazén so žralokmi','Strecha nie! Chceme na nej bazén so žralokmi!','Kŕmenie vychádza draho a nikto nechce chodiť merať vodu.'],['☢️','Atómová elektráreň na streche','Solárne panely nie! Chceme na strechu atómovú elektráreň!','Prúdu je dosť aj na predaj, ale susedia v noci svietia.'],['🦁','Levy v loggiách','Zasklenie nie! Chceme v loggiách levy, nech sa zlodeji boja!','Zlodeji sa boja. Poštárka tiež. Aj všetci ostatní.'],['🥡','Dom v alobale','Polystyrén nie! Zabaľte dom do alobalu ako rezeň!','Dom šuští, oslepuje vodičov a na slnku sa pečie.'],['💣','Obrie delo na Mars','Anténa nie! Marťanom napíšeme delom!','Marťania zatiaľ neodpovedali. Ozvala sa však polícia.']];
+const FOLLY=[['🏹','Katapult na balkóny','Výťah nie! Chceme katapult na balkóny, do piateho za sekundu!','Ranná doprava do práce má občas medzipristátie na strome.'],0,['🦈','Bazén so žralokmi','Strecha nie! Chceme na nej bazén so žralokmi!','Kŕmenie vychádza draho a nikto nechce chodiť merať vodu.'],['☢️','Atómová elektráreň na streche','Solárne panely nie! Chceme na strechu atómovú elektráreň!','Prúdu je dosť aj na predaj, ale susedia v noci svietia.'],['🦁','Levy namiesto balkónov','Balkóny nie! Chceme radšej levy, nech sa zlodeji boja!','Zlodeji sa boja. Poštárka tiež. Aj všetci ostatní.'],['🥡','Dom v alobale','Polystyrén nie! Zabaľte dom do alobalu ako rezeň!','Dom šuští, oslepuje vodičov a na slnku sa pečie.'],['💣','Obrie delo na Mars','Anténa nie! Marťanom napíšeme delom!','Marťania zatiaľ neodpovedali. Ozvala sa však polícia.']];
 const fName=p=>FOLLY[p][0]+' '+FOLLY[p][1];
 const cancelTodo=e=>S.flats.map((a,i)=>i).filter(i=>S.flats[i].e===e&&!(S.flats[i].conv>>14&1)&&!cTried.has(i)),cTried=new Set();
 function cancelTalk(list){
@@ -357,8 +357,9 @@ function act(what,arg){
       ()=>{const k=arg/3|0,d=S.deals[k];return FIRM[k][d[1]][d[2]]+' podpisuje na rok za '+eur(d[0])+' mesačne.';},
       ()=>S.staffVote(arg)?'Firmu vyberie schôdza. Dovtedy '+(S.hired[arg]?'platí stará zmluva.':arg?'neupratuje nikto.':'sa nič neopraví samo.'):'Z tabule je to preč.',
       ()=>S.board.includes(50)?'Na tabuli visí: '+LEVEL[S.level][1]+'.':'Z tabule je to preč.',
-      ()=>'Dom je po generálnej oprave. Opotrebovanie '+old.wear+' → '+S.wear+' %.'][what]();
-    const hung=[4,13,14,20,21,29,30].includes(what)?S.board.find(c=>!old.board.includes(c)):undefined,R=hung===undefined?0:S.items[hung];
+      ()=>'Dom je po generálnej oprave. Opotrebovanie '+old.wear+' → '+S.wear+' %.',
+      ()=>S.ask?'O príspevku '+S.ask+' € rozhodne schôdza. Teraz presviedčajte susedov.':'Návrh na vyšší príspevok je preč z tabule.'][what]();
+    const hung=[4,13,14,20,21,29,30,32].includes(what)?S.board.find(c=>!old.board.includes(c)):undefined,R=hung===undefined?0:S.items[hung];
     toast(up?msg.replace(up,''):msg,gap<0&&what!==6?'bad':R&&R[1]>R[0]?'warn':'',R?'Teší '+R[0]+' bytov, hnevá '+R[1]:eased?'Uľavilo sa '+eased+' bytom: spokojnosť +'+[6,4,6,4,4][arg]+' %':mood,R?R[1]>R[0]:down);if([0,3,6,7,8,12,15,16,18,22,23,28,31].includes(what))log(msg);
   }
   if(what===0&&!r){sel=arg;$('info').classList.add('open');$('info').scrollTop=0;} // návšteva pokračuje lobovaním
@@ -445,7 +446,8 @@ function tasks(){
     if(lack<=0)add(1,'Na tabuli chýba: '+X.n,np!==3?'Toto je váš cieľ a vo fonde na to máte.':'Zarobí '+eur(S.amount[3])+' mesačne, skôr nasporíte na zateplenie.','Dať na tabuľu · '+eur(X.cost),X.a,X.v);
     else if(m===1&&S.loan+lack<=S.limit&&S.net-lack/100>=100)add(0,X.n+': chýba '+eur(lack),'Bez úveru to na túto schôdzu nestihnete. Pred ďalším levelom ho treba splatiť. Úrok je 50 € mesačne za každých 5 000 €.','Požičať 5 000 €',10,0);
   }
-  if(!S.won&&S.fee<30&&S.avg>=52)add(0,'Mesačne pribudne len '+eur(S.net),'Level '+S.level+' stojí '+eur(S.level===1?PROJ[5][1]:S.next.cost)+'. Susedia sú spokojní, vyšší príspevok znesú.','Zvýšiť príspevok na '+(S.fee+5)+' €',9,S.fee+5);
+  if(S.ask&&S.askTalks&&S.items[60][2]<65&&[0,1,2,3].some(e=>feeTodo(e).length))T.push({hot:m<=2,t:'Presvedčte susedov o vyššom príspevku',why:'Za '+S.ask+' € by teraz hlasovalo asi '+S.items[60][2]+' %. Tento mesiac máte ešte '+S.askTalks+' rozhovorov.',label:'Ísť presviedčať',tab:'3.1'});
+  if(!S.won&&S.fee<30&&S.avg>=52&&!S.ask&&room>0)add(0,'Mesačne pribudne len '+eur(S.net),'Level '+S.level+' stojí '+eur(S.level===1?PROJ[5][1]:S.next.cost)+'. Susedia sú spokojní, vyšší príspevok by sa dal presadiť.','Navrhnúť '+(S.fee+5)+' € na schôdzi',32,S.fee+5);
   if(S.photos&&S.ad>=0&&ap)add(1,'Fotky prekryli reklamu','Reklama teraz nezarába. Ľudia sa však na fotkách bavia.','Zložiť fotky',23,0);
   if(S.wall&&S.ad<0){add(1,'Dom povolil reklamu','Teraz vyberte, čo na stene bude visieť. Párky hnevajú najmenej.','Prenajať párkom · +250 €/mes.',18,0);T[T.length-1].more=[['Pozrieť všetky ponuky','t','2.2']];}
   if(room>0&&!S.won&&!S.wall&&!S.ban&&!S.wallProposed&&S.avg>=48)add(0,'Bočná stena môže zarábať','Firmy platia 180 až 900 € mesačne. Najprv musí s reklamou súhlasiť schôdza.','Dať na tabuľu',20,0);
@@ -500,6 +502,7 @@ function meeting(){
   if(m.wall){lines.push('<b>Reklama na stene</b>: '+RES[m.wall[0]?0:1]+' ('+m.wall[1]+' za)'+(m.wall[0]?'. Teraz vyberte, ktorá to bude.':''));if(m.wall[0]){log('📢 Dom súhlasí s reklamou. Vyberte ju v časti Dom.');go(2,2);}}
   if(m.tenant){lines.push('<b>'+TENANT[m.tenant[0]]+'</b> v suteréne: '+RES[m.tenant[1]?0:1]+' ('+m.tenant[2]+' za)');if(m.tenant[1])log('🚪 Do suterénu sa nasťahoval nový nájomník: '+TENANT[m.tenant[0]]+'.');}
   [0,1].forEach(i=>{const k=m.staff[i*2];if(k<0)return;const d=S.deals[i];lines.push('<b>'+STAFF[i][0]+'</b>: vyhrala firma '+FIRM[i][d[1]][d[2]]+' ('+m.staff[i*2+1]+' hlasov), '+eur(d[0])+' mesačne na rok.');log('📄 Schôdza vybrala firmu: '+FIRM[i][d[1]][d[2]]+'.');});
+  if(m.fee){const [v,ok,y]=m.fee;lines.push('<b>Príspevok '+v+' €</b>: '+(ok?'✓ schválené':'✗ zamietnuté')+' ('+y+' za). '+(ok?'Koho ste nepresvedčili, ten sa hnevá.':'Nabudúce treba presvedčiť viac susedov.'));log('💶 Príspevok '+v+' €: '+(ok?'schválený.':'zamietnutý.'));}
   if(m.level){const x=LEVEL[m.level[2]];lines.push('<b>'+x[1]+'</b>: '+RES[m.level[0]]+(m.level[0]<2?' ('+m.level[1]+' za)':''));if(m.level[0]===0){log('🏗️ Postavené: '+x[1]+'.');pending={i:S.facade,won:false,lv:m.level[2]};}}
   if(m.rules){lines.push('<b>Nočný kľud</b>: '+RES[m.rules[0]?0:1]+' ('+m.rules[1]+' za)');if(m.rules[0])log('🌙 Schôdza schválila nočný kľud. Mladí to nesú ťažko.');}
   if(m.facade){go(5,0);lines.push('<b>Zateplenie je schválené!</b> Ešte treba rozhodnúť, ako bude dom vyzerať. O '+S.contest.left+' mesiace hlasuje všetkých 56 bytov. Obehnite ich a presvedčte.');}
@@ -576,6 +579,7 @@ function advise(list){
 // všetko, čo sa dá dať na tabuľu: kód, ikona, názov, cena, akcia
 const PROJ_I=['🛗','🚪','🏠','☀️','🪟','🧱','📡'],REQ_I=['🪑','🎤','🐐','🏖️','🛝','🐦','🍺','🗿','🥿','📺'];
 function item(c){
+  if(c===60){const v=S.ask||S.fee+5;return{c,i:'💶',n:'Zvýšiť príspevok na '+v+' €',s:'Príspevok '+v+' €',a:32,v,t:16,x:'<span class="plus">+'+eur((v-S.fee)*56)+' mesačne</span> do fondu, treba však presviedčať'};}
   if(c===50)return{c,i:LEVEL[S.level][0],n:LEVEL[S.level][1],s:LEVEL[S.level][2],cost:S.next.cost,a:30,v:0,t:15,x:LEVEL[S.level][3]+(S.next.sum?' <span class="plus">+'+eur(S.next.sum)+' mesačne</span>':'')};
   if(c>=40)return{c,i:c===40?'🔧':'🧹',n:'Výber firmy: '+STAFF[c-40][0].toLowerCase(),s:c===40?'Výber údržbára':'Výber upratovačky',a:29,v:c-40,t:-1,x:'schôdza vyberie jednu z 3 ponúk'};
   if(c<10)return{c,i:PROJ_I[c],n:PROJ[c][0],s:SHORT[c],cost:PROJ[c][1],a:14,v:projArg(c),t:topicOf(c),x:monthly(c)+(c===6?' · nepovinné':'')};
@@ -586,11 +590,32 @@ function item(c){
   return{c,i:REQ_I[c-30],n:REQ[c-30][0],s:REQ[c-30][0].split(' (')[0].split(' ').slice(0,3).join(' '),cost:REQ[c-30][1],a:13,v:q?q.id:0,t:S.rumour&&S.rumour.agreed&&S.rumour.demand===c-30?12:-1,x:q?'chce to '+who(q.flat):''};
 }
 const reaction=c=>'<span class="vote">😊 '+S.items[c][0]+' · 😠 '+S.items[c][1]+'</span>';
+// zvýšenie príspevku: každý byt treba presvedčiť, sám od seba viac platiť nechce nikto
+const feeTodo=e=>S.flats.map((a,i)=>i).filter(i=>S.flats[i].e===e&&!(S.flats[i].conv>>16&1)&&!S.flats[i].tried);
+function feeBox(){
+  if(!S.ask)return'';const y=S.items[60][2];
+  return '<div class="task '+(y>=55?'good':'hot')+'"><b>💶 Príspevok '+S.fee+' → '+S.ask+' €</b><br><small>Do fondu pribudne '+eur((S.ask-S.fee)*56)+' mesačne. Platiť viac sa nechce nikomu, najmä seniorom a frflošom. Hlasuje sa na schôdzi o '+toMeeting()+' mes.</small>'
+   +line('Sľúbili hlas',S.askYes+' z 56')+line('Odhad hlasov za',y+' %')+bar(y)+line('Rozhovory tento mesiac',S.askTalks+' z 10')
+   +'<div class="two" style="margin-top:7px">'+[0,1,2,3].map(e=>{const n=feeTodo(e).length;return '<button data-p="'+e+'"'+(n&&S.askTalks?'':' disabled')+'>Vchod '+'ABCD'[e]+'<br><small style="color:inherit">'+(n?'presvedčiť '+n:'hotovo')+'</small></button>';}).join('')+'</div><small>Kto odmietne, trochu sa nahnevá. Skúsiť ho môžete znova o mesiac. Jednotlivo: kliknite na okno.</small></div>';
+}
+const FEE_NO=[['Z môjho dôchodku? Ani cent!','Za päť korún sme mali celý dom!'],['Deti jedia za troch, viac nedám.','Najprv plienky, potom fond.'],['To mám zrušiť Netflix?','Zaplatím, keď bude vo výťahu wifi.'],['A kam idú tie peniaze, hm?','Vedel som to! Zlodeji!']];
+const FEE_YES=['Keď to pôjde do domu, tak dobre.','No dobre, ale chcem vidieť účty.','Za čistý vchod aj viac.','Presvedčili ste ma. Budem za.'];
+function feeTalk(list){
+  let yes=0,no=0,stop=0;
+  for(const i of list){const r=call('pn_act','number',[33,i]);if(r===0||r===11||r===10)cTried.add(i);if(r===0)yes++;else if(r===11)no++;else if(r!==10){stop=r;break;}}
+  refresh();const i=list[0],a=S.flats[i],tail='Odhad hlasov za: '+S.items[60][2]+' %';
+  if(list.length===1&&yes+no){const L=yes?FEE_YES:FEE_NO[a.grumpy?3:a.type===0?0:a.type===1?1:2];toast(who(i)+': „'+L[(i+S.month)%L.length]+'“',!yes,tail);}
+  else if(yes+no)toast('Presvedčených '+yes+', odmietlo '+no+'.',yes>=no?'':'warn',tail);
+  else toast(stop?ERR[stop]:'Tu ste už tento mesiac boli.','warn');
+  if(yes+no)log('💶 Vyšší príspevok: presvedčených '+yes+', odmietlo '+no+'.');
+  save();render();bubbleTime=0;
+}
 function follyBox(){
   let h='';
   if(S.folly){const f=S.folly;h+='<div class="task '+(f.yes>28?'good':'hot')+'"><b>'+fName(f.p)+'</b><br><small>'+FOLLY[f.p][3]+' Mesačne '+(f.sum<0?'−':'+')+eur(Math.abs(f.sum))+', spokojnosť všetkých −'+String(f.mood/10).replace('.',',')+' %.</small>'
     +line('Za zrušenie',f.yes+' z 56 · treba 29')+bar(f.yes/29*100)+line('Rozhovory tento mesiac',f.talks+' z 20')
     +'<div class="two" style="margin-top:7px">'+[0,1,2,3].map(e=>{const n=cancelTodo(e).length;return '<button data-k="'+e+'"'+(n&&f.talks?'':' disabled')+'>Vchod '+'ABCD'[e]+'<br><small style="color:inherit">'+(n?'presvedčiť '+n:'hotovo')+'</small></button>';}).join('')+'</div><small>O mesiac hlasuje celý dom na mimoriadnej schôdzi. Jednotlivo: kliknite na okno.</small></div>';}
+  h+=feeBox();
   if(S.counter){const k=S.counter;h+='<div class="task hot"><b>📣 Protinávrh: '+fName(k.p)+'</b><br><small>'+who(k.who)+': „'+FOLLY[k.p][2]+'“</small>'+line('Chce to asi',k.support+' %')+line(SHORT[k.p]+' chce asi',S.items[k.p][2]+' %')
     +'<small>Čím sú susedia spokojnejší, tým menej ich to láka. Koho vylobujete za projekt, za protinávrh nehlasuje.</small><button class="sec" data-w="'+k.who+'">Ísť za autorom →</button></div>';}
   return h;
@@ -607,6 +632,7 @@ function boardTab(){
    +(S.petition?'<div class="task hot"><b>Petícia je navyše</b><br><small>Susedia vynútili hlasovanie o zvesení reklamy ('+AD[S.ad][0].toLowerCase()+'). Miesto na tabuli nezaberá.</small></div>':'')
    +(full?'<small>Tabuľa je plná. Ak chcete iný bod, najprv jeden zložte.</small>':'')
    +(S.level>1&&!S.levelBuilt?part('🎯 Cieľ levelu '+S.level,[50]):'')
+   +(S.fee<50?part('Peniaze do fondu',[60]):'')
    +part('Firmy na rok',[40,41].filter(c=>{const l=S.deals[c-40][3];return !S.trust&&(!S.hired[c-40]||l&&l<=6);}))
    +part(S.level===1?'Prerábky domu (cieľom je len zateplenie)':'Prerábky domu',ORDER.concat(EXTRA).filter(c=>!S.done[c]&&!(S.folly&&S.folly.p===c)))
    +part('Želania susedov',wishes)+(mail?'<small>V schránke čaká ešte '+mail+'. Navštívte byt s obálkou ✉️ alebo vyberte schránku.</small>'+btn('Vybrať schránku · 1 akcia',12,0,'',!S.ap):wishes.length?'':'<div class="row"><b>Želania susedov</b><br><small>Zatiaľ nikto nič nechce.</small></div>')
@@ -614,8 +640,8 @@ function boardTab(){
    +part('Kto bude bývať v suteréne',S.tenantProposed?[]:[21,22,23,24].filter(c=>c-20!==S.tenant))+link('Čo nájomníci urobia s domom','2.3');
 }
 function topics(){
-  const open=TOPIC.map((x,t)=>t).filter(t=>t===12?S.rumour&&S.rumour.agreed:t===13?!S.done[6]:t<6?t!==1&&!S.done[t]:t===6?!S.rules:t===7?!S.ban:S.tenant!==t-7);
-  const on=t=>t===12||(t===13?S.agenda.includes(6):t<6?S.agenda.includes(t):t===6?S.quiet:t===7?S.wallProposed||S.petition:S.tenantProposed===t-7);
+  const open=TOPIC.map((x,t)=>t).filter(t=>t===12?S.rumour&&S.rumour.agreed:t===13?!S.done[6]:t===14?false:t===15?S.level>1&&!S.levelBuilt:t===16?S.ask>0:t<6?t!==1&&!S.done[t]:t===6?!S.rules:t===7?!S.ban:S.tenant!==t-7);
+  const on=t=>t===12||t===16||t===15&&S.board.includes(50)||t<15&&(t===13?S.agenda.includes(6):t<6?S.agenda.includes(t):t===6?S.quiet:t===7?S.wallProposed||S.petition:S.tenantProposed===t-7);
   return open.sort((a,b)=>on(b)-on(a));
 }
 function render(){
@@ -688,7 +714,7 @@ function render(){
         const n=run>=0?0:S.net>0?Math.ceil(-run/S.net):Infinity;
         return line(i.s+' '+eur(i.cost),n===0?'<span class="plus">máte</span>':n>goalLeft()?'<span class="minus">nestihnete</span>':'<span>'+when(n)+'</span>');}).join('')
         +'<small>Ak svieti „nestihnete“, zvýšte príjmy, znížte výdavky alebo si požičajte.</small></div>');
-    else if(part===1)h='<div><b>Príspevok: '+S.fee+' € za byt</b>'+btn('+5 € → fond +280 €/mes., nálada klesá rýchlejšie',9,S.fee+5,'sec',S.fee>=50)+btn('−5 € → fond −280 €/mes., nálada sa zlepší',9,S.fee-5,'sec',S.fee<=10)+'</div>'
+    else if(part===1)h='<div><b>Príspevok: '+S.fee+' € za byt</b>'+(S.ask?feeBox()+btn('Stiahnuť návrh z tabule',32,S.ask,'sec'):S.fee<50?'<br><small>Vyšší príspevok musí schváliť schôdza. Vyberte sumu, dá sa na tabuľu a potom presviedčajte susedov.</small>'+[5,10,15].filter(d=>S.fee+d<=50).map(d=>btn('Navrhnúť +'+d+' € <small style="color:inherit">fond +'+eur(d*56)+' mesačne'+(d>5?', ťažšie sa presviedča':'')+'</small>',32,S.fee+d,'sec',S.board.length>=3)).join('')+(S.board.length>=3?'<small>Tabuľa je plná, najprv z nej niečo zložte.</small>':''):'')+btn('Znížiť hneď o 5 € → fond −280 €/mes., nálada sa zlepší',9,S.fee-5,'sec',S.fee<=10)+'</div>'
      +'<div class="row"><b>Zmluvy</b>'+link('Reklama na stene: '+(S.ad<0?'žiadna':AD[S.ad][0]+' +'+AD[S.ad][1]+' €/mes.'),'2.2')+link('Suterén: '+(S.tenant?TENANT[S.tenant]:'prázdny'),'2.3')+CONTRACT.map((c,i)=>i===1?'':btn((S.contracts[i]?'☑ ':'☐ ')+c[0]+' '+(CONTRACT_SUM[i]<0?'−':'+')+Math.abs(CONTRACT_SUM[i])+' €/mes.<br><small style="color:inherit">'+c[1]+'</small>',15,i,S.contracts[i]?'':'sec')).join('')+'</div>'
      +link('Zamestnanci','2.1');
     else if(part===3)h='<div><b>Dlh: '+eur(S.loan)+'</b><br><small>najviac '+eur(S.limit)+', úrok 1 % mesačne. Kým má dom dlh, ďalší level sa nezačne.</small>'+btn('Požičať 5 000 € (úrok 50 €/mes.)',10,0,'sec',S.loan>=S.limit)+btn('Splatiť '+eur(Math.min(5000,S.loan||5000)),11,0,'sec',!S.loan||S.fund<Math.min(5000,S.loan))+'</div>';
@@ -701,10 +727,11 @@ function render(){
    +'<div>„'+THOUGHT[a.thought]+'“</div><div style="margin-top:6px">Spokojnosť '+a.sym+' %'+bar(a.sym)+'</div>'
    +(S.board.length?'<small>Tabuľa so schôdzou: '+(a.mood>4?'😊 teší '+(a.female?'ju':'ho'):a.mood<-4?'😠 hnevá '+(a.female?'ju':'ho'):'je '+(a.female?'jej':'mu')+' jedno')+'</small>':'')
    +problems(sel).map(p=>'<div class="task'+(p.ok?' good':' hot')+'"><b>'+p.icon+' '+p.t+'</b>'+(p.why?'<br><small>'+p.why+'</small>':'')+p.btns+'</div>').join('')
+   +(S.ask?'<div class="row"><b>💶 Príspevok '+S.ask+' €</b><br>'+(a.conv>>16&1?'✓ Bude hlasovať za.':a.tried?'<small>Tento mesiac ste sa už rozprávali.</small>':'<button data-p="s"'+(S.askTalks?'':' disabled')+'>Presvedčiť o vyššom príspevku · šanca '+a.feeCh+' %</button>')+'</div>':'')
    +(S.folly?'<div class="row"><b>'+fName(S.folly.p)+'</b><br>'+(a.conv>>14&1?'✓ Bude hlasovať za zrušenie.':cTried.has(sel)?'<small>Tento mesiac ste sa už rozprávali.</small>':'<button data-k="s"'+(S.folly.talks?'':' disabled')+'>Presvedčiť, nech to zrušia · šanca '+Math.min(95,a.chance+15)+' %</button>')+'</div>':'')
    +(S.contest?'<div class="row"><b>Fasáda</b><br>'+(a.choice>=0?'Chce '+FICON[a.choice]+' '+FAC[a.choice]+'<br>':'')+(rec<0?link('Vyberte, čo presadzujete','5.0'):a.choice===rec?'✓ Bude hlasovať, ako chcete.':a.talked?'<small>Tento mesiac ste sa už rozprávali.</small>':'<button data-p="0">Poradiť '+FAC[rec]+(a.choice<0?'':' · šanca '+call('pn_chance','number',[sel,rec])+' %')+'</button>')+'</div>':'')
    +(a.ally?'<div class="task good"><b>🤫 Váš človek '+(a.ally>1?'ešte '+(a.ally-1)+' mes.':'posledný mesiac')+'</b><br><small>Podporí všetko, príde na schôdzu a prehovára susedov okolo seba.</small></div>':a.lobby||a.conv&16383?'<div class="row"><b>'+(a.lobby===1?'Ste na návšteve. Za čo budete lobovať?':'Podporí vás')+'</b>'+(a.lobby===1?'<br><small>Jedna téma na návštevu, šanca '+a.chance+' %. Koho presvedčíte, ten nebude proti.</small>':'')
-     +'<div class="chips">'+topics().filter(t=>a.lobby===1||a.conv>>t&1).map(t=>'<button data-l="'+t+'" class="'+(a.conv>>t&1?'yes':'')+'"'+(a.lobby!==1||a.conv>>t&1?' disabled':'')+'>'+(a.conv>>t&1?'✓ ':'')+TOPIC[t]+'</button>').join('')+'</div>'+(a.lobby===2?'<small>Tento mesiac ste tu už lobovali.</small>':'')+'</div>':'')
+     +'<div class="chips">'+topics().filter(t=>TOPIC[t]&&(a.lobby===1||a.conv>>t&1)).map(t=>'<button data-l="'+t+'" class="'+(a.conv>>t&1?'yes':'')+'"'+(a.lobby!==1||a.conv>>t&1?' disabled':'')+'>'+(a.conv>>t&1?'✓ ':'')+TOPIC[t]+'</button>').join('')+'</div>'+(a.lobby===2?'<small>Tento mesiac ste tu už lobovali.</small>':'')+'</div>':'')
    +'<div class="row">'+btn('Navštíviť · 1 akcia',0,sel,'',!S.ap||skip.has(sel))+(a.suspected?'':btn('Preveriť počet osôb · 1 akcia'+(a.conv&&!a.ally?'<br><small style="color:inherit">urazí sa a zruší, čo vám sľúbil'+(a.female?'a':'')+'</small>':''),6,sel,'sec',!S.ap))
    +(a.tension>=10&&a.tension<40&&!(a.obj>=0&&a.hold&&a.why===0)?btn('Urovnať spor so susedmi · 1 akcia',2,sel,'sec',!S.ap):'')+(S.rumour&&S.rumour.who===sel?'':btn('🤫 Podplatiť z fondu · 300 €<br><small style="color:inherit">'+(a.bribed?'obálku už má':'pol roka podporí všetko a prehovorí susedov okolo, ale môže sa to prevaliť')+'</small>',3,sel,'sec',a.bribed))
    +(S.risk?'<small>Riziko, že sa obálky tento mesiac prevalia: <b>'+S.risk+'\u00a0%</b></small>':'')+'</div>'
@@ -728,6 +755,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.l!==undefined)lobby(+b.dataset.l);
   else if(b.dataset.f!==undefined){rec=+b.dataset.f;render();bubbleTime=0;}
   else if(b.dataset.c!==undefined)advise(todo(+b.dataset.c));
+  else if(b.dataset.p!==undefined)feeTalk(b.dataset.p==='s'?[sel]:feeTodo(+b.dataset.p));
   else if(b.dataset.k!==undefined)cancelTalk(b.dataset.k==='s'?[sel]:cancelTodo(+b.dataset.k));
   else if(b.dataset.p!==undefined){advise([sel]);render();}
   else if(b.id==='fok')endFinale();

@@ -123,7 +123,9 @@ constexpr int LobbyDemand = 12;      // podmienka svedka obalky
 constexpr int LobbyMars = 13;        // antena na Mars (6. miesto uz drzi nocny klud)
 constexpr int LobbyCancel = 14;      // zrusit schvaleny nezmysel; prehovara sa len obchadzkou
 constexpr int LobbyLevel = 15;       // stavba aktualneho levelu
-constexpr int LobbyCount = 16;
+constexpr int LobbyFee = 16;         // vyssi prispevok, plati len pre prave navrhnutu sumu
+constexpr int LobbyCount = 17;
+constexpr int FeeTalksPerMonth = 10;
 constexpr int CancelTalksPerMonth = 20;
 // tema lobovania pre projekt
 constexpr int LobbyOf(Project Which) { return Which == Project::MarsAntenna ? LobbyMars : static_cast<int>(Which); }
@@ -317,6 +319,9 @@ struct Meeting
 	VoteOutcome LevelOutcome = VoteOutcome::Rejected;
 	int LevelYes = 0;
 	int LevelWhich = 0;
+	int FeeVoted = 0;            // navrhnuta suma, 0 = nehlasovalo sa
+	bool FeePassed = false;
+	int FeeYes = 0;
 	bool FacadeContest = false;  // schvalene zateplenie otvorilo sutaz o fasadu
 };
 
@@ -375,7 +380,11 @@ public:
 	int RepairPrice(Device Which) const;
 	int OverhaulCost() const;
 	ActionResult Overhaul();
-	ActionResult SetFee(int Euros);
+	ActionResult SetFee(int Euros);      // znizit moze spravca hned, zvysenie musi schvalit schodza
+	ActionResult ProposeFee(int Euros);  // da zvysenie na tabulu, rovnaka suma ho zlozi
+	ActionResult AdviseFee(int Flat);    // obchadzka: presvedcit byt o navrhnutej sume
+	double FeeChance(int Flat) const;
+	int FeeVotes() const;                // kolko bytov uz slubilo hlas
 	ActionResult TakeLoan();
 	ActionResult RepayLoan();
 	ActionResult SetContract(Contract Which, bool Active);
@@ -420,7 +429,7 @@ public:
 	int ProjectsNet() const;
 	// ---- tabula pred domom: vsetko, o com bude hlasovat najblizsia schodza ----
 	// kod bodu: 0..6 projekt, dalej nocny klud, reklama, najomnik (+1..4) a zelanie suseda (+druh)
-	static constexpr int BoardRules = 10, BoardWall = 11, BoardTenant = 20, BoardRequest = 30, BoardStaff = 40, BoardLevel = 50;
+	static constexpr int BoardRules = 10, BoardWall = 11, BoardTenant = 20, BoardRequest = 30, BoardStaff = 40, BoardLevel = 50, BoardFee = 60;
 	std::vector<int> Board() const;
 	bool BoardFull() const { return static_cast<int>(Board().size()) >= MaxAgenda; }
 	double BoardWish(const Resident& Who, int Item) const;   // ako velmi bod chce (+) alebo nechce (-)
@@ -503,6 +512,8 @@ public:
 	int Deadline = GoalMonth;
 	int Level = 1;               // 1 = zateplenie, dalej coraz vacsie nezmysly
 	bool LevelBuilt = false;
+	int FeeProposed = 0;  // navrhnuty prispevok, 0 = ziadny navrh
+	int FeeTalks = FeeTalksPerMonth;
 	bool LevelProposed = false;
 	double Wear = 20;            // opotrebovanie domu 0-100
 	std::array<StaffDeal, StaffCount> Deals{{{600, 1, 1, 0}, {400, 1, 1, 0}}};

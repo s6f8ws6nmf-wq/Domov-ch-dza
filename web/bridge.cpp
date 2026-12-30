@@ -72,6 +72,8 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 29: R = G->ToggleStaffVote(static_cast<Staff>(Arg)); break;
 	case 30: R = G->ToggleLevel(); break;
 	case 31: R = G->Overhaul(); break;
+	case 32: R = G->ProposeFee(Arg); break;
+	case 33: R = G->AdviseFee(Arg); break;
 	case 18: R = G->SetAdvert(static_cast<Advert>(Arg)); break;
 	case 15: R = G->SetContract(static_cast<Contract>(Arg), !G->Contracts[Arg]); break;
 	case 16: R = G->ResolveFlood(static_cast<FloodFix>(Arg)); break;
@@ -147,7 +149,8 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	for (int I = 1; I < TenantCount; ++I) S += "," + Item(Game::BoardTenant + I);
 	for (int I = 0; I < RequestKindCount; ++I) S += "," + Item(Game::BoardRequest + I);
 	for (int I = 0; I < StaffCount; ++I) S += "," + Item(Game::BoardStaff + I);
-	S += "," + Item(Game::BoardLevel) + "}";
+	S += "," + Item(Game::BoardLevel) + "," + Item(Game::BoardFee) + "}";
+	S += ",\"ask\":" + N(g.FeeProposed) + ",\"askTalks\":" + N(g.FeeTalks) + ",\"askYes\":" + N(g.FeeProposed ? g.FeeVotes() : 0);
 	const LevelInfo Next = Game::LevelData(g.Level);
 	S += ",\"level\":" + N(g.Level) + ",\"levelBuilt\":" + B(g.LevelBuilt) + ",\"next\":{\"cost\":" + N(Next.Cost) + ",\"sum\":" + N(Next.Flats * g.Fee + Next.Monthly) + "}"
 		+ ",\"wear\":" + N(g.Wear) + ",\"age\":" + N(g.AgeFactor() * 100) + ",\"overhaul\":" + N(g.OverhaulCost()) + ",\"limit\":" + N(g.LoanLimit()) + ",\"levels\":" + N(g.LevelsNet())
@@ -193,7 +196,7 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 			+ ",\"mood\":" + N(g.BoardMood(R) * 100) + ",\"talked\":" + B(R.LastFacadeTalk == g.Month)
 			+ ",\"conv\":" + N(g.IsAlly(R) ? (1 << LobbyCount) - 1 : R.Convinced) + ",\"ally\":" + N(g.IsAlly(R) ? R.LastBribe + BribeMonths - g.Month + 1 : 0)
 			+ ",\"way\":" + N(static_cast<int>(g.ApproachTo(I))) + ",\"back\":" + N(g.ReconsiderChance(I) * 100) + ",\"tried\":" + B(R.LastLobby == g.Month) + ",\"lobby\":" + N(R.LastVisitMonth != g.Month ? 0 : R.LastLobby == g.Month ? 2 : 1)
-			+ ",\"chance\":" + N(g.LobbyChance(I) * 100)
+			+ ",\"chance\":" + N(g.LobbyChance(I) * 100) + ",\"feeCh\":" + N(g.FeeChance(I) * 100)
 			+ ",\"bribed\":" + B(R.LastBribe >= 0 && g.Month - R.LastBribe < BribeMonths)
 			+ ",\"visited\":" + B(R.Visited) + ",\"reported\":" + N(R.Reported) + ",\"suspected\":" + B(R.Suspected)
 			+ ",\"thought\":" + N(static_cast<int>(g.ThoughtOf(I)))
@@ -221,6 +224,7 @@ EMSCRIPTEN_KEEPALIVE const char* pn_meeting()
 		+ ",\"tenant\":" + (M.TenantVoted != Tenant::Nobody ? "[" + N(static_cast<int>(M.TenantVoted)) + "," + B(M.TenantPassed) + "," + N(M.TenantYes) + "]" : std::string("null"))
 		+ ",\"rules\":" + (M.RulesVoted ? "[" + std::string(B(M.RulesPassed)) + "," + N(M.RulesYes) + "]" : std::string("null"))
 		+ ",\"staff\":[" + N(M.StaffChosen[0]) + "," + N(M.StaffYes[0]) + "," + N(M.StaffChosen[1]) + "," + N(M.StaffYes[1]) + "]"
+		+ ",\"fee\":" + (M.FeeVoted ? "[" + N(M.FeeVoted) + "," + B(M.FeePassed) + "," + N(M.FeeYes) + "]" : std::string("null"))
 		+ ",\"level\":" + (M.LevelVoted ? "[" + N(static_cast<int>(M.LevelOutcome)) + "," + N(M.LevelYes) + "," + N(M.LevelWhich) + "]" : std::string("null"))
 		+ ",\"votes\":" + List(M.Votes, [](const Vote& V) {
 			return "[" + N(static_cast<int>(V.Which)) + "," + N(static_cast<int>(V.Outcome)) + "," + N(V.Yes) + "]"; })

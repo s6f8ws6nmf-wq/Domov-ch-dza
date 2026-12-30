@@ -400,8 +400,8 @@ int main()
 		for (int I = 0; I < 8; ++I) EXPECT(G.TakeLoan() == ActionResult::Ok);
 		EXPECT(G.TakeLoan() == ActionResult::LoanLimit && G.Loan == MaxLoan);
 		EXPECT(G.RepayLoan() == ActionResult::Ok && G.Loan == 35000);
-		G.SetFee(1000);
-		EXPECT(G.Fee == MaxFee);
+		EXPECT(G.SetFee(1000) == ActionResult::NeedVote && G.Fee == DefaultFee);
+		G.Fee = MaxFee;
 		Hire(G, Staff::Cleaner);
 		G.AdvanceMonth();
 		EXPECT(G.LastFinances.Fees == FlatCount * MaxFee && G.LastFinances.Wages == 400);
@@ -433,6 +433,40 @@ int main()
 			Breaks[0], Left[0], Clean[0], Mood[0], Breaks[1], Left[1], Clean[1], Mood[1], Doors, All);
 		EXPECT(Breaks[1] * 2 < Breaks[0] && Left[1] == 0 && Left[0] > 40);
 		EXPECT(Clean[1] > 90 && Clean[0] < 25 && Mood[1] > Mood[0] + 10 && Doors * 3 > All);
+	}
+	{
+		// vyssi prispevok schvaluje schodza a treba on presviedcat
+		Game G(3);
+		EXPECT(G.AdviseFee(0) == ActionResult::NothingToDo && !G.TopicOpen(LobbyFee) && G.ProposeFee(DefaultFee) == ActionResult::NothingToDo);
+		EXPECT(G.ProposeFee(25) == ActionResult::Ok && G.TopicOpen(LobbyFee) && G.Board().back() == Game::BoardFee && G.Fee == DefaultFee);
+		const double Small = G.FeeChance(0), Vote = G.BoardSupport(Game::BoardFee);
+		int Asked = 0;
+		for (int I = 0; I < FlatCount; ++I)
+		{
+			const ActionResult R = G.AdviseFee(I);
+			if (R == ActionResult::Ok || R == ActionResult::Refused) ++Asked;
+			else EXPECT(R == ActionResult::NoTalks);
+		}
+		EXPECT(Asked == FeeTalksPerMonth && G.FeeTalks == 0 && G.FeeVotes() > 0 && G.BoardSupport(Game::BoardFee) > Vote);
+		Game Copy(9);
+		EXPECT(Copy.Load(G.Save()) && Copy.FeeProposed == 25 && Copy.FeeTalks == 0 && Copy.FeeVotes() == G.FeeVotes());
+		EXPECT(G.ProposeFee(35) == ActionResult::Ok && G.FeeVotes() == 0 && G.FeeChance(0) <= Small);  // o vyssej sume odznova
+		EXPECT(G.ProposeFee(35) == ActionResult::Ok && !G.FeeProposed);
+		int Cold = 0, Warm = 0;
+		for (int Seed = 1; Seed <= 40; ++Seed)
+			for (int Talked = 0; Talked < 2; ++Talked)
+			{
+				Game A(static_cast<std::uint32_t>(Seed));
+				for (Resident& R : A.Residents) { R.Sympathy = 55; if (Talked) R.Convinced = 1 << LobbyFee; }
+				A.Folly.Active = false;
+				A.ProposeFee(30);
+				if (Talked) for (Resident& R : A.Residents) R.Convinced |= 1 << LobbyFee;
+				const Meeting M = A.RunMeeting();
+				if (M.FeeVoted) EXPECT(M.FeeVoted == 30 && A.FeeProposed == 0 && A.Fee == (M.FeePassed ? 30 : 20) && !(A.Residents[0].Convinced >> LobbyFee & 1));
+				(Talked ? Warm : Cold) += M.FeePassed;
+			}
+		std::printf("vyssi prispevok presiel: bez presviedcania %d zo 40, s presviedcanim %d zo 40\n", Cold, Warm);
+		EXPECT(Cold <= 6 && Warm >= 20);
 	}
 	{
 		// bez penazi personal odide a fond neklesne pod nulu
@@ -923,6 +957,12 @@ int main()
 			Game G9(1);
 			EXPECT(G9.Load(Old9) && G9.Month == 10 && G9.Level == 1 && G9.Hired[0] && G9.Deals[0].Until == 22);
 		}
+		{
+			std::ifstream File10(TEST_DIR "/save_v10.txt");
+			std::string Old10((std::istreambuf_iterator<char>(File10)), std::istreambuf_iterator<char>());
+			Game G10(1);
+			EXPECT(G10.Load(Old10) && G10.Month == 10 && G10.Fee == 30 && G10.FeeProposed == 0 && G10.FeeTalks == FeeTalksPerMonth);
+		}
 		std::ifstream File8(TEST_DIR "/save_v8.txt");
 		const std::string Old8((std::istreambuf_iterator<char>(File8)), std::istreambuf_iterator<char>());
 		Game G8(1);
@@ -985,6 +1025,8 @@ int main()
 			if (Step % 11 == 0) G.DismissStaff(static_cast<Staff>(Step % StaffCount));
 			if (Step % 13 == 0) { G.ToggleLevel(); G.Overhaul(); }
 			G.SetFee(MinFee + (Step % 9) * 5);
+			G.ProposeFee(MinFee + (Step % 9) * 5);
+			G.AdviseFee(Step % FlatCount);
 			if (Step % 7 == 0) G.TakeLoan();
 			if (Step % 11 == 0) G.RepayLoan();
 			G.CollectRequests();
