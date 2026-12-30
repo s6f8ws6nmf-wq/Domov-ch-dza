@@ -1,6 +1,7 @@
 // Most medzi pravidlami hry (C++) a strankou v prehliadaci.
 #include "Core/PanelakSim.h"
 
+#include <algorithm>
 #include <emscripten.h>
 #include <memory>
 #include <string>
@@ -41,7 +42,7 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 1: R = G->Poster(); break;
 	case 2: R = G->Mediate(Arg); break;
 	case 3: R = G->Bribe(Arg); break;
-	case 4: R = G->HouseRules(); break;
+	case 4: R = G->ProposeRules(); break;
 	case 5: R = G->Coffee(); break;
 	case 6: R = G->Verify(Arg); break;
 	case 7: R = G->Repair(static_cast<Device>(Arg)); break;
@@ -52,6 +53,7 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 12: R = G->CollectRequests(); break;
 	case 13: G->ToggleRequest(Arg); break;
 	case 17: R = G->AdviseFacade(Arg / 20, Arg % 20 / 2, Arg % 2 != 0); break;
+	case 18: R = G->SetAdvert(static_cast<Advert>(Arg)); break;
 	case 15: R = G->SetContract(static_cast<Contract>(Arg), !G->Contracts[Arg]); break;
 	case 16: R = G->ResolveFlood(static_cast<FloodFix>(Arg)); break;
 	case 14: G->ToggleAgenda(static_cast<Project>(Arg % 10), Arg / 10); break;
@@ -84,7 +86,7 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	const Game& g = *G;
 	std::string S = "{\"month\":" + N(g.Month) + ",\"ap\":" + N(g.ActionPoints) + ",\"fund\":" + N(g.Fund)
 		+ ",\"income\":" + N(g.Income) + ",\"poster\":" + N(g.PosterBonus) + ",\"cake\":" + N(g.CakeBonus)
-		+ ",\"facade\":" + N(g.Facade) + ",\"rules\":" + B(g.Rules) + ",\"retry\":" + B(g.Retry)
+		+ ",\"facade\":" + N(g.Facade) + ",\"rules\":" + B(g.Rules) + ",\"quiet\":" + B(g.RulesProposed) + ",\"retry\":" + B(g.Retry)
 		+ ",\"over\":" + B(g.Over) + ",\"fee\":" + N(g.Fee) + ",\"loan\":" + N(g.Loan)
 		+ ",\"clean\":" + N(g.Cleanliness) + ",\"rating\":" + N(g.Rating()) + ",\"avg\":" + N(g.AverageSympathy())
 		+ ",\"loggia\":" + N(g.LoggiaEntrance)
@@ -101,6 +103,9 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	S += ",\"tally\":" + List(g.FacadeTally, [](int V) { return N(V); });
 	S += ",\"trial\":" + (g.Trial.Active ? "{\"bribed\":" + N(g.Trial.Bribed) + ",\"snitch\":" + N(g.Trial.Snitch)
 		+ ",\"wants\":" + List(g.Trial.Wants, [](Topic T) { return N(static_cast<int>(T)); }) + "}" : std::string("null"));
+	S += ",\"ad\":" + N(g.Contracts[static_cast<int>(Contract::Banner)] ? static_cast<int>(g.Wall) : -1);
+	S += ",\"petition\":" + std::string(B(g.Petition)) + ",\"ban\":"
+		+ List(g.AdvertBan, [&g](int V) { return N(std::max(0, V - g.Month)); });
 	S += ",\"risk\":" + N(g.BribeChance() * 100) + ",\"deeds\":[";
 	for (int I = 0; I < DeedCount; ++I) S += (I ? "," : "") + N(g.Achieved(static_cast<Deed>(I)));
 	S += "]";
@@ -148,6 +153,8 @@ EMSCRIPTEN_KEEPALIVE const char* pn_meeting()
 	const Meeting& M = G->LastMeeting;
 	Out = "{\"outcome\":" + N(static_cast<int>(M.Outcome)) + ",\"present\":" + N(M.Present)
 		+ ",\"needed\":" + N(M.Needed) + ",\"facade\":" + B(M.FacadeContest)
+		+ ",\"ad\":" + (M.AdvertVoted ? "[" + std::string(B(M.AdvertRemoved)) + "," + N(M.AdvertYes) + "," + N(static_cast<int>(M.AdvertWhich)) + "]" : std::string("null"))
+		+ ",\"rules\":" + (M.RulesVoted ? "[" + std::string(B(M.RulesPassed)) + "," + N(M.RulesYes) + "]" : std::string("null"))
 		+ ",\"votes\":" + List(M.Votes, [](const Vote& V) {
 			return "[" + N(static_cast<int>(V.Which)) + "," + N(static_cast<int>(V.Outcome)) + "," + N(V.Yes) + "]"; })
 		+ ",\"requests\":" + List(M.Requests, [](const RequestVote& V) {

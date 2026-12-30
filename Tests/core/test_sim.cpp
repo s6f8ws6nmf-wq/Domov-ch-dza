@@ -46,8 +46,18 @@ int main()
 		G.Month = 2;
 		EXPECT(G.Visit(0) == ActionResult::NoActionPoints);
 		EXPECT(G.Visit(-1) == ActionResult::NoFlatSelected);
-		EXPECT(G.HouseRules() == ActionResult::Ok && G.Fund == 8800);
-		EXPECT(G.HouseRules() == ActionResult::AlreadyDone);
+		// nocny klud schvaluje schodza, navrh sa da aj stiahnut
+		EXPECT(G.ProposeRules() == ActionResult::Ok && G.RulesProposed && !G.Rules);
+		EXPECT(G.ProposeRules() == ActionResult::Ok && !G.RulesProposed && G.ProposeRules() == ActionResult::Ok);
+		{
+			Game Happy = G;
+			Everyone(Happy, 100);
+			Happy.RunMeeting();
+			EXPECT(Happy.LastMeeting.RulesVoted && Happy.LastMeeting.RulesPassed && Happy.Rules && !Happy.RulesProposed);
+			EXPECT(Happy.ProposeRules() == ActionResult::AlreadyDone);
+			Game Again(1);
+			EXPECT(Again.Load(G.Save()) && Again.RulesProposed);
+		}
 		G.Fund = 1000;
 		EXPECT(G.Coffee() == ActionResult::Ok);
 		EXPECT(G.Coffee() == ActionResult::AlreadyDone && G.Fund == 850);
@@ -232,13 +242,59 @@ int main()
 			if (!Case) { G.Month = G.Deadline + 3; Everyone(G, 100); G.AdvanceMonth(); EXPECT(!G.Over); }
 		}
 	}
+	// nahnevani susedia spisu peticiu a schodza vie reklamu zvesit a zakazat
+	{
+		Game G(8);
+		G.SetAdvert(Advert::VelvetSalon);
+		for (int M = 0; M < 60 && !G.Petition; ++M) { Everyone(G, 70); G.Month = 1; G.AdvanceMonth(); }
+		EXPECT(G.Petition);
+		Game Swap(1);
+		EXPECT(Swap.Load(G.Save()) && Swap.Petition);
+		EXPECT(Swap.SetAdvert(Advert::Milk) == ActionResult::Ok && !Swap.Petition);
+		for (Resident& R : G.Residents) { R.Sympathy = 40; R.Type = ResidentType::Senior; }
+		G.PosterBonus = 30;
+		G.CakeBonus = 100;
+		for (Resident& R : G.Residents) R.LikesCake = true;
+		G.RunMeeting();
+		EXPECT(G.LastMeeting.AdvertVoted && G.LastMeeting.AdvertRemoved && !G.Petition);
+		EXPECT(!G.Contracts[static_cast<int>(Contract::Banner)]);
+		EXPECT(G.SetAdvert(Advert::VelvetSalon) == ActionResult::Banned && G.SetAdvert(Advert::Milk) == ActionResult::Ok);
+		G.Month += AdvertBanMonths;
+		EXPECT(G.SetAdvert(Advert::VelvetSalon) == ActionResult::Ok);
+	}
+	// kazda reklama vynasa a niekoho hneva; naraz visi len jedna
+	for (int I = 0; I < AdvertCount; ++I)
+	{
+		const Advert A = static_cast<Advert>(I);
+		Game G(5);
+		const int Net = G.MonthlyNet();
+		EXPECT(G.SetAdvert(Advert::Car) == ActionResult::Ok);
+		if (A != Advert::Car) EXPECT(G.SetAdvert(A) == ActionResult::Ok);
+		EXPECT(G.Wall == A && G.MonthlyNet() == Net + Game::AdvertIncome(A));
+		double Worst = 0;
+		for (int Camp = 0; Camp < CampCount; ++Camp) Worst = std::min(Worst, Game::AdvertMood(A, Camp));
+		EXPECT(Worst <= -0.2);
+		Game Copy(1);
+		EXPECT(Copy.Load(G.Save()) && Copy.Wall == A && Copy.MonthlyNet() == G.MonthlyNet());
+		bool Complained = false;
+		for (int M = 0; M < 40 && !Complained; ++M)
+		{
+			Everyone(G, 70);
+			G.Month = 1;
+			G.AdvanceMonth();
+			for (const Note& X : G.Notes) Complained = Complained || (X.Kind == NoteKind::AdComplaint && X.B == I);
+		}
+		EXPECT(Complained);
+		EXPECT(G.SetAdvert(A) == ActionResult::Ok && !G.Contracts[static_cast<int>(Contract::Banner)]);
+	}
 	// uplatok sa casom prevali a vhodna obhajoba presvedci vsetkych, ziadna nie
 	for (std::uint32_t Seed = 0; Seed < 40; ++Seed)
 	{
 		Game G(Seed);
 		G.Fund = 100000;
 		EXPECT(G.Visit(3) == ActionResult::Ok && G.Repair(Device::Roof) == ActionResult::Ok);
-		EXPECT(G.Coffee() == ActionResult::Ok && G.HouseRules() == ActionResult::Ok);
+		EXPECT(G.Coffee() == ActionResult::Ok && G.ProposeRules() == ActionResult::Ok);
+		G.Rules = true;
 		EXPECT(G.BribeChance() == 0 && G.Defend({}) == ActionResult::NothingToDo);
 		const double Before = G.Residents[5].Sympathy;
 		for (int I = 0; I < 12; ++I) EXPECT(G.Bribe(I) == ActionResult::Ok);
@@ -374,6 +430,10 @@ int main()
 		const std::string Old3((std::istreambuf_iterator<char>(File3)), std::istreambuf_iterator<char>());
 		Game G3(1);
 		EXPECT(G3.Load(Old3) && G3.Month == 10 && !G3.Trial.Active && G3.BribeChance() == 0);
+		std::ifstream File4(TEST_DIR "/save_v4.txt");
+		const std::string Old4((std::istreambuf_iterator<char>(File4)), std::istreambuf_iterator<char>());
+		Game G4(1);
+		EXPECT(G4.Load(Old4) && G4.Month == 10 && G4.Wall == Advert::Sausages);
 		Game H(2);
 		EXPECT(H.Load(G.Save()) && H.Month == 10);
 	}

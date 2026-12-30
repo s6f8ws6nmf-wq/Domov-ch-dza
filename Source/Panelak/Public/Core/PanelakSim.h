@@ -75,7 +75,7 @@ enum class Season { Winter, Spring, Summer, Autumn };
 enum class Device { Lift, Door, Roof, Pipes, Heating };
 enum class Staff { Handyman, Cleaner };
 // na co obyvatel prave mysli; UI z toho spravi bublinu
-enum class Thought { Content, LiftBroken, Leak, NoHeat, Pipes, Noise, Dirty, FeeTooHigh, Angry, Friends };
+enum class Thought { Content, LiftBroken, Leak, NoHeat, Pipes, Noise, Dirty, FeeTooHigh, Angry, Friends, Advert };
 
 enum class VoteOutcome { Approved, Rejected, NoMoney };
 // absurdne poziadavky; slovenske nazvy su v docs/MECHANIKY.md
@@ -98,6 +98,11 @@ struct RequestVote { RequestKind Kind; int Flat; VoteOutcome Outcome; int Yes = 
 
 struct DeviceState { double Condition = 100; bool Broken = false; };
 enum class Contract { Insurance, Banner, CellarBand };
+// co visi na bocnej stene, ked je Contract::Banner aktivny
+enum class Advert { Sausages, Car, Milk, ChocolateBar, Underwear, PawnShop, Clowns, Party,
+	Condoms, VelvetSalon, SprayCrew, Hunters, GrannyUnion };
+constexpr int AdvertCount = 13;
+constexpr int AdvertBanMonths = 12;  // tak dlho plati, ze schodza reklamu zakazala
 // uctovna kniha: na co peniaze prisli a odisli
 enum class Money
 {
@@ -189,7 +194,9 @@ enum class NoteKind
 	Flooded,          // A = vinnik (hore), B = vytopeny (dole)
 	FloodCourt,       // A = vinnik, B = vytopeny; dom zaplatil sud
 	FacadeChosen,     // A = vitazna fasada
-	BribeFound        // A = podplateny, B = kto to vyniesol; zacala sa schodza o odvolani
+	BribeFound,       // A = podplateny, B = kto to vyniesol; zacala sa schodza o odvolani
+	AdComplaint,      // A = byt, B = Advert
+	AdPetition        // A = kto ju spisal, B = Advert; o zveseni rozhodne schodza
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -213,7 +220,7 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
@@ -232,6 +239,13 @@ struct Meeting
 	int Needed = 0;
 	std::vector<Vote> Votes;
 	std::vector<RequestVote> Requests;
+	bool RulesVoted = false;     // hlasovalo sa o nocnom klude
+	bool RulesPassed = false;
+	int RulesYes = 0;
+	bool AdvertVoted = false;    // hlasovalo sa o peticii proti reklame
+	bool AdvertRemoved = false;
+	int AdvertYes = 0;           // za zvesenie
+	Advert AdvertWhich = Advert::Sausages;
 	bool FacadeContest = false;  // schvalene zateplenie otvorilo sutaz o fasadu
 };
 
@@ -257,7 +271,7 @@ public:
 	int Achieved(Deed Which) const;       // kolkokrat to spravca urobil, 0 = nikdy
 	// obhajoba: najviac DefenceSize roznych skutocnych cinov
 	ActionResult Defend(const std::vector<Deed>& Chosen);
-	ActionResult HouseRules();
+	ActionResult ProposeRules();          // nocny klud na program schodze alebo z neho
 	ActionResult Coffee();
 	// preveri pocet osob v byte; NoMismatch = sedelo to a sused sa urazil
 	ActionResult Verify(int Flat);
@@ -276,7 +290,11 @@ public:
 	std::array<int, FacadeCount> CountFacadeVotes() const;
 	void FinishFacadeContest();
 
-	static int ContractAmount(Contract Which);  // mesacne; zaporne = plati dom
+	// prenajme stenu; ta ista reklama druhykrat = zvesit
+	ActionResult SetAdvert(Advert Which);
+	static int AdvertIncome(Advert Which);
+	static double AdvertMood(Advert Which, int Camp);  // zmena spokojnosti tabora za mesiac
+	int ContractAmount(Contract Which) const;  // mesacne; zaporne = plati dom
 	int MonthlyNet() const;                     // pravidelne prijmy minus vydavky
 	int ProjectsDone() const;
 	double Support(Project Which) const;        // odhad podielu hlasov za, 0..1
@@ -334,6 +352,9 @@ public:
 	bool Won = false;
 	int Deadline = GoalMonth;
 	std::array<bool, ContractCount> Contracts{};
+	Advert Wall = Advert::Sausages;
+	bool Petition = false;       // susedia chcu na schodzi hlasovat o zveseni
+	std::array<int, AdvertCount> AdvertBan{};  // do ktoreho mesiaca je zakazana
 	Flood Leak;
 	Ledger ThisMonth{};
 	std::vector<Ledger> History;  // poslednych najviac 12 mesiacov, najnovsi posledny
@@ -352,6 +373,7 @@ public:
 	std::array<int, DeedCount> Deeds{};  // pocitadla cinov, ktore nevidno zo stavu domu
 	int LoggiaEntrance = 0;
 	bool Rules = false;
+	bool RulesProposed = false;
 	bool Retry = false;
 	bool Over = false;
 

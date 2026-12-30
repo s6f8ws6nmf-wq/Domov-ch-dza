@@ -8,7 +8,7 @@ Zdroj: `reference/manazer-panelaku.html`.
 - **Čas:** 1 mesiac = 18 s, 3 akčné body mesačne, začína sa v januári 2027.
 - **Peniaze:** 9000 € na začiatku, mesačne 20 € za byt + výnosy projektov.
 - **Akcie:** návšteva, sprostredkovanie sporu, úplatok z fondu (300 €), domový
-  poriadok (200 €), pozvánka, káva a koláče (150 €).
+  poriadok (nočný kľud, schvaľuje ho schôdza), pozvánka, káva a koláče (150 €).
 - **Schôdza:** každých 6 mesiacov; treba 50 %, pri opakovaní o mesiac 30 %.
   Program má najviac 3 body. Loggie schvaľuje len jeden vchod.
 - **Projekty:** výťah, dvere, strecha, solárne panely, loggie, zateplenie s voľbou
@@ -85,3 +85,28 @@ kroku do prehliadača, medzi zariadeniami sa hra prenáša kódom.
 Pôvodná hra spája meno a priezvisko náhodne, takže vzniká napríklad „pán Jozef
 Kováčová“. Jadro si preto pamätá pohlavie a tvar priezviska doplní UI. Rovnako
 sa opravia tvary ako „pán … je vďačná“.
+
+## Reklama na bočnej stene
+
+Visí vždy len jedna. Číslo je zmena spokojnosti za mesiac: seniori / rodiny / mladí / frflôši.
+S pravdepodobnosťou 20 % mesačne sa niekto z nahnevaných sťažuje a klesne o 5.
+
+| Reklama | Príjem mesačne | Nálada |
+|---|---|---|
+| Párky | 250 € | −0,2 / −0,2 / −0,2 / −0,3 |
+| Auto | 320 € | −0,4 / −0,3 / −0,1 / −0,5 |
+| Mlieko | 180 € | 0 / −0,1 / −0,4 / −0,2 |
+| Tyčinka | 220 € | −0,1 / −0,6 / 0 / −0,3 |
+| Spodné prádlo | 500 € | −1,2 / −0,7 / +0,2 / −0,6 |
+| Záložňa | 420 € | −0,5 / −0,6 / −0,4 / −0,6 |
+| Klauniáda | 300 € | −0,3 / −1,0 / +0,2 / −0,8 |
+| Politická strana | 700 € | −1,0 / −0,8 / −0,9 / −1,6 |
+| Kondómy | 600 € | −1,3 / −0,5 / +0,4 / −0,8 |
+| Erotický salón | 900 € | −1,8 / −1,6 / +0,3 / −1,4 |
+| Sexy sprejeri | 380 € | −0,9 / −0,3 / +0,4 / −0,9 |
+| Poľovníci | 450 € | −0,1 / −0,8 / −0,8 / +0,2 |
+| Štrajk babičiek | 350 € | +0,4 / −0,4 / −0,3 / −1,0 |
+
+Čím viac reklama hnevá, tým skôr susedia spíšu **petíciu**. Najbližšia schôdza potom hlasuje
+o zvesení; spokojní susedia hlasujú skôr proti. Zvesenú reklamu nemožno 12 mesiacov vrátiť.
+Keď ju správca vymení pred schôdzou, petícia zaniká.
