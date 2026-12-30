@@ -11,11 +11,11 @@ Zdroj: `reference/manazer-panelaku.html`.
   poriadok (nočný kľud, schvaľuje ho schôdza), pozvánka, káva a koláče (150 €).
 - **Schôdza:** každých 6 mesiacov; treba 50 %, pri opakovaní o mesiac 30 %.
   Na tabuľu sa zmestia **spolu najviac 3 body**: projekty, želania susedov, nočný kľud, reklama aj nájomník.
-  Petícia proti reklame je navyše. Loggie schvaľuje len jeden vchod.
+  Petícia proti reklame je navyše. Balkóny schvaľuje len jeden vchod.
 - **Tabuľa:** každý sused každý bod chce alebo nechce (−0,45 až +0,5). Súčet za celú tabuľu (najviac ±0,6)
   mu mesačne mení spokojnosť (× 2,5), zvyšuje účasť (do +12 %) a posúva hlas pri ostatných bodoch
   (polovica súčtu, najviac ±25 %). Obľúbený bod tak potiahne neobľúbený, sporný uškodí všetkým.
-- **Projekty:** výťah, dvere, strecha, solárne panely, loggie, zateplenie s voľbou
+- **Projekty:** výťah, dvere, strecha, solárne panely, balkóny, zateplenie s voľbou
   fasády (16 návrhov, 10 z nich má aj 3D časti: párok, trenky, krava, klaun, zlatý zub, dom naruby, chobotnica, Zamat, sveter, kačica), nepovinná anténa na Mars.
 - **Susedia:** hluk dvíha napätie, sťažnosti, priateľstvá, predaj bytu (15 % mesačne).
 - **Náhodné udalosti:** 8 druhov, 60 % šanca mesačne.
@@ -30,7 +30,7 @@ Zdroj: `reference/manazer-panelaku.html`.
 | Výťahy | 3 500 € | −60 € | servis a svetielka |
 | Strecha | 18 000 € | +120 € | menej zatekania a opráv |
 | Solárne panely | 12 000 € | +350 € | vlastná elektrina |
-| Loggie | 6 000 € | +80 € | menej uniká teplo |
+| Balkóny | 6 000 € | +80 € | menej uniká teplo |
 | Zateplenie | 45 000 € | +400 € | nižšie účty za kúrenie |
 | Anténa na Mars | 9 000 € | 0 € | častejšie návštevy mimozemšťanov |
 
@@ -68,7 +68,7 @@ osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustra
 - Hodnotenie domu 0–999, ročné ocenenia, myšlienky obyvateľov.
 - **Bez dlhu:** hra sa dá vyhrať až vtedy, keď je splatený celý úver. Keď je zateplenie schválené načas, na splatenie už termín nie je.
 - **Cieľ:** jediný cieľ je zatepliť dom (45 000 €, schôdza ho musí schváliť do januára 2031, inak správcu odvolajú)
-  a splatiť úver. Výťahy, strecha, soláre, loggie aj anténa sú navyše. Po výhre sa dá hrať ďalej.
+  a splatiť úver. Výťahy, strecha, soláre, balkóny aj anténa sú navyše. Po výhre sa dá hrať ďalej.
 - **Protinávrhy:** kým visí na tabuli projekt, každý mesiac je 40 % šanca (25 % priamo na schôdzi), že najmenej spokojný
   sused, ktorý ho nechce, vyvesí nezmysel: katapult, žraloky, atómová elektráreň, levy, alobal, delo.
   Láka nespokojných (do 70 %), vylobovaných za projekt vôbec. Autora sa dá prehovoriť (1 akcia).

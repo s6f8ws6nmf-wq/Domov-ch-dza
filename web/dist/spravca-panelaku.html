@@ -184,7 +184,7 @@ const FIRST=['Mária','Ondrej','Eva','Jozef','Božena','Štefan','Anna','Vladim�
 const LAST=[['Kováč','Kováčová'],['Hudák','Hudáková'],['Dudáš','Dudášová'],['Mrázik','Mráziková'],['Tóth','Tóthová'],['Veselý','Veselá'],['Hornák','Hornáková'],['Šimko','Šimková'],['Novák','Nováková'],['Oravec','Oravcová'],['Kráľ','Kráľová'],['Mikuš','Mikušová'],['Bartoš','Bartošová'],['Halás','Halásová']];
 const TYPES=['senior','rodina s dieťaťom','mladí, radi sa bavia'];
 const SEASONS=['zima ❄','jar 🌸','leto ☀','jeseň 🍂'];
-const PROJ=[['Nové výťahy, čo sa nekazia',3500],['Nové vchodové dvere',2500],['Nová strecha',18000],['Solárne panely',12000],['Uzavretie loggií (jeden vchod)',6000],['Zateplenie + voľba fasády',45000],['Anténa na komunikáciu s Marsom',9000]];
+const PROJ=[['Nové výťahy, čo sa nekazia',3500],['Nové vchodové dvere',2500],['Nová strecha',18000],['Solárne panely',12000],['Nové balkóny (hlasuje jeden vchod)',6000],['Zateplenie + voľba fasády',45000],['Anténa na komunikáciu s Marsom',9000]];
 // čím projekt mení mesačné náklady domu
 const WHYSUM=['servis a svetielka','','menej zatekania a opráv','vlastná elektrina','menej uniká teplo','nižšie účty za kúrenie','častejšie návštevy mimozemšťanov'];
 const monthly=i=>(S.amount[i]?'<span class="'+(S.amount[i]<0?'minus':'plus')+'">'+(S.amount[i]<0?'−':'+')+eur(Math.abs(S.amount[i]))+' mesačne</span> · ':'👽 ')+WHYSUM[i]+(i===6?S.done[6]?', každý mesiac šanca '+S.ufo+' %':', asi každý druhý mesiac':'');
@@ -200,7 +200,7 @@ const AD=[['Párky',250,'Trochu kazí náladu všetkým','Od rána mám chuť na
  ['Kondómy',600,'Pohorší seniorov, mladí tlieskajú','Vnúčik sa pýtal, či sú to balóny. Nafúkol tri!'],['Erotický salón',900,'Seniori a rodiny sú v šoku','Muž si zrazu chodí každý večer „vyniesť smeti“!'],['Sexy sprejeri',380,'Seniori sa boja o omietku','Nakreslili mi na dvere srdce. A telefónne číslo!'],['Poľovníci',450,'Hnevá rodiny a mladých','Ten jeleň sa na mňa pozerá, akoby niečo vedel.'],['Štrajkujúce babičky',350,'Frflôši zúria, seniori sú hrdí','Babičky štrajkujú a ja som tri dni nevidel koláč!']];
 const CONTRACT_SUM=[-120,250,180];
 const LEDGER=['Príspevky bytov','Projekty: úspory a prevádzka','Prenájmy','Dary a ocenenia','Mzdy','Úroky','Poistenie','Opravy','Projekty','Požiadavky','Drobnosti pre susedov','Škody','Požičané','Splatené'];
-const SHORT=['Výťah','Dvere','Strecha','Soláre','Loggie','Zateplenie','Anténa na Mars'];
+const SHORT=['Výťah','Dvere','Strecha','Soláre','Balkóny','Zateplenie','Anténa na Mars'];
 const THOUGHT=['Dnes sa tu dá žiť.','Zasa po schodoch! Kedy opravíte výťah?','Kvapká mi zo stropu do polievky.','V byte sedím v kabáte.','Z kohútika mi tečie kakao. A nie je dobré.','Susedia sú nejakí hluční…','Na chodbe by sa dali pestovať zemiaky.','Za ten príspevok chcem aspoň bazén.','Správcu by som vymenil za kaktus.','Mám tu kamarátov, nesťahujem sa!','Z tej reklamy na stene mi je zle.','To UFO mi zasa svietilo do spálne!','Korenie cítim už aj v zubnej paste.','Odfotili ma v župane. Trikrát!','Dvere nedovierajú. Na chodbe spala cudzia koza!'];
 const EVENTS=['Výťah na vchode C zasa stojí. Ľudia nadávajú na schodoch.','Pán z 3. poschodia sa sťažuje na psa zo susedstva.','Mesto poslalo 500 € na údržbu zelene.','Pani Božena upiekla bábovku pre celý vchod!','Niekto zaparkoval na chodníku. Vojna sa rozbieha.','Dedko z 1. poschodia sa pýta na lavičku.','Bábätko plače a celý vchod to počuje.','Diskotéka v byte do rána.','Neposypaný chodník. Seniori kĺžu ako na olympiáde.','Vianoce! Celý dom vonia kapustnicou.','V krajných bytoch mrzne. Radiátory len predstierajú.','Jarná brigáda zblížila jeden vchod.','Na balkónoch rozkvitli muškáty.','Grilovačka na dvore. Dym je vidieť až v susednom meste.','Horúčavy. Na najvyššom poschodí sa dá piecť chlieb.','Prší a zateká do najvyššieho poschodia.','Niekto rozdáva domáci lekvár.'];
 const FAC=['Dúhové pruhy','Pohľadnica z Tatier','Lúka s kravami','Bowlingová oranž','Pivová fľaša','Šachovnica','Párkový dom','Dom v trenkách','Krava naživo','Klaun sa díva','Zlatý zub','Dom naruby','Chobotnica','Salón Zamat','Babičkin sveter','Kačica do vane'];
@@ -218,7 +218,7 @@ const FIRMQ=[['Porúch o polovicu menej, no asi na každú tretiu opravu nepríd
 const QN=['lacná','poctivá','špičková'];
 // levely: po zateplení prichádzajú čoraz väčšie nezmysly
 const LEVEL=[0,['🧱','Zateplenie a nová fasáda','Zateplenie',''],['🏗️','Nadstavba: dve nové poschodia','Nadstavba','Pribudne 16 bytov a ich príspevky.'],['🏢','Dostavba druhého bloku','Druhý blok','Pribudne 28 bytov a ich príspevky.'],['🚠','Lanovka medzi blokmi','Lanovka','Do vedľajšieho bloku na kávu lanovkou. Turisti platia.'],['🌊','Akvapark na streche','Akvapark','Tobogany z ôsmeho poschodia rovno do bazéna.'],['🚇','Metro v pivnici','Metro','Konečná stanica Pivnica, prestup na linku Kočikáreň.'],['🏰','Prestavba na hrad','Hrad','Veže, vlajky a korunovácia správcu každú sobotu.'],['🚀','Kozmodróm na parkovisku','Kozmodróm','Parkovacie miesta sa rušia, štartuje sa v párne dni.'],['🐔','Blok na kuracích nohách','Kuracie nohy','V zime sa druhý blok presunie sám na slnko.'],['🪐','Presťahovať dom na Mars','Let na Mars','Výťah pôjde konečne hore poriadne.']];
-const TOPIC=['Výťah','Dvere','Strecha','Soláre','Loggie','Zateplenie','Nočný kľud','Reklama','Mimozemšťania','Kuchyňa','Fotoklub','Útulok','Podmienka svedka','Anténa na Mars','','Stavba'];
+const TOPIC=['Výťah','Dvere','Strecha','Soláre','Balkóny','Zateplenie','Nočný kľud','Reklama','Mimozemšťania','Kuchyňa','Fotoklub','Útulok','Podmienka svedka','Anténa na Mars','','Stavba'];
 const TOPIC_I=['🛗','','🏠','☀️','🪟','🧱','🌙','📢','👽','🍛','📸','🤝','🤫','📡','','🏗️'];
 const WHY=['Najprv nech je ticho. Od susedov počujem aj myšlienky!','Najprv nech v dome všetko funguje.','Najprv nech je na chodbe čisto.','Pre vás zatiaľ neurobím nič.','Zásadne nie! Musel by som vás mať naozaj rád.'];
 const whyOf=a=>a.female?WHY[a.why].replace('Musel','Musela').replace('rád','rada'):WHY[a.why];
@@ -548,7 +548,7 @@ function meeting(){
 const CAMP=['👵 Seniori','👨‍👩‍👧 Rodiny s deťmi','🎧 Mladí','😤 Frflôši'];
 // čo tábor vyčíta, podľa témy; z výčitky sa dá uhádnuť, čo chce počuť
 const WANT=['„Peniaze na obálky boli, a čo sa tu vlastne opravilo?“','„To sú naše peniaze! Čo ste nám ušetrili alebo zarobili?“','„V tomto dome sa nedá v pokoji ani vyspať!“','„Bývame v šedej krabici. Kedy tu bolo naposledy veselo?“','„Na nás ste si nespomenuli. Obálku dostal iný!“'];
-const DEED=['Vybavil som nový výťah','Dal som nové vchodové dvere','Opravil som strechu','Dal som na strechu solárne panely','Uzavrel som loggie','Zateplil som celý dom','Máme najbláznivejšiu fasádu v meste','Osobne som riešil poruchy','Zamestnal som ľudí, čo sa starajú o dom','Odhalil som čierne duše, za ktoré ste doplácali','Poistil som dom','Prenajal som stenu na reklamu','Znížil som vám príspevok','Zaviedol som nočný kľud','Zmieril som rozhádaných susedov','Nosil som vám kávu a koláče','Splnil som vaše absurdné želania','Chodil som k vám domov na kus reči','Zachránil som vytopeného suseda','Rozdával som obálky (veď nie každému!)','Tie peniaze boli na malé deti!'];
+const DEED=['Vybavil som nový výťah','Dal som nové vchodové dvere','Opravil som strechu','Dal som na strechu solárne panely','Dal som domu balkóny','Zateplil som celý dom','Máme najbláznivejšiu fasádu v meste','Osobne som riešil poruchy','Zamestnal som ľudí, čo sa starajú o dom','Odhalil som čierne duše, za ktoré ste doplácali','Poistil som dom','Prenajal som stenu na reklamu','Znížil som vám príspevok','Zaviedol som nočný kľud','Zmieril som rozhádaných susedov','Nosil som vám kávu a koláče','Splnil som vaše absurdné želania','Chodil som k vám domov na kus reči','Zachránil som vytopeného suseda','Rozdával som obálky (veď nie každému!)','Tie peniaze boli na malé deti!'];
 const COUNTED=[7,14,15,16,17,18,19];
 let defence=[];
 function openTrial(){
@@ -782,7 +782,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd3f0);scene.f
 const cam=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.5,700);
 const SKYL=.62,SUNL=1.75; // sila oblohy a slnka
 const ambient=new THREE.HemisphereLight(0xdcebff,0x8a7a62,SKYL);scene.add(ambient);
-const sun=new THREE.DirectionalLight(0xffedcf,SUNL);sun.position.set(38,62,46);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;sun.shadow.radius=2.2;
+const sun=new THREE.DirectionalLight(0xffedcf,SUNL);sun.position.set(64,50,27);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;sun.shadow.radius=2.2;
 Object.assign(sun.shadow.camera,{left:-46,right:46,top:44,bottom:-34,far:190});scene.add(sun);
 const lam=c=>new THREE.MeshLambertMaterial({color:c}),flat=o=>{const m=new THREE.MeshBasicMaterial(o);m.toneMapped=false;return m;};
 function mesh(geo,mat,x,y,z,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(parent||scene).add(m);return m;}
@@ -797,23 +797,24 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.13+7.1)*.3+vn(p*4.7+3.7)*.2;}
 `;
-const uAO={value:null},uOld={value:.2},uTime={value:0},uSnow={value:0};
+const uAO={value:null},uBal={value:0},uOld={value:.2},uTime={value:0},uSnow={value:0};
 // kind 0 panel, 1 asfalt, 2 tráva, 3 lístie, 4 dlažba, 5 strecha, 6 tehla a kameň
 const SURF=[`
   vec3 an=abs(vON);float side=step(an.z,.5);vec2 q=vec2(mix(vOP.x+10.,vOP.z+4.,side),vOP.y+uHalf);
-  float top=step(.5,an.y);float cw=mix(5.,4.,side);
+  float top=step(.5,an.y);float cw=mix(5.,1.6,side);
   vec2 cell=vec2(mod(q.x,cw),mod(q.y-2.5,3.));vec2 ed=min(cell,vec2(cw,3.)-cell);
-  float seam=(1.-smoothstep(.0,.05,min(ed.x,ed.y)))*(1.-top);
+  float seam=(1.-smoothstep(.02,.06,min(ed.x,ed.y)))*(1.-top);
   vec2 id=floor(vec2(q.x/cw,(q.y-2.5)/3.));float tone=h21(id+side*7.)-.5;
   float grit=vn(q*34.)*.5+vn(q*71.)*.5,big=fbm(q*.45+side*9.),run=fbm(vec2(q.x*2.6,q.y*.16));
   float drip=smoothstep(.48,.8,run)*(.35+.65*smoothstep(0.,2.6,cell.y));
   diffuseColor.rgb*=1.+tone*.07*uRaw+(grit-.5)*.16+(big-.5)*.2;
   diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.57,.5),drip*uRaw*(.35+uOld*.75));
-  diffuseColor.rgb*=1.-seam*mix(.16,.5,uRaw);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(1.62,1.4,1.16),side*uRaw)*(1.-seam*mix(.12,.74,uRaw));
+  float patchy=smoothstep(.6,.68,fbm(q*.8+31.))*uRaw*step(.5,uRaw);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.2,1.19,1.16),patchy*.7);
   float crack=(1.-smoothstep(0.,.02,abs(vn(q*1.3+3.)-.5)))*smoothstep(.52,.7,vn(q*.35+20.));
   diffuseColor.rgb*=1.-crack*.55*smoothstep(.15,.8,uOld)*uRaw;
   diffuseColor.rgb*=mix(.72,1.,smoothstep(0.,1.8,q.y+vn(q*1.7)));
-  if(an.z>.5&&vON.z>0.){vec2 a=vec2(q.x/5.,mod(q.y-2.5,3.)/3.);if(q.y>2.5)diffuseColor.rgb*=texture2D(uAO,vec2(fract(a.x),a.y)).r;}
+  if(an.z>.5&&vON.z>0.){vec2 a=vec2(q.x/5.,mod(q.y-2.5,3.)/3.);if(q.y>2.5)diffuseColor.rgb*=mix(1.,texture2D(uAO,vec2(fract(a.x),a.y)).r,uBal);}
 `,`
   float g=vn(vWP.xz*26.)*.5+vn(vWP.xz*60.)*.5,b=fbm(vWP.xz*.3),lane=abs(fract((vWP.z-15.)/3.5)-.5);
   diffuseColor.rgb*=.82+g*.36+(b-.5)*.3-smoothstep(.12,.0,abs(lane-.25))*.08;
@@ -841,9 +842,9 @@ const SURF=[`
 function real(kind,color,o){
   o=o||{};const m=new THREE.MeshStandardMaterial(Object.assign({color,roughness:kind===1?.86:.94,metalness:0},o.mat||{}));
   m.userData.u={uRaw:{value:o.raw===undefined?1:o.raw},uHalf:{value:o.half===undefined?H/2:o.half}};
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,m.userData.u,{uAO,uOld,uSnow});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,m.userData.u,{uAO,uBal,uOld,uSnow});
     s.vertexShader='varying vec3 vOP,vON,vWP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;vON=normal;\n#ifdef USE_INSTANCING\nvWP=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;\n#else\nvWP=(modelMatrix*vec4(position,1.)).xyz;\n#endif');
-    s.fragmentShader='varying vec3 vOP,vON,vWP;uniform sampler2D uAO;uniform float uOld,uRaw,uHalf,uSnow;\n'+NOISE+s.fragmentShader.replace('#include <alphamap_fragment>','{'+SURF[kind]+'}\n#include <alphamap_fragment>');};
+    s.fragmentShader='varying vec3 vOP,vON,vWP;uniform sampler2D uAO;uniform float uOld,uRaw,uHalf,uSnow,uBal;\n'+NOISE+s.fragmentShader.replace('#include <alphamap_fragment>','{'+SURF[kind]+'}\n#include <alphamap_fragment>');};
   m.customProgramCacheKey=()=>'real'+kind;return m;
 }
 // tieň balkónov a prevísajúcich dosiek na stene: sledovanie lúčov raz pri štarte, výsledok je uložený v textúre
@@ -903,7 +904,7 @@ box(90,.05,3.4,asphalt,8,.025,20.8);
 // pouličné lampy a vzdialené sídlisko
 const lampM=flat({color:0xfff1c4});for(const x of[-42,-21,21,42]){cyl(.07,.11,7,lam(0x6d747b),x,3.5,11.7);box(.1,.1,1.5,lam(0x6d747b),x,7,12.3);box(.35,.12,.7,lampM,x,6.95,12.9);}
 {const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.fillStyle='#c9c2b3';x.fillRect(0,0,256,256);for(let j=0;j<8;j++)for(let i=0;i<8;i++){x.fillStyle=`rgba(90,80,70,${.05+(i*7+j*13)%5*.02})`;x.fillRect(i*32,j*32,32,32);x.fillStyle=['#4c5a66','#5f6f7c','#3f4b55','#7b8790'][(i*3+j*5)%4];x.fillRect(i*32+7,j*32+7,18,15);x.fillStyle='rgba(60,50,40,.35)';x.fillRect(i*32,j*32+30,32,2);}
- for(let [px,pz,w,h,r,f] of[[-70,-62,44,30,.15,0xffffff],[-14,-80,52,36,0,0xe8efe6],[44,-66,40,27,-.2,0xf6e6cf],[92,-46,36,33,-.5,0xffffff],[-112,-34,40,36,.6,0xf1ddd0],[20,76,60,27,0,0xffffff],[-62,72,44,33,.1,0xe3eaf2],[100,60,40,30,.4,0xffffff]]){px*=1.5;pz*=1.55;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/20,h/24);const m=new THREE.MeshLambertMaterial({map:t,color:f}),b=box(w,h,11,m,px,h/2,pz);b.rotation.y=r;b.castShadow=false;b.userData.still=true;const q=box(w+.4,.8,11.4,lam(0x5a5d60),px,h+.3,pz);q.rotation.y=r;q.castShadow=false;q.userData.still=true;}}
+ for(let [px,pz,w,h,r,f] of[[-70,-62,44,20,.15,0xf0c25a],[-14,-80,52,36,0,0xe8efe6],[44,-66,40,27,-.2,0xf6e6cf],[92,-46,36,33,-.5,0xf3cf7a],[-112,-34,40,36,.6,0xf1ddd0],[20,76,60,27,0,0xffffff],[-62,72,44,33,.1,0xe3eaf2],[100,60,40,30,.4,0xffffff]]){px*=1.5;pz*=1.55;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/20,h/24);const m=new THREE.MeshLambertMaterial({map:t,color:f}),b=box(w,h,11,m,px,h/2,pz);b.rotation.y=r;b.castShadow=false;b.userData.still=true;const q=box(w+.4,.8,11.4,lam(0x5a5d60),px,h+.3,pz);q.rotation.y=r;q.castShadow=false;q.userData.still=true;}}
 // ---------- okná: za sklom je miestnosť, záclona vo farbe nálady a sklo odráža ulicu; všetko sleduje lúč priamo v okne ----------
 const uRT={value:1},uLit={value:0},uSky={value:scene.background},uSunK={value:1},uCars={value:cars.slice(0,4).map(()=>new THREE.Vector3())},uTrees={value:treeAt.filter(t=>t.z>0&&Math.abs(t.x)<70).slice(0,11)};
 const WINV=`varying vec3 vP,vN,vW,vC;void main(){vP=position;vN=normal;
@@ -941,7 +942,7 @@ const WINF=`varying vec3 vP,vN,vW,vC;uniform vec3 mood,uSky,sunDir,uCars[4];unif
  void main(){
   vec3 n=normalize(vN),v=normalize(vW-cameraPosition);vec2 p=vP.xy;float s=h21(floor(vC.xy*3.+.37)+floor(vC.z+.5));
   float sunL=max(dot(n,sunDir),0.)*uSunK;vec3 amb=lin(uSky)*.55+.12;vec3 c;
-  vec2 a=.8-abs(p);float edge=min(a.x,a.y),mull=abs(p.x-(s>.5?.22:-.22));
+  vec2 a=.8-abs(p);float edge=min(a.x,a.y),mull=abs(abs(p.x)-(s>.35?.27:0.));
   if(n.z<.5||edge<.075||mull<.045){float in2=n.z>.5?smoothstep(0.,.03,min(abs(edge-.075),abs(mull-.045)))*.25+.75:.7;c=mix(vec3(.72,.71,.67),vec3(.3,.17,.08),step(.86,s))*in2*(amb+sunL*.9);}
   else{
    vec3 o=vec3(p,0.);c=room(o,v,s);
@@ -962,20 +963,24 @@ const WINF=`varying vec3 vP,vN,vW,vC;uniform vec3 mood,uSky,sunDir,uCars[4];unif
 function glass(){const m=new THREE.ShaderMaterial({vertexShader:WINV,fragmentShader:WINF,uniforms:{mood:{value:new THREE.Color(0xffffff)},plain:{value:0},uSky,sunDir:skyMat.uniforms.sunDir,uCars,uTrees,uTime,uRT,uLit,uSunK,uSnow}});m.color=m.uniforms.mood.value;return m;}
 // ---------- dom ----------
 {const m=real(0,0xe8d9a8);facade.push(m);box(20,H,8,m,0,H/2,0);}
+const seamM=lam(0x45413e),ochre=real(7,0xd2a63c),wallM=facade[0];
 const slabM=real(7,0xb5afa4),railM=[0x9db4c0,0xc7a98a,0x9fb39a,0xb8a7b5,0xd0c9b8].map(c=>lam(c)),steel=lam(0x7b838a);
 for(let e=0;e<4;e++){
-  const x0=-10+e*5;box(1.9,2.3,.14,steel,x0+2.5,1.15,4.03);box(1,2,.12,lam(0x14110f),x0+2.5,1,4.1);
+  const x0=-10+e*5;box(1.9,2.3,.14,steel,x0+2.5,1.15,4.03);for(const d of[-1.45,1.45])box(.7,2.55,1.35,ochre,x0+2.5+d,1.27,4.68);box(1,2,.12,lam(0x14110f),x0+2.5,1,4.1);
   {const g=new THREE.Group();g.position.set(x0+2,0,4.18);box(1,2,.08,lam(0x5a4632),.5,1,0,g);box(.66,1.05,.1,glassM,.5,1.25,0,g);box(.05,.3,.14,steel,.88,1,.02,g);scene.add(g);doors.push(g);}
-  box(2.5,.16,1.5,slabM,x0+2.5,2.42,4.75);box(.32,.14,.32,lampM,x0+2.5,2.3,4.6);box(1.1,.12,.5,slabM,x0+2.5,.06,4.35);
-  for(let f=0;f<=7;f++){const b=box(5,.1,.06,lam(0xaaa191),x0+2.5,G0+f*FH,4.02,seams);b.castShadow=false;}
+  box(3.8,.42,1.6,ochre,x0+2.5,2.62,4.75);box(3.95,.1,1.75,steel,x0+2.5,2.87,4.75);box(.32,.14,.32,lampM,x0+2.5,2.36,4.6);box(1.1,.12,.5,slabM,x0+2.5,.06,4.35);
+  for(let f=0;f<=7;f++){const b=box(5,.07,.05,seamM,x0+2.5,G0+f*FH,4.02,seams);b.castShadow=false;}
 }
 const backWin=glass();backWin.color.setHex(0xc8d2d8);
-function windows(list,mat){const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1.6,1.6,.2),mat,list.length),o=new THREE.Object3D();list.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(0,p[3]||0,0);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.frustumCulled=false;return m;}
+function windows(list,mat){const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1.6,1.6,.2),mat,list.length),o=new THREE.Object3D();list.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(0,p[3]||0,0);o.scale.set(p[4]||1,p[5]||1,1);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.frustumCulled=false;return m;}
+// úzke okná schodiska medzi bytmi
+{const L=[];for(let e=0;e<4;e++)for(let f=0;f<7;f++)L.push([-7.5+e*5,G0+f*FH+(f%2?1.75:1.45),3.98,0,.32,.42]);const m=glass();m.color.setHex(0x8d9296);scene.add(windows(L,m));}
 {const L=[];for(let e=0;e<4;e++)for(let f=0;f<7;f++)for(const dx of[1.2,3.8])L.push([-10+e*5+dx,G0+f*FH+1.5,-4.03,Math.PI]);scene.add(windows(L,backWin));}
-{const slabs=[],o=new THREE.Object3D(),rails=railM.map(()=>[]);
+const balc=new THREE.Group();scene.add(balc);
+{const slabs=[],o=new THREE.Object3D(),scene=balc,rails=railM.map(()=>[]);
  for(let e=0;e<4;e++)for(let f=0;f<7;f++)for(let k=0;k<2;k++){
   const x=-10+e*5+(k?3.8:1.2),y=G0+f*FH,m=glass();
-  const w=mesh(new THREE.BoxGeometry(1.6,1.6,.2),m,x,y+1.5,4.02);w.castShadow=false;w.userData.i=wins.length;wins.push(w);winMat.push(m);
+  const w=mesh(new THREE.BoxGeometry(1.6,1.6,.2),m,x,y+1.5,4.02);w.scale.x=1.16;w.castShadow=false;w.userData.i=wins.length;wins.push(w);winMat.push(m);
   slabs.push([x,y+.08,4.62]);rails[(wins.length*7+f)%5].push([x,y]);
  }
  const put=(geo,mat,L)=>{const m=new THREE.InstancedMesh(geo,mat,L.length);L.forEach((p,i)=>{o.position.set(...p);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m;};
@@ -983,14 +988,16 @@ function windows(list,mat){const m=new THREE.InstancedMesh(new THREE.BoxGeometry
  rails.forEach((L,i)=>{if(!L.length)return;put(new THREE.BoxGeometry(1.95,.62,.05),railM[i],L.map(([x,y])=>[x,y+.55,5.21]));put(new THREE.BoxGeometry(.05,.62,1.15),railM[i],L.flatMap(([x,y])=>[[x-.95,y+.55,4.63],[x+.95,y+.55,4.63]]));});
  put(new THREE.BoxGeometry(2,.06,.09),steel,slabs.map(p=>[p[0],p[1]+.88,5.21]));
  // čo ľudia nechávajú na balkónoch
- const cloth=[0xd94f45,0xf2f2ee,0x4a7fc1,0xe8c04a,0x6aa36f];slabs.forEach((p,i)=>{if(i%5===2)for(let q=0;q<4;q++){const b=box(.32,.5+q%2*.15,.03,lam(cloth[(i+q)%5]),p[0]-.6+q*.4,p[1]+1.55-(q%2*.07),5.02);b.castShadow=false;}
-  if(i%7===3){cyl(.13,.1,.24,lam(0x9c4a2a),p[0]+.6,p[1]+.2,5);ball(.24,crownMat,p[0]+.6,p[1]+.5,5);}});}
+ const cloth=[0xd94f45,0xf2f2ee,0x4a7fc1,0xe8c04a,0x6aa36f];slabs.forEach((p,i)=>{if(i%5===2)for(let q=0;q<4;q++){const b=box(.32,.5+q%2*.15,.03,lam(cloth[(i+q)%5]),p[0]-.6+q*.4,p[1]+1.55-(q%2*.07),5.02,balc);b.castShadow=false;}
+  if(i%7===3){cyl(.13,.1,.24,lam(0x9c4a2a),p[0]+.6,p[1]+.2,5,balc);ball(.24,crownMat,p[0]+.6,p[1]+.5,5,balc);}});}
 // susedia na balkónoch
 const loungers=[[4,0xd94f45,1],[17,0x3f6fb5,0],[23,0xe8e4d8,1],[34,0x5c8a4a,0],[45,0x9b5aa5,1],[52,0xe0a23a,0]].map(([i,c,w],k)=>{const g=new THREE.Group(),p=wins[i].position;cyl(.17,.22,.75,lam(c),0,.75,0,g);ball(.17,lam(0xe0ac8a),0,1.3,0,g);const h=ball(.185,lam(w?0x7a4a2a:0x3a3230),0,1.35,-.03,g);h.scale.y=.8;for(const s of[-1,1]){const a=cyl(.05,.05,.5,lam(c),s*.2,.9,.14,g);a.rotation.x=-.9;}g.position.set(p.x+(k%2?.35:-.35),p.y-1.35,4.95);scene.add(g);return g;});
-box(20.5,.35,8.5,roofMat,0,H+.17,0);for(const [w,d,x,z] of[[20.6,.25,0,4.18],[20.6,.25,0,-4.18],[.25,8.6,10.18,0],[.25,8.6,-10.18,0]])box(w,.75,d,slabM,x,H+.38,z);
+box(20.5,.35,8.5,roofMat,0,H+.17,0);for(const [w,d,x,z] of[[20.6,.25,0,4.18],[20.6,.25,0,-4.18],[.25,8.6,10.18,0],[.25,8.6,-10.18,0]]){box(w,.75,d,wallM,x,H+.38,z);box(w+.12,.1,d+.12,seamM,x,H+.79,z);}
+// čmáranice na štíte zmiznú so zateplením
+const scrawl=(()=>{const e=document.createElement('canvas');e.width=512;e.height=256;const c=e.getContext('2d');c.translate(256,128);c.rotate(-.07);c.textAlign='center';c.font='italic 800 78px Onest,system-ui,sans-serif';c.lineWidth=9;c.strokeStyle='#1d1d22';c.fillStyle='#3f63a8';c.strokeText('BETÓN 4EVER',0,10,480);c.fillText('BETÓN 4EVER',0,10,480);c.lineWidth=6;c.beginPath();c.moveTo(-200,62);c.bezierCurveTo(-80,30,60,95,210,48);c.stroke();const p=mesh(new THREE.PlaneGeometry(3.8,1.9),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(e),transparent:true,opacity:.85}),10.03,1.5,1.4);p.rotation.y=Math.PI/2;p.castShadow=false;return p;})();
 // strojovňa výťahu a komíny
 const roofBits=new THREE.Group();scene.add(roofBits);box(3.6,1.9,2.2,real(0,0xd8cfb8,{half:1}),0,H+1.3,-2.6,roofBits);box(3.9,.18,2.5,roofMat,0,H+2.3,-2.6,roofBits);box(.8,1.4,.08,steel,.9,H+1.05,-1.46,roofBits);
-for(const x of[-8.4,3.4,6]){box(.8,1,.8,real(6,0x9a5b45),x,H+.8,-2.9,roofBits);cyl(.2,.2,.5,steel,x,H+1.5,-2.9,roofBits);}
+for(const x of[-8.4,3.4,6]){box(.8,.8,.8,slabM,x,H+.7,-2.9,roofBits);cyl(.2,.2,.5,steel,x,H+1.5,-2.9,roofBits);}
 const wet=box(1.5,2.2,.06,flat({color:0x3a9bdc,transparent:true,opacity:.75}),0,0,4.12);wet.visible=false;
 // ---------- reklamy: jeden plagát pre kartu aj pre stenu ----------
 const AW=560,AH=400;
@@ -1256,6 +1263,7 @@ function lift(o,base,by){
   if(o.userData.y0>=H-3){o.position.y=o.userData.y0+by-base;return;}
   if(!o.isInstancedMesh)o.children.forEach(c=>lift(c,y,by));
 }
+for(const o of[...wins,...loungers,balc,selBox,wet,scrawl])o.userData.still=true; // patria k poschodiam, nie k streche
 function raiseRoof(){scene.children.forEach(o=>{if(o===B2||o===ufo||LG.includes(o)||o.userData.up===roofUp)return;if(o.userData.up===undefined&&roofUp===0){o.userData.up=0;return;}o.userData.up=roofUp;lift(o,0,roofUp);});}
 const levelOn=n=>n<S.level||n===S.level&&S.levelBuilt&&!(pending&&pending.lv===n);
 function paintLevels(){
@@ -1414,11 +1422,11 @@ function show(k){
 function paint(){
   const s=season();
   const sky=[0xb9c9d8,0xa4cfee,0x93c6f2,0xc3c9cd][s];scene.background.setHex(sky);scene.fog.color.setHex(sky);
-  groundMat.color.setHex([0xf4f7fa,0x86ad5c,0x83a052,0x9c9355][s]);crownMat.color.setHex([0xeaf0f5,0x86b757,0x5c8f45,0xd98a35][s]);loungers.forEach((g,i)=>{g.visible=!finale&&worn<6&&s>0&&(s===2||i%2===0);});
+  groundMat.color.setHex([0xf4f7fa,0x86ad5c,0x83a052,0x9c9355][s]);crownMat.color.setHex([0xeaf0f5,0x86b757,0x5c8f45,0xd98a35][s]);loungers.forEach((g,i)=>{g.visible=S.done[4]&&!finale&&worn<6&&s>0&&(s===2||i%2===0);});
   sun.intensity=SUNL*[.72,.95,1.06,.86][s];uSnow.value=s===0?1:0;uCloud.value=[.85,.5,.25,.75][s];uOld.value=S.wear/100;snowCap.visible=s===0;flowers.visible=s===1;parts.visible=s===0||s===3;
   pmat.color.setHex(s===0?0xffffff:0xd9822b);
   solar.visible=S.done[3];roofMat.color.setHex(S.done[2]?0x8a5148:0x6a6e70);
-  facade.forEach(m=>m.color.setHex(S.done[5]?0xf1e6cc:0xcfc3a9));
+  facade.forEach(m=>{m.color.setHex(S.done[5]?0xf1e6cc:0x858385);m.userData.u.uRaw.value=S.done[5]?.15:1;});scrawl.visible=!S.done[5];balc.visible=S.done[4];uBal.value=S.done[4]?1:0;
   if(!finale||finale.lv)wear(finale?S.facade:pending?-1:S.contest&&tab===5?rec:S.facade);
   seams.visible=worn<0;
   const glass=finale&&!finale.lv||(S.contest&&tab===5); // pri návrhoch nech okná nerušia kresbu
