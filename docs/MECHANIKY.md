@@ -233,4 +233,4 @@ Level je splnený, keď ho schváli schôdza a dom nemá dlh. Na každý ďalš�
 
 **Starnutie**: opotrebovanie rastie každý mesiac, s vyšším levelom rýchlejšie. Čím je vyššie, tým častejšie poruchy a drahšie opravy. Generálna oprava ho zníži o 30 bodov.
 
-**Obraz**: okná sledujú lúč do izby a odraz ulice priamo v grafickej karte, tieň balkónov sa vypočíta lúčmi raz pri štarte. Pri nízkej plynulosti sa zníži rozlíšenie, potom tiene a odrazy.
+**Obraz**: okná sledujú lúč do izby a odraz ulice priamo v grafickej karte, tieň balkónov sa vypočíta lúčmi raz pri štarte. Pri nízkej plynulosti sa uberie na tieňoch a odrazoch, rozlíšenie zostáva Full HD (alebo rozlíšenie displeja). Nižšie je len v úspornom obraze, ktorý si hráč zapne sám.
