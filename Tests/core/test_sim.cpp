@@ -336,20 +336,63 @@ int main()
 		Game Copy(1);
 		EXPECT(Copy.Load(G.Save()) && Copy.ObjectionOf(8) == LobbyWall && Copy.Residents[8].Why == Reason::Noise);
 		G.Residents[8].Tension = 10;
-		EXPECT(G.ActionPoints == 3 && G.Reconsider(8) == ActionResult::Ok && G.ActionPoints == 2);
+		const auto Return = [&G](int Flat) {
+			for (int I = 0; I < 200; ++I)
+			{
+				G.ActionPoints = 3; G.Residents[Flat].LastLobby = -1; G.Residents[Flat].Sympathy = 60;
+				const ActionResult R = G.Reconsider(Flat);
+				EXPECT(G.ActionPoints == 2);
+				if (R == ActionResult::Ok) return true;
+				EXPECT(R == ActionResult::Softened && G.Residents[Flat].Sympathy == 66 && G.Reconsider(Flat) == ActionResult::AlreadyDone);
+			}
+			return false;
+		};
+		EXPECT(Return(8));
 		EXPECT(G.ObjectionOf(8) == -1 && (G.Residents[8].Convinced >> LobbyWall & 1));
 		G.Devices[3].Broken = true;
 		Refuse(9);
-		EXPECT(G.Residents[9].Why == Reason::Broken && G.Repair(Device::Pipes) == ActionResult::Ok && G.Reconsider(9) == ActionResult::Ok);
+		EXPECT(G.Residents[9].Why == Reason::Broken && G.Repair(Device::Pipes) == ActionResult::Ok && Return(9));
 		G.ActionPoints = 3;
 		Everyone(G, 60);
 		Refuse(10);
 		EXPECT(G.Residents[10].Why == Reason::Principle);
-		const int Before = G.Fund;
-		EXPECT(G.Reconsider(10) == ActionResult::Ok && G.Fund == Before - CakeCost);
-		Everyone(G, 40);
+		// podla spokojnosti: ospravedlnit sa, pomoct, poprosit; ziadny kolac to nevybavi
+		G.ActionPoints = 3;
+		Resident& Ten = G.Residents[10];
+		Ten.Sympathy = 20; Ten.LastLobby = -1;
+		EXPECT(G.ApproachTo(10) == Approach::Apologise && G.ReconsiderChance(10) == 0 && G.Reconsider(10) == ActionResult::Softened);
+		EXPECT(Ten.Sympathy == 28 && G.ObjectionOf(10) == LobbyWall);
+		Ten.Sympathy = 60;
+		const double Lukewarm = G.ReconsiderChance(10);
+		EXPECT(G.ApproachTo(10) == Approach::Help);
+		Ten.Sympathy = 90;
+		EXPECT(G.ApproachTo(10) == Approach::Ask && G.ReconsiderChance(10) > Lukewarm && G.ReconsiderChance(10) < 1);
+		Everyone(G, 45);
 		Refuse(11);
-		EXPECT(G.Residents[11].Why == Reason::Unhappy && G.Reconsider(11) == ActionResult::NotYet);
+		EXPECT(G.Residents[11].Why != Reason::Noise && G.ObjectionOf(11) == LobbyWall);
+		// obalka: podpora vo vsetkom a prehovoreni susedia, po 6 mesiacoch koniec
+		EXPECT(G.Bribe(11) == ActionResult::Ok && G.IsAlly(G.Residents[11]) && G.ObjectionOf(11) == -1);
+		for (int T = 0; T < LobbyCount; ++T) EXPECT(G.Backs(G.Residents[11], T));
+		EXPECT(G.AttendChance(11) == 0.95 && G.FacadeChance(11, 3) == 1.0 && G.RequestSupport(RequestKind::BeerPipe) > 0);
+		{
+			Game A(50);
+			A.Fund = 90000;
+			A.ToggleAgenda(Project::Roof, 0);
+			A.ProposeWall();
+			const int Me = Game::FlatIndex(1, 4, 0);
+			A.Bribe(Me);
+			for (int M = 0; M < 3; ++M) A.AllyTalk(Me);
+			int Near = 0, Far = 0;
+			for (int I = 0; I < FlatCount; ++I)
+				if (A.Residents[I].Convinced) ++(std::abs(A.Residents[I].Floor - 4) <= 1 && A.Residents[I].Entrance == 1 ? Near : Far);
+			EXPECT(Near >= 3 && Far == 0);
+			A.Month += BribeMonths;
+			EXPECT(A.IsAlly(A.Residents[Me]));
+			++A.Month;
+			EXPECT(!A.IsAlly(A.Residents[Me]));
+		}
+		Everyone(G, 40);
+		G.Residents[11].LastBribe = -1;
 		G.WallBan = G.Month + 5;
 		EXPECT(G.ObjectionOf(11) == -1);
 	}
@@ -543,7 +586,7 @@ int main()
 	{
 		// sutaz o fasadu: ciel je splneny az po hlasovani vsetkych bytov
 		Game G(33);
-		EXPECT(G.AdviseFacade(0, 1, false) == ActionResult::NothingToDo);
+		EXPECT(G.AdviseFacade(0, 1) == ActionResult::NothingToDo);
 		for (bool& D : G.Done) D = true;
 		G.Month = G.Deadline;
 		G.Contest = {true, G.Month, FacadeTalksPerMonth};
@@ -555,13 +598,13 @@ int main()
 			for (int I = 0; I < FacadeTalksPerMonth; ++I)
 			{
 				const int Flat = (M * FacadeTalksPerMonth + I) % FlatCount;
-				const ActionResult R = G.AdviseFacade(Flat, 4, false);
+				const ActionResult R = G.AdviseFacade(Flat, 4);
 				EXPECT(R == ActionResult::Ok || R == ActionResult::Refused);
 				EXPECT(G.Residents[Flat].FacadeKnown);
 				if (R == ActionResult::Ok) ++Convinced;
 			}
-			EXPECT(G.AdviseFacade(M * FacadeTalksPerMonth % FlatCount, 4, false) == ActionResult::AlreadyDone);
-			EXPECT(G.AdviseFacade((M * FacadeTalksPerMonth + 30) % FlatCount, 4, false) == ActionResult::NoTalks);
+			EXPECT(G.AdviseFacade(M * FacadeTalksPerMonth % FlatCount, 4) == ActionResult::AlreadyDone);
+			EXPECT(G.AdviseFacade((M * FacadeTalksPerMonth + 30) % FlatCount, 4) == ActionResult::NoTalks);
 			G.AdvanceMonth();
 		}
 		int Votes = 0;
@@ -573,7 +616,7 @@ int main()
 		R.LikesCake = true;
 		R.Grumpy = false;
 		R.Sympathy = 20;
-		EXPECT(G.FacadeChance(0, 2, false) == 1.0 && G.FacadeChance(0, 1, true) > G.FacadeChance(0, 1, false));
+		EXPECT(G.FacadeChance(0, 2) == 1.0 && G.FacadeChance(0, 1) < 1.0);
 	}
 	{
 		// vytopenie: tri sposoby riesenia a sud pri necinnosti

@@ -45,10 +45,13 @@ osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustra
 - **Cieľ:** schôdza musí do januára 2031 schváliť všetkých 5 projektov (výťahy, strecha, soláre, loggie, zateplenie). Inak správcu
   odvolajú. Po splnení sa dá hrať ďalej.
 - **Súťaž o fasádu:** schválené zateplenie otvorí na 3 mesiace súťaž so 6 návrhmi. Správca
-  vedie 20 rozhovorov mesačne, zisťuje názory a presviedča (koláč za 20 € pomáha).
+  vedie 20 rozhovorov mesačne, zisťuje názory a presviedča; kto má obálku, súhlasí vždy a presviedča aj susedov okolo.
   Hlasuje všetkých 56 bytov. Výhra príde, keď je splnených 5 bodov aj vybraná fasáda;
   dom sa odhalí s konfetami.
-- **Úplatok a odvolanie:** obálka z fondu pridá bytu 25 bodov spokojnosti. Každá obálka
+- **Úplatok a odvolanie:** obálka z fondu (300 €) pridá bytu 25 bodov spokojnosti a 6 mesiacov z neho
+  robí spojenca: hlasuje za všetko, na schôdzu príde na 95 %, reklama mu nevadí a pri odvolaní drží
+  so správcom. Hneď aj každý mesiac prehovára susedov (rovnaký vchod, najviac o poschodie) za všetko,
+  čo je na programe; šanca je polovica šance pri lobovaní. Každá obálka
   má 6 mesiacov riziko 6 % mesačne, že sa prevalí. Potom sa hneď koná schôdza o odvolaní:
   štyri tábory (seniori, rodiny, mladí, frflôši) majú každý svoju výčitku a správca vyberie
   4 skutočné činy. Tábor, ktorého výčitke čin odpovedá, je celý za neho; ostatní hlasujú
@@ -158,15 +161,24 @@ Dvere sa už na schôdzi neschvaľujú, sú len častou poruchou.
 
 Odmietnuté lobovanie má dôvod, prvý platný z tohto poradia. Rovnako vznikne výhrada voči reklame,
 keď sa na ňu niekto sťažuje alebo spíše petíciu. Vidno ju v okne (červený okraj, po vyriešení zelený)
-a v zozname Úlohy → Susedia. Návrat k téme stojí 1 akciu a vyjde vždy, keď dôvod pominul.
+a v zozname Úlohy → Susedia. Hluk, poruchu a špinu treba najprv vyriešiť.
+Potom sa dá k téme vrátiť raz za mesiac za 1 akciu podľa spokojnosti suseda:
+
+| Spokojnosť | Akcia | Účinok |
+|---|---|---|
+| pod 40 % | Ospravedlniť sa | spokojnosť +8, súhlas až nabudúce |
+| 40–69 % | Pomôcť s niečím doma | spokojnosť +6 a šanca na súhlas |
+| od 70 % | Požiadať o láskavosť | šanca na súhlas; pri odmietnutí −2 |
+
+Šanca je rovnaká ako pri lobovaní, o 30 % vyššia, keď dôvod pominul. Koláčom sa hlas získať nedá.
 
 | Dôvod | Platí, kým | Riešenie |
 |---|---|---|
 | Hluk | napätie ≥ 25 | urovnať spor |
 | Porucha | trápi ho pokazené zariadenie | opraviť |
 | Špina | čistota < 40 | upratovačka |
-| Nespokojnosť | spokojnosť < 50 | návštevy |
-| Zásada | vždy | koláč za 20 € |
+| Nespokojnosť | spokojnosť < 50 | podľa spokojnosti |
+| Zásada | vždy | podľa spokojnosti |
 
 Kontrola počtu osôb suseda vždy urazí a zruší všetko, čo pri lobovaní sľúbil. V oknách je naraz najviac
 5 ikon (na mobile 4), porucha má jednu za celý dom.

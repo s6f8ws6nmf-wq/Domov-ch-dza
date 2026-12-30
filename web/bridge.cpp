@@ -52,7 +52,7 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 11: R = G->RepayLoan(); break;
 	case 12: R = G->CollectRequests(); break;
 	case 13: G->ToggleRequest(Arg); break;
-	case 17: R = G->AdviseFacade(Arg / 20, Arg % 20 / 2, Arg % 2 != 0); break;
+	case 17: R = G->AdviseFacade(Arg / 20, Arg % 20); break;
 	case 19: R = G->Lobby(Arg / 20, Arg % 20); break;
 	case 20: R = G->ProposeWall(); break;
 	case 21: R = G->ProposeTenant(static_cast<Tenant>(Arg)); break;
@@ -81,9 +81,9 @@ EMSCRIPTEN_KEEPALIVE const char* pn_defend(int Mask)
 	return Out.c_str();
 }
 
-EMSCRIPTEN_KEEPALIVE int pn_chance(int Flat, int Which, int Cake)
+EMSCRIPTEN_KEEPALIVE int pn_chance(int Flat, int Which)
 {
-	return static_cast<int>(G->FacadeChance(Flat, Which, Cake != 0) * 100 + 0.5);
+	return static_cast<int>(G->FacadeChance(Flat, Which) * 100 + 0.5);
 }
 
 EMSCRIPTEN_KEEPALIVE int pn_month() { return G->AdvanceMonth() ? 1 : 0; }
@@ -145,7 +145,8 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 			+ ",\"female\":" + B(R.Female) + ",\"sym\":" + N(R.Sympathy) + ",\"tension\":" + N(R.Tension)
 			+ ",\"grumpy\":" + B(R.Grumpy) + ",\"cake\":" + B(R.LikesCake) + ",\"choice\":" + N(R.FacadeKnown ? R.FacadeChoice : -1)
 			+ ",\"talked\":" + B(R.LastFacadeTalk == g.Month)
-			+ ",\"conv\":" + N(R.Convinced) + ",\"lobby\":" + N(R.LastVisitMonth != g.Month ? 0 : R.LastLobby == g.Month ? 2 : 1)
+			+ ",\"conv\":" + N(g.IsAlly(R) ? (1 << LobbyCount) - 1 : R.Convinced) + ",\"ally\":" + N(g.IsAlly(R) ? R.LastBribe + BribeMonths - g.Month + 1 : 0)
+			+ ",\"way\":" + N(static_cast<int>(g.ApproachTo(I))) + ",\"back\":" + N(g.ReconsiderChance(I) * 100) + ",\"tried\":" + B(R.LastLobby == g.Month) + ",\"lobby\":" + N(R.LastVisitMonth != g.Month ? 0 : R.LastLobby == g.Month ? 2 : 1)
 			+ ",\"chance\":" + N(g.LobbyChance(I) * 100)
 			+ ",\"bribed\":" + B(R.LastBribe >= 0 && g.Month - R.LastBribe < BribeMonths)
 			+ ",\"visited\":" + B(R.Visited) + ",\"reported\":" + N(R.Reported) + ",\"suspected\":" + B(R.Suspected)

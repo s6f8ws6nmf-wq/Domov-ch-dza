@@ -17,7 +17,6 @@ constexpr int FlatCount = Entrances * Floors * FlatsPerFloor;
 constexpr int FacadeCount = 6;
 constexpr int FacadeMonths = 3;      // ako dlho trva sutaz o fasadu
 constexpr int FacadeTalksPerMonth = 20;
-constexpr int FacadeCakeCost = 20;
 constexpr int ProjectCount = 6;
 constexpr int MaxAgenda = 3;
 constexpr int ActionPointsPerMonth = 3;
@@ -121,7 +120,8 @@ constexpr int LobbyCount = 13;
 // preco sused lobovanie odmietol; ked dovod pominie, da sa k teme vratit
 enum class Reason { Noise, Broken, Dirty, Unhappy, Principle };
 constexpr int ReasonCount = 5;
-constexpr int CakeCost = 20;
+// ako sa ku susedovi, ktory je proti, vratit; zalezi na jeho spokojnosti
+enum class Approach { Apologise, Help, Ask };
 constexpr int RumourMonths = 2;  // dokedy treba prijat podmienku svedka obalky
 constexpr int DemandMaxCost = 1800;
 // uctovna kniha: na co peniaze prisli a odisli
@@ -225,7 +225,8 @@ enum class NoteKind
 	AdPetition,       // A = kto ju spisal, B = Advert; o zveseni rozhodne schodza
 	PhotosHung,       // fotoklub prelepil bocnu stenu
 	AlienRepair,      // A = zariadenie
-	RumourStarted     // v dome sa sepka o obalke
+	RumourStarted,    // v dome sa sepka o obalke
+	AllyTalked        // A = spojenec, B = kolko hlasov ziskal u susedov
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -249,7 +250,7 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned, NotApproved, Occupied, NeedVisit, NotYet
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned, NotApproved, Occupied, NeedVisit, NotYet, Softened
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
@@ -334,16 +335,23 @@ public:
 	void StartFlood(int UpperFlat);
 
 	// zisti, co byt chce, a skusi ho presvedcit; Refused = ostal pri svojom
-	ActionResult AdviseFacade(int Flat, int Which, bool Cake);
-	double FacadeChance(int Flat, int Which, bool Cake) const;
+	ActionResult AdviseFacade(int Flat, int Which);
+	double FacadeChance(int Flat, int Which) const;
 	std::array<int, FacadeCount> CountFacadeVotes() const;
 	void FinishFacadeContest();
 
 	// lobovanie je sucast navstevy: jedna tema na jednu navstevu
 	ActionResult Lobby(int Flat, int Topic);
 	double LobbyChance(int Flat) const;
-	// navrat k odmietnutej teme: isty uspech, ked dovod pominul (zasadoveho obmakci kolac)
+	// navrat k odmietnutej teme, raz za mesiac: nespokojnemu sa treba ospravedlnit, vlaznemu pomoct,
+	// spokojneho staci poprosit; ci suhlasi, zavisi od spokojnosti
 	ActionResult Reconsider(int Flat);
+	Approach ApproachTo(int Flat) const;
+	void AllyTalk(int Flat);  // spojenec prehovara susedov za to, co je na programe
+	double ReconsiderChance(int Flat) const;
+	// kto vzal obalku, 6 mesiacov podporuje spravcu vo vsetkom a prehovara susedov okolo seba
+	bool IsAlly(const Resident& Who) const { return Who.LastBribe >= 0 && Month - Who.LastBribe <= BribeMonths; }
+	bool Backs(const Resident& Who, int Topic) const { return IsAlly(Who) || (Who.Convinced >> Topic & 1); }
 	bool TopicOpen(int Topic) const;
 	int ObjectionOf(int Flat) const;       // -1 = ziadna vyhrada
 	bool ReasonHolds(int Flat, Reason Why) const;
@@ -473,7 +481,7 @@ private:
 	void BreakPromise();
 	double RequestVoteChance(int Flat, RequestKind Kind) const;
 	void TenantTick();
-	bool Agrees(const Resident& Who, int Topic, double Chance) { return (Who.Convinced >> Topic & 1) || Roll() < Chance; }
+	bool Agrees(const Resident& Who, int Topic, double Chance) { return Backs(Who, Topic) || Roll() < Chance; }
 	void Count(Deed What) { ++Deeds[static_cast<int>(What)]; }
 	void Book(Money What, int Amount);
 	void RequestTick();

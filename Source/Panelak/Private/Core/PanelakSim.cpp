@@ -172,7 +172,31 @@ ActionResult Game::Bribe(int Flat)
 	R.LastBribe = Month;
 	R.Sympathy = Clamp100(R.Sympathy + 25);
 	Count(Deed::Bribes);
+	AllyTalk(Flat);
 	return ActionResult::Ok;
+}
+
+void Game::AllyTalk(int Flat)
+{
+	std::vector<int> Topics;
+	for (Project P : Agenda) Topics.push_back(static_cast<int>(P));
+	if (RulesProposed) Topics.push_back(LobbyRules);
+	if (WallProposed || Petition) Topics.push_back(LobbyWall);
+	if (TenantProposed != Tenant::Nobody) Topics.push_back(LobbyTenant + static_cast<int>(TenantProposed));
+	if (Gossip.Agreed) Topics.push_back(LobbyDemand);
+	const Resident& Me = Residents[Flat];
+	int Gained = 0;
+	for (int I : Neighbours(Flat))
+	{
+		Resident& R = Residents[I];
+		if (IsAlly(R)) continue;
+		for (int T : Topics)
+			if (!(R.Convinced >> T & 1) && Roll() < LobbyChance(I) * 0.5) { R.Convinced |= 1 << T; ++Gained; }
+		// v sutazi presadzuje navrh, na ktorom sa so spravcom dohodol
+		if (Contest.Active && Me.LastFacadeTalk >= Contest.Since && R.FacadeChoice != Me.FacadeChoice
+			&& Roll() < FacadeChance(I, Me.FacadeChoice) * 0.5) { R.FacadeChoice = Me.FacadeChoice; ++Gained; }
+	}
+	if (Gained) Notes.push_back({NoteKind::AllyTalked, Flat, Gained});
 }
 
 double Game::BribeChance() const
@@ -210,7 +234,7 @@ ActionResult Game::AcceptDemand()
 double Game::RequestVoteChance(int Flat, RequestKind Kind) const
 {
 	const Resident& R = Residents[Flat];
-	if (Gossip.Agreed && Gossip.Demand == Kind && (R.Convinced >> LobbyDemand & 1)) return 1.0;
+	if (IsAlly(R) || (Gossip.Agreed && Gossip.Demand == Kind && (R.Convinced >> LobbyDemand & 1))) return 1.0;
 	return std::clamp(R.Sympathy / 100 + 0.15 + RequestInterest(R, Kind), 0.0, 1.0);
 }
 
@@ -330,7 +354,7 @@ ActionResult Game::Defend(const std::vector<Deed>& Chosen)
 	{
 		const int Camp = CampOf(R);
 		// koho obhajoba presvedcila, ten je za; ostatni sa rozhodnu podla nalady
-		const bool Keep = Said[static_cast<int>(Trial.Wants[Camp])] || (Kids && Camp <= 1)
+		const bool Keep = IsAlly(R) || Said[static_cast<int>(Trial.Wants[Camp])] || (Kids && Camp <= 1)
 			|| R.Sympathy + Roll() * 30 - (Boasted ? 35 : 15) >= 70;
 		if (Keep) ++LastRecall.Keep[Camp];
 		else { ++LastRecall.Against[Camp]; ++Against; }
@@ -452,6 +476,7 @@ double Game::CleanMood() const { return (Cleanliness - 50) / 40; }
 double Game::AttendChance(int Flat) const
 {
 	const Resident& R = Residents[Flat];
+	if (IsAlly(R)) return 0.95;
 	const bool Stuck = DeviceBroken(Device::Lift) && Affects(Device::Lift, R);  // po schodoch sa mu nechce
 	return std::clamp(R.Sympathy / 100 * 0.8 + PosterBonus / 100.0 + (R.LikesCake ? CakeBonus / 100.0 : 0.0) - (Stuck ? 0.35 : 0.0), 0.02, 0.95);
 }
@@ -554,7 +579,7 @@ ActionResult Game::Lobby(int Flat, int Topic)
 	if (Topic == LobbyDemand && !Gossip.Agreed) return ActionResult::NothingToDo;
 	Resident& R = Residents[Flat];
 	if (R.LastVisitMonth != Month) return ActionResult::NeedVisit;
-	if (R.LastLobby == Month || R.Convinced >> Topic & 1) return ActionResult::AlreadyDone;
+	if (R.LastLobby == Month || Backs(R, Topic)) return ActionResult::AlreadyDone;
 	const double Chance = LobbyChance(Flat);
 	R.LastLobby = Month;
 	if (Roll() >= Chance)
@@ -582,7 +607,7 @@ bool Game::TopicOpen(int Topic) const
 int Game::ObjectionOf(int Flat) const
 {
 	const Resident& R = Residents[Flat];
-	return TopicOpen(R.Objection) && !(R.Convinced >> R.Objection & 1) ? R.Objection : -1;
+	return TopicOpen(R.Objection) && !Backs(R, R.Objection) ? R.Objection : -1;
 }
 
 int Game::BrokenFor(const Resident& Who) const
@@ -617,6 +642,19 @@ void Game::Object(int Flat, int Topic)
 		if (ReasonHolds(Flat, static_cast<Reason>(I))) { Residents[Flat].Why = static_cast<Reason>(I); return; }
 }
 
+Approach Game::ApproachTo(int Flat) const
+{
+	const double Mood = Residents[Flat].Sympathy;
+	return Mood < 40 ? Approach::Apologise : Mood < 70 ? Approach::Help : Approach::Ask;
+}
+
+double Game::ReconsiderChance(int Flat) const
+{
+	const Resident& R = Residents[Flat];
+	if (ApproachTo(Flat) == Approach::Apologise) return 0.0;  // najprv nech sa prestane hnevat
+	return std::min(0.95, LobbyChance(Flat) + (ReasonHolds(Flat, R.Why) ? 0.0 : 0.3));
+}
+
 ActionResult Game::Reconsider(int Flat)
 {
 	if (Over) return ActionResult::GameOver;
@@ -624,12 +662,22 @@ ActionResult Game::Reconsider(int Flat)
 	const int Topic = ObjectionOf(Flat);
 	if (Topic < 0) return ActionResult::NothingToDo;
 	Resident& R = Residents[Flat];
-	const bool Cake = R.Why == Reason::Principle;
-	if (!Cake && ReasonHolds(Flat, R.Why)) return ActionResult::NotYet;
+	// hluk, poruchu a spinu treba najprv naozaj vyriesit
+	if (R.Why < Reason::Unhappy && ReasonHolds(Flat, R.Why)) return ActionResult::NotYet;
+	if (R.LastLobby == Month) return ActionResult::AlreadyDone;
 	if (ActionPoints < 1) return ActionResult::NoActionPoints;
-	if (Cake && Fund < CakeCost) return ActionResult::NoMoney;
-	if (Cake) Book(Money::Care, -CakeCost);
+	const Approach How = ApproachTo(Flat);
+	const double Chance = ReconsiderChance(Flat);
 	--ActionPoints;
+	R.LastLobby = Month;
+	if (How == Approach::Apologise) R.Sympathy = Clamp100(R.Sympathy + 8);
+	if (How == Approach::Help) R.Sympathy = Clamp100(R.Sympathy + 6);
+	if (Roll() >= Chance)
+	{
+		if (How != Approach::Ask) return ActionResult::Softened;
+		R.Sympathy = Clamp100(R.Sympathy - 2);
+		return ActionResult::Refused;
+	}
 	R.Convinced |= 1 << Topic;
 	for (int F : R.Friends) Residents[F].Convinced |= 1 << Topic;
 	R.Objection = -1;
@@ -756,7 +804,7 @@ double Game::Support(Project Which) const
 	{
 		if (Loggia && R.Entrance != LoggiaEntrance) continue;
 		++Voters;
-		Sum += R.Convinced >> static_cast<int>(Which) & 1 ? 1.0 : std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0);
+		Sum += Backs(R, static_cast<int>(Which)) ? 1.0 : std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0);
 	}
 	return Voters ? Sum / Voters : 0.0;
 }
@@ -803,22 +851,21 @@ ActionResult Game::ResolveFlood(FloodFix How)
 	return ActionResult::Ok;
 }
 
-double Game::FacadeChance(int Flat, int Which, bool Cake) const
+double Game::FacadeChance(int Flat, int Which) const
 {
 	if (!IsFlat(Flat)) return 0.0;
 	const Resident& R = Residents[Flat];
-	if (R.FacadeChoice == Which) return 1.0;
+	if (R.FacadeChoice == Which || IsAlly(R)) return 1.0;
 	// spokojny sused na spravcu da; vlastneho sna sa vzdava tazsie
 	double Chance = 0.1 + R.Sympathy / 100 * 0.8;
 	if (R.Grumpy) Chance -= 0.15;
 	if (R.FacadeChoice == R.FavouriteFacade) Chance -= 0.1;
-	if (Cake) Chance += R.LikesCake ? 0.5 : 0.25;
 	for (int F : R.Friends)
 		if (Residents[F].FacadeChoice == Which) { Chance += 0.1; break; }
 	return std::clamp(Chance, 0.05, 0.95);
 }
 
-ActionResult Game::AdviseFacade(int Flat, int Which, bool Cake)
+ActionResult Game::AdviseFacade(int Flat, int Which)
 {
 	if (Over) return ActionResult::GameOver;
 	if (!Contest.Active || Which < 0 || Which >= FacadeCount) return ActionResult::NothingToDo;
@@ -826,10 +873,8 @@ ActionResult Game::AdviseFacade(int Flat, int Which, bool Cake)
 	Resident& R = Residents[Flat];
 	if (R.LastFacadeTalk == Month) return ActionResult::AlreadyDone;
 	if (Contest.Talks < 1) return ActionResult::NoTalks;
-	if (Cake && Fund < FacadeCakeCost) return ActionResult::NoMoney;
 	--Contest.Talks;
-	if (Cake) Book(Money::Care, -FacadeCakeCost);
-	const double Chance = FacadeChance(Flat, Which, Cake);
+	const double Chance = FacadeChance(Flat, Which);
 	R.LastFacadeTalk = Month;
 	R.FacadeKnown = true;
 	if (Roll() >= Chance)
@@ -1433,7 +1478,7 @@ bool Game::AdvanceMonth()
 		R.Sympathy -= R.Grumpy ? 0.8 : 0.2;
 		R.Sympathy += CleanMood() - (Fee - DefaultFee) * 0.06;
 		if (PhotosUp) R.Sympathy += 0.8;
-		else if (Contracts[static_cast<int>(Contract::Banner)] && !(R.Convinced >> LobbyWall & 1)) R.Sympathy += AdvertMood(Wall, CampOf(R));
+		else if (Contracts[static_cast<int>(Contract::Banner)] && !Backs(R, LobbyWall)) R.Sympathy += AdvertMood(Wall, CampOf(R));
 		switch (Basement)
 		{
 		case Tenant::Aliens: R.Sympathy -= R.Floor >= 6 ? 0.8 : 0.2; break;       // ufo svieti do okien
@@ -1477,7 +1522,7 @@ bool Game::AdvanceMonth()
 		int Leader = 0;
 		for (int I = 0; I < FlatCount; ++I)
 		{
-			const double Mine = Residents[I].Convinced >> LobbyWall & 1 ? 0.0 : AdvertMood(Wall, CampOf(Residents[I]));
+			const double Mine = Backs(Residents[I], LobbyWall) ? 0.0 : AdvertMood(Wall, CampOf(Residents[I]));
 			Mood += Mine / FlatCount;
 			if (Mine < AdvertMood(Wall, CampOf(Residents[Leader]))) Leader = I;
 		}
@@ -1493,7 +1538,7 @@ bool Game::AdvanceMonth()
 		// obcas niekomu z podrazdeneho tabora pretecie trpezlivost
 		std::vector<int> Upset;
 		for (int I = 0; I < FlatCount; ++I)
-			if (!(Residents[I].Convinced >> LobbyWall & 1) && AdvertMood(Wall, CampOf(Residents[I])) <= -0.2) Upset.push_back(I);
+			if (!Backs(Residents[I], LobbyWall) && AdvertMood(Wall, CampOf(Residents[I])) <= -0.2) Upset.push_back(I);
 		if (!Upset.empty())
 		{
 			const int Who = Upset[RollInt(static_cast<int>(Upset.size()))];
@@ -1509,6 +1554,8 @@ bool Game::AdvanceMonth()
 		Contest.Talks = FacadeTalksPerMonth;
 		if (Month - Contest.Since >= FacadeMonths) FinishFacadeContest();
 	}
+	for (int I = 0; I < FlatCount; ++I)
+		if (IsAlly(Residents[I])) AllyTalk(I);
 	if (Meet) RunMeeting();
 	if (Month % 12 == 0)
 	{
@@ -1624,7 +1671,7 @@ Meeting Game::RunMeeting()
 		M.AdvertWhich = Wall;
 		for (int I : Present)
 			// koho spravca presvedcil o reklame, ten jej zvesenie nepodpori
-			if (!(Residents[I].Convinced >> LobbyWall & 1) && Roll() < std::clamp(0.45 - AdvertMood(Wall, CampOf(Residents[I])) * 0.5 - (Residents[I].Sympathy - 50) / 100, 0.0, 1.0)) ++M.AdvertYes;
+			if (!Backs(Residents[I], LobbyWall) && Roll() < std::clamp(0.45 - AdvertMood(Wall, CampOf(Residents[I])) * 0.5 - (Residents[I].Sympathy - 50) / 100, 0.0, 1.0)) ++M.AdvertYes;
 		M.AdvertRemoved = M.AdvertYes * 2 > M.Present;
 		if (M.AdvertRemoved)
 		{
