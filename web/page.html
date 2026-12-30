@@ -13,16 +13,28 @@ canvas{display:block;touch-action:none}
 #top #step{width:auto;margin:0;padding:8px 14px;background:#2a9d4e;font-weight:600}
 #top #step.wait{background:#5b6b7d}
 .panel{position:fixed;background:rgba(255,250,240,.96);border-radius:12px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2;overflow:auto}
-#side{left:10px;width:300px;top:60px;max-height:calc(100% - 240px)}
+#side{left:96px;width:320px;top:60px;max-height:calc(100% - 72px);display:none}#side.open{display:block}
 #info:empty{display:none!important}
 #info{right:10px;width:270px;top:60px;max-height:calc(100% - 80px)}
-#log{left:10px;bottom:10px;width:min(520px,calc(100% - 310px));height:160px;font-size:13px}
+#log{font-size:13px}
 #log div{margin-bottom:3px}
 button{margin:3px 0;padding:7px 9px;border:0;border-radius:8px;background:#3b7dd8;color:#fff;cursor:pointer;width:100%;font:inherit;text-align:left}
 button:disabled{background:#aaa;cursor:default}
 button.sec{background:#e4d7b5;color:#222}
-#tabs{display:flex;gap:3px;margin-bottom:6px}
-#tabs button{margin:0;padding:6px 2px;text-align:center;font-size:12px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:17px;font-weight:600;margin-bottom:6px}
+.head button{width:34px;height:34px;margin:0;padding:0;text-align:center;background:#eee3c6;color:#222;flex:none}
+#tabs:empty{display:none}
+#tabs{display:flex;gap:3px;margin-bottom:10px;background:#eee3c6;border-radius:9px;padding:3px}
+#tabs button{flex:1 1 auto;width:auto;margin:0;padding:7px 3px;text-align:center;font-size:12.5px;background:none;color:#4a4333}
+#tabs button.on{background:#fff;color:#222;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#top .stat{width:auto;margin:0;padding:4px 6px;background:none;color:#fff}
+#nav{position:fixed;left:10px;top:60px;width:78px;display:flex;flex-direction:column;gap:5px;z-index:3}
+#nav button{position:relative;margin:0;padding:7px 2px 6px;text-align:center;font-size:12px;background:rgba(255,250,240,.96);color:#222;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#nav button i{display:block;font-style:normal;font-size:21px;line-height:1.2}
+#nav button.on{background:#3b7dd8;color:#fff}
+#nav em{position:absolute;top:3px;right:5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#d43c36;color:#fff;font:600 11px/18px system-ui,sans-serif}
+:focus-visible{outline:3px solid #f2a900;outline-offset:1px}
+summary{cursor:pointer;padding:6px 0}
 .bar{height:8px;background:#ddd;border-radius:4px;overflow:hidden;margin:3px 0 6px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#d9534f,#f2c14e,#5cb85c);background-size:250px}
 .row{margin:8px 0;border-top:1px solid #e4d7b5;padding-top:6px}
@@ -45,16 +57,13 @@ small{color:#666}
 #log .m{font-weight:600;margin-top:6px}
 #bubbles .badge{background:none;box-shadow:none;padding:0;font-size:20px;transform:translate(-50%,-50%)}
 #bubbles div{position:fixed;transform:translate(-50%,-100%);background:#fff;border-radius:10px;padding:4px 8px;font-size:12px;max-width:170px;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;z-index:1}
-#menu{display:none}
 @media (max-width:820px){
-  #side,#info{left:6px;right:6px;width:auto;top:auto;bottom:54px;max-height:46%}
-  #top{gap:4px 12px}#side{display:none}#side.open{display:block}
-  #info{display:none}#info.open{display:block}
-  #log{display:none}#log.open{display:block;width:auto;right:6px;left:6px;height:46%;bottom:54px}
-  #menu{display:flex;gap:6px;position:fixed;bottom:8px;left:6px;right:6px;z-index:3}
-  #menu button{text-align:center}
+  #side,#info{left:6px;right:6px;width:auto;top:auto;bottom:70px;max-height:46%}
+  #top{gap:2px 8px}
+  #info{display:none;z-index:3}#info.open{display:block}
+  #nav{left:4px;right:4px;top:auto;bottom:6px;width:auto;flex-direction:row;gap:3px}
+  #nav button{flex:1 1 0;min-width:0;font-size:11px;padding:5px 0}
 }
-#tabs{flex-wrap:wrap}#tabs button{flex:1 1 auto;width:auto}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .gal button{background:#fff;color:#222;padding:4px;margin:0;text-align:center;font-size:12px;border:3px solid transparent;line-height:1.25}
 .gal button.on{border-color:#2a9d4e}
@@ -64,19 +73,18 @@ small{color:#666}
 #finale h2{font-size:clamp(28px,6vw,60px);margin:0}#finale p{font-size:clamp(16px,2.4vw,24px);margin:6px 0}
 #finale button{width:auto;pointer-events:auto;font-size:17px;padding:12px 22px;background:#2a9d4e}
 body.finale #finale{display:flex}
-body.finale .panel,body.finale #top,body.finale #menu,body.finale #bubbles,body.finale #toast{display:none!important}
+body.finale .panel,body.finale #top,body.finale #nav,body.finale #bubbles,body.finale #toast{display:none!important}
 </style>
 </head>
 <body>
 <div id="top">
-  <b id="date"></b><span>💶 <b id="fund"></b> €</span><span>🙂 <b id="avg"></b> %</span><span>🎯 <b id="goal"></b></span><span>Akcie <b id="ap"></b></span>
+  <b id="date"></b><button class="stat" data-t="3" aria-label="Peniaze">💶 <b id="fund"></b> €</button><span>🙂 <b id="avg"></b> %</span><button class="stat" data-t="0.1" aria-label="Cieľ">🎯 <b id="goal"></b></button><span>Akcie <b id="ap"></b></span>
   <button id="step"></button>
 </div>
 <div id="toast" role="status"></div>
-<div id="side" class="panel open"><div id="tabs"></div><div id="tab"></div></div>
+<nav id="nav"></nav>
+<div id="side" class="panel open"><div class="head"><span id="title"></span><button data-x="side" aria-label="Zavrieť">✕</button></div><div id="tabs"></div><div id="tab"></div><div id="log"></div></div>
 <div id="info" class="panel"></div>
-<div id="log" class="panel"></div>
-<div id="menu"><button data-m="side">Úlohy</button><button data-m="info">Byt</button><button data-m="log">Správy</button></div>
 <div id="bubbles"></div>
 <div id="finale"><div><h2 id="ft"></h2><p id="fp"></p></div><button id="fok"></button></div>
 <div id="modal"><div id="mbox"></div></div>
@@ -106,13 +114,13 @@ const ERR=['','Hra sa skončila.','Došli akčné body. Posuňte mesiac.','Vo fo
 
 const $=id=>document.getElementById(id), eur=v=>v.toLocaleString('sk')+' €';
 let rec=-1,cakeOn=false,pending=null,finale=null;
-let fired=false,M,S,sel=-1,tab=0,clock=0,built=new Set(),dirty=true;const builtGroups=[];
+let fired=false,M,S,sel=-1,tab=0,sub={},unread=0,more=false,clock=0,built=new Set(),dirty=true;const builtGroups=[];
 const call=(n,t,a)=>M.ccall(n,t,(a||[]).map(x=>typeof x==='string'?'string':'number'),a||[]);
 const who=i=>{const a=S.flats[i];return (a.female?'pani ':'pán ')+FIRST[a.first]+' '+LAST[a.last][a.female?1:0];};
 const addr=i=>{const a=S.flats[i];return 'vchod '+'ABCD'[a.e]+', '+a.f+'. posch.';};
 const season=()=>{const m=S.month%12;return m===11||m<=1?0:m<=4?1:m<=7?2:3;};
 
-function log(t){const d=document.createElement('div');d.textContent='• '+t;$('log').prepend(d);while($('log').children.length>60)$('log').lastChild.remove();}
+function log(t){unread++;const d=document.createElement('div');d.textContent='• '+t;$('log').prepend(d);while($('log').children.length>60)$('log').lastChild.remove();}
 function refresh(){S=JSON.parse(call('pn_state','string'));dirty=true;S.built.forEach((b,k)=>{if(b)show(k);});}
 
 // ---------- ukladanie ----------
@@ -134,7 +142,7 @@ function restore(core,lines){
 }
 function begin(){ // čistý stôl pred novou alebo načítanou hrou
   for(const g of builtGroups)scene.remove(g);
-  builtGroups.length=0;pending=null;endFinale();rec=-1;tab=0;built.clear();skip.clear();$('log').innerHTML='';sel=-1;clock=0;refresh();
+  builtGroups.length=0;pending=null;endFinale();rec=-1;tab=0;built.clear();skip.clear();$('log').innerHTML='';sel=-1;clock=0;sub={};unread=0;$('side').classList.add('open');$('info').classList.remove('open');refresh();
 }
 function newGame(){
   call('pn_new',null,[(Math.random()*1e9)|0]);begin();takeNotes();
@@ -222,7 +230,7 @@ const expected=()=>Math.round(S.flats.reduce((n,a)=>n+Math.max(.02,Math.min(.95,
 function tasks(){
   const T=[],m=toMeeting(),add=(hot,t,why,label,a,v,s)=>T.push({hot,t,why,label,a,v,s});
   const ap=S.ap>0;
-  if(S.contest)T.push({hot:1,t:'🗳 Súťaž o fasádu',why:'Hlasuje sa o '+S.contest.left+' mes. Tento mesiac máte ešte '+S.contest.talks+' rozhovorov, normálne akcie na to netreba.',label:'Obehnúť susedov',tab:5});
+  if(S.contest)T.push({hot:1,t:'🗳 Súťaž o fasádu',why:'Hlasuje sa o '+S.contest.left+' mes. Tento mesiac máte ešte '+S.contest.talks+' rozhovorov, normálne akcie na to netreba.',label:rec<0?'Pozrieť návrhy':'Obehnúť susedov',tab:rec<0?'5.0':'5.1'});
   if(S.flood){const f=S.flood;T.push({hot:1,t:'💧 '+who(f.up)+' vytopil'+(S.flats[f.up].female?'a':'')+' suseda!',why:'O poschodie nižšie kvapká zo stropu ('+who(f.down)+', '+addr(f.down)+'). Ak to nevyriešite do '+f.left+' mes., pôjde na súd a dom zaplatí 1 500 €.',
     label:f.insured?'Poistka · 100 €':'Zaplatiť z fondu · 800 €',a:16,v:f.insured?2:1,more:[['Nech zaplatí vinník · 1 akcia (urazí sa)',16,0]]});}
   if(ap)S.devices.forEach((d,i)=>{if(d[1]&&S.fund>=DEV[i][1]&&!(S.hired[0]&&S.month>0))add(1,'Pokazené: '+DEV[i][0].toLowerCase(),'Kým to neopravíte, susedia sa každý mesiac hnevajú viac.','Opraviť za '+eur(DEV[i][1]),7,i);});
@@ -285,14 +293,17 @@ function meeting(){
   const lines=[head];
   for(const [p,o,y] of m.votes)lines.push('<b>'+PROJ[p][0]+'</b>: '+RES[o]+(o<2?' ('+y+' za)':''));
   for(const [k,o,y] of m.requests){lines.push('<b>'+REQ[k][0]+'</b>: '+RES[o]+(o<2?' ('+y+' za)':''));}
-  if(m.facade){tab=5;lines.push('<b>Zateplenie je schválené!</b> Ešte treba rozhodnúť, ako bude dom vyzerať. O '+S.contest.left+' mesiace hlasuje všetkých 56 bytov. Obehnite ich a presvedčte.');}
+  if(m.facade){go(5,0);lines.push('<b>Zateplenie je schválené!</b> Ešte treba rozhodnúť, ako bude dom vyzerať. O '+S.contest.left+' mesiace hlasuje všetkých 56 bytov. Obehnite ich a presvedčte.');}
   if(lines.length===1)lines.push('Program bol prázdny. Debatovalo sa o psoch.');
   if(m.outcome===3)return modal('Odvolali vás',lines.concat('Priemerná spokojnosť klesla pod 25 %.'),'Nová hra',restart);
   modal('Domová schôdza',lines,'Pokračovať');
 }
 
 // ---------- panely ----------
-const TABS=['Úlohy','Schôdza','Dom','Peniaze','Hra'];
+const NAV=[[5,'🎨','Fasáda'],[0,'📋','Úlohy'],[1,'🗳','Schôdza'],[2,'🔧','Dom'],[3,'💶','Peniaze'],[6,'📰','Správy'],[4,'⚙️','Hra']];
+const SUBS={0:['Čo teraz','Cieľ'],1:['Príprava','Projekty','Požiadavky'],2:['Zariadenia','Zamestnanci'],3:['Prehľad','Nastaviť','Plán','Úver','Kniha'],5:['Návrhy','Presviedčanie']};
+function go(t,part){tab=t;if(part!==undefined)sub[t]=part;$('side').classList.add('open');$('info').classList.remove('open');$('side').scrollTop=0;bubbleTime=0;}
+const link=(label,to,cls)=>'<button class="'+(cls||'sec')+'" data-t="'+to+'">'+label+' →</button>';
 function btn(label,what,arg,cls,off){return '<button class="'+(cls||'')+'" '+(off?'disabled':'')+' data-a="'+what+'" data-v="'+(arg===undefined?'':arg)+'">'+label+'</button>';}
 function bar(v){return '<div class="bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';}
 function staffButtons(){return STAFF.map((s,i)=>btn((S.hired[i]?'☑ ':'☐ ')+s[0]+' −'+s[2]+' €/mes.<br><small style="color:inherit">'+s[1]+'</small>',8,i,S.hired[i]?'':'sec')).join('');}
@@ -315,83 +326,98 @@ function render(){
   $('goal').textContent=S.done.filter(Boolean).length+'/6';
   $('step').textContent='Ukončiť mesiac ⏭';$('step').className=S.ap?'wait':'';
   if(tab===5&&!S.contest)tab=0;
-  $('tabs').innerHTML=(S.contest?'<button class="'+(tab===5?'':'sec')+'" data-t="5">🎨 Fasáda</button>':'')+TABS.map((t,i)=>'<button class="'+(i===tab?'':'sec')+'" data-t="'+i+'">'+t+'</button>').join('');
+  const part=sub[tab]||0,open=$('side').classList.contains('open');if(tab===6&&open)unread=0;
+  const count={0:tasks().filter(t=>t.hot).length,1:S.requests.filter(q=>q.state===1).length,2:S.devices.filter(d=>d[1]).length,6:unread};
+  $('nav').innerHTML=NAV.filter(n=>n[0]!==5||S.contest).map(([i,icon,name])=>'<button class="'+(i===tab&&open?'on':'')+'" aria-pressed="'+(i===tab&&open)+'" data-t="'+i+'"><i>'+icon+'</i>'+name+(count[i]?'<em>'+Math.min(99,count[i])+'</em>':'')+'</button>').join('');
+  $('title').textContent=NAV.find(n=>n[0]===tab)[2];
+  $('tabs').innerHTML=(SUBS[tab]||[]).map((n,i)=>'<button class="'+(i===part?'on':'')+'" aria-pressed="'+(i===part)+'" data-t="'+tab+'.'+i+'">'+n+'</button>').join('');
+  $('log').hidden=tab!==6;
   let h='';
   if(tab===0){
     const T=tasks();
-    h=(S.won?'<b>🎯 Všetkých 6 bodov je splnených!</b><br><small>Hrajte ďalej, ako dlho chcete.</small>'
-      :'<b>🎯 Splňte všetkých 6 bodov schôdze</b><div class="goal">'+SHORT.map((n,i)=>'<span>'+(i===5&&S.contest?'🎨 ':S.done[i]?'✅ ':S.agenda.includes(i)?'🗳 ':'⬜ ')+n+'</span>').join('')+'</div><small>'+(S.contest&&S.done.every(Boolean)?'Už len fasáda! Po hlasovaní vyhráte.':'Zostáva '+goalLeft()+' mes. (do schôdze: '+when(goalLeft())+'). Inak vás odvolajú.')+'</small>')
-     +'<div style="margin-top:8px"><b>'+(S.ap?'Čo teraz':'Akcie ste minuli, ukončite mesiac hore')+'</b></div>'
-     +T.slice(0,3).map(t=>'<div class="task'+(t.hot?' hot':'')+'"><b>'+t.t+'</b><br><small>'+t.why+'</small><button '+(t.tab?'data-t="'+t.tab+'"':'data-a="'+t.a+'" data-v="'+t.v+'"'+(t.s===undefined?'':' data-s="'+t.s+'"'))+'>'+t.label+([0,1,6,7,12].includes(t.a)?' · 1 akcia':'')+'</button>'+(t.more||[]).map(x=>'<button class="sec" data-a="'+x[1]+'" data-v="'+x[2]+'">'+x[0]+'</button>').join('')+'</div>').join('')
-     +(S.ap?'':'');
+    const left=S.contest&&S.done.every(Boolean)?'Už len fasáda! Po hlasovaní vyhráte.':'Zostáva '+goalLeft()+' mes. (do schôdze: '+when(goalLeft())+'). Inak vás odvolajú.';
+    if(part===1)h=S.won?'<b>🎯 Všetkých 6 bodov je splnených!</b><br><small>Hrajte ďalej, ako dlho chcete.</small>'
+      :'<b>Splňte všetkých 6 bodov schôdze</b><br><small>'+left+'</small>'+ORDER.map(i=>line((i===5&&S.contest?'🎨 ':S.done[i]?'✅ ':S.agenda.includes(i)?'🗳 ':'⬜ ')+SHORT[i],S.done[i]?'hotovo':S.agenda.includes(i)?'na programe':'<small>'+eur(PROJ[i][1])+'</small>')).join('')
+       +(S.facade<0?line('🎨 Nová fasáda',S.contest?'hlasuje sa':'<small>po zateplení</small>'):'')+link('Vybrať projekty na schôdzu','1.1');
+    else h=(S.ap?'':'<div class="task"><b>Akcie ste minuli</b><br><small>Ukončite mesiac tlačidlom hore.</small></div>')
+     +T.slice(0,3).map(t=>'<div class="task'+(t.hot?' hot':'')+'"><b>'+t.t+'</b><br><small>'+t.why+'</small><button '+(t.tab?'data-t="'+t.tab+'"':'data-a="'+t.a+'" data-v="'+t.v+'"'+(t.s===undefined?'':' data-s="'+t.s+'"'))+'>'+t.label+([0,1,6,7,12].includes(t.a)?' · 1 akcia':'')+'</button>'+(t.more||[]).map(x=>'<button class="sec" data-a="'+x[1]+'" data-v="'+x[2]+'">'+x[0]+'</button>').join('')+'</div>').join('');
   }else if(tab===1){
-    h='<div>Schôdza je <b>'+(toMeeting()===1?'o mesiac':'o '+toMeeting()+' mes.')+'</b>. Čakáme asi <b>'+expected()+'</b> ľudí, treba '+needed()+'.</div>'
-     +btn('Vyvesiť pozvánku · 1 akcia',1,0,'',S.poster>=30||!S.ap)+btn('Káva a koláče · 150 €',5,0,'',S.cake>0)
-     +'<div class="row"><b>O čom sa bude hlasovať</b> <small>najviac 3 projekty</small></div>'+PROJ.map((p,i)=>{const on=S.agenda.includes(i);
-      return btn((S.done[i]?'✓ ':on?'☑ ':'☐ ')+p[0]+' – '+eur(p[1])+(S.done[i]?'':'<br><small style="color:inherit">za by bolo asi '+S.support[i]+' %'+(S.fund<p[1]?' · chýba '+eur(p[1]-S.fund):'')+'</small>'),14,projArg(i),on?'':'sec',S.done[i]);}).join('')
-     +'<div class="row"><b>Požiadavky obyvateľov</b> <small>najviac 3</small></div>';
     const got=S.requests.filter(q=>q.state>0);
-    h+=got.map(q=>btn((q.state===2?'☑ ':'☐ ')+REQ[q.kind][0]+' – '+eur(REQ[q.kind][1])+'<br><small style="color:inherit">'+who(q.flat)+'</small>',13,q.id,q.state===2?'':'sec')).join('')
-      ||'<small>Zápisník je prázdny. Navštívte byty alebo vyberte schránku.</small>';
+    if(part===0)h='<div>Schôdza je <b>'+(toMeeting()===1?'o mesiac':'o '+toMeeting()+' mes.')+'</b></div>'
+     +'<div class="row"><b>Prídu ľudia?</b>'+line('Čakáme asi',expected()+' ľudí')+line('Treba aspoň',needed()+' ľudí')
+     +btn('Vyvesiť pozvánku · 1 akcia',1,0,'',S.poster>=30||!S.ap)+btn('Káva a koláče · 150 €',5,0,'',S.cake>0)+'</div>'
+     +'<div class="row"><b>Program schôdze</b>'+link('Projekty: '+S.agenda.length+' z 3','1.1')+link('Požiadavky: '+got.filter(q=>q.state===2).length+' z 3','1.2')+'</div>';
+    else if(part===1)h='<small>Vyberte najviac 3 projekty, o ktorých sa bude hlasovať.</small>'+ORDER.map(i=>{const p=PROJ[i],on=S.agenda.includes(i);
+      return btn((S.done[i]?'✓ ':on?'☑ ':'☐ ')+p[0]+' – '+eur(p[1])+(S.done[i]?'':'<br><small style="color:inherit">za by bolo asi '+S.support[i]+' %'+(S.fund<p[1]?' · chýba '+eur(p[1]-S.fund):'')+'</small>'),14,projArg(i),on?'':'sec',S.done[i]);}).join('');
+    else h='<small>Čo si obyvatelia želajú. Na schôdzu najviac 3.</small>'+(got.map(q=>btn((q.state===2?'☑ ':'☐ ')+REQ[q.kind][0]+' – '+eur(REQ[q.kind][1])+'<br><small style="color:inherit">'+who(q.flat)+'</small>',13,q.id,q.state===2?'':'sec')).join('')
+      ||'<div class="task"><b>Zápisník je prázdny</b><br><small>Navštívte byty s obálkou ✉️ alebo vyberte schránku.</small></div>');
   }else if(tab===2){
-    h=DEV.map((d,i)=>{const [c,b]=S.devices[i];return '<div class="row">'+(b?'⚠ ':'')+'<b>'+d[0]+'</b> '+c+' %'+bar(c)+btn('Opraviť – '+eur(d[1])+' · 1 akcia',7,i,'sec',!S.ap||(!b&&c>=90))+'</div>';}).join('')
-     +'<div class="row">Čistota '+S.clean+' %'+bar(S.clean)+'</div>'
-     +staffButtons()
-     +btn('Domový poriadok: nočný kľud · 200 €',4,0,'sec',S.rules);
+    if(part===1)h='<small>Zamestnanci pracujú sami, platíte ich mesačne.</small>'+staffButtons()+'<div class="row"><b>Domový poriadok</b>'+btn('Zaviesť nočný kľud · 200 €',4,0,'sec',S.rules)+'</div>';
+    else h=line('Čistota domu',S.clean+' %')+bar(S.clean)+DEV.map((d,i)=>{const [c,b]=S.devices[i];return '<div class="row">'+(b?'⚠ ':'')+'<b>'+d[0]+'</b> '+c+' %'+bar(c)+btn('Opraviť – '+eur(d[1])+' · 1 akcia',7,i,'sec',!S.ap||(!b&&c>=90))+'</div>';}).join('')
+     ;
   }else if(tab===5){
     const known=S.flats.filter(a=>a.choice>=0).length,votes=FAC.map((n,i)=>S.flats.filter(a=>a.choice===i).length);
-    h='<b>Ako bude panelák vyzerať?</b><br><small>Hlasuje sa o '+S.contest.left+' mes. ('+when(S.contest.left)+'). Víťazí najviac hlasov.</small>'
+    const pick='<div class="task hot"><b>Vyberte návrh, ktorý chcete presadiť</b><br><small>Hneď ho uvidíte aj na dome.</small></div>';
+    if(part===0)h='<small>Hlasuje sa o '+S.contest.left+' mes. ('+when(S.contest.left)+'). Víťazí najviac hlasov.</small>'
      +'<div class="gal">'+FAC.map((n,i)=>'<button data-f="'+i+'" class="'+(i===rec?'on':'')+'" aria-pressed="'+(i===rec)+'"><img alt="" src="'+thumb(i)+'">'+n+'<br><b>'+FICON[i]+' '+votes[i]+'</b></button>').join('')+'</div>'
-     +'<small>Poznáte názor '+known+' z 56 bytov.</small>'
-     +(rec<0?'<div class="task hot"><b>Vyberte návrh, ktorý chcete presadiť</b><br><small>Hneď ho uvidíte aj na dome.</small></div>'
-      :'<div class="task"><b>Presadzujete: '+FAC[rec]+'</b><br><small>Rozhovory tento mesiac: '+S.contest.talks+' z 20. Spokojní susedia sa dajú presvedčiť ľahšie.</small>'
+     +(rec<0?pick:link('Presviedčať za '+FAC[rec],'5.1',' '));
+    else h=rec<0?pick+link('Pozrieť návrhy','5.0'):'<div class="task"><b>Presadzujete: '+FICON[rec]+' '+FAC[rec]+'</b>'+line('Hlasov zatiaľ',''+votes[rec])+line('Najsilnejší súper',''+Math.max(...votes.filter((v,i)=>i!==rec)))+line('Poznáte názor',known+' z 56')+line('Rozhovory tento mesiac',S.contest.talks+' z 20')+'</div>'
+       +'<b>Koho obehnete?</b>'
        +'<div class="two" style="margin-top:7px">'+[0,1,2,3].map(e=>{const n=todo(e).length;return '<button data-c="'+e+'"'+(n&&S.contest.talks?'':' disabled')+'>Vchod '+'ABCD'[e]+'<br><small style="color:inherit">'+(n?'obehnúť '+n:'hotovo')+'</small></button>';}).join('')+'</div>'
-       +'<button class="sec" data-g="cake" aria-pressed="'+cakeOn+'">'+(cakeOn?'☑':'☐')+' Nosiť koláč (20 € za byt, presvedčí viac ľudí)</button></div>'
-       +'<small>Jednotlivo: kliknite na okno na dome.</small>');
+       +'<button class="sec" data-g="cake" aria-pressed="'+cakeOn+'">'+(cakeOn?'☑':'☐')+' Nosiť koláč (20 € za byt, presvedčí viac ľudí)</button>'
+       +'<small>Jednotlivo: kliknite na okno na dome. Spokojní susedia sa dajú presvedčiť ľahšie.</small>';
+  }else if(tab===6){
+    h=$('log').children.length?'':'<small>Zatiaľ žiadne správy.</small>';
   }else if(tab===4){
-    h='<b>Ukladanie</b><br><small>'+(saveOk?'Hra sa ukladá sama po každom kroku, len v tomto prehliadači.':'⚠ Tento prehliadač hru neuloží. Pred odchodom si skopírujte kód.')+'</small>'
+    h='<small>'+(saveOk?'Hra sa ukladá sama po každom kroku, len v tomto prehliadači.':'⚠ Tento prehliadač hru neuloží. Pred odchodom si skopírujte kód.')+'</small>'
      +'<button class="sec" data-g="code">Zobraziť kód uloženej hry</button><button class="sec" data-g="load">Načítať hru z kódu</button><button class="sec" data-g="new">Začať novú hru</button>';
   }else{
     const total=k=>S.hist.concat([S.now]).slice(-12).reduce((n,l)=>n+l[k],0), months=Math.min(12,S.hist.length+1);
     let run=S.fund;
-    h='<div class="sum" style="font-size:17px"><b>Vo fonde</b><b>'+eur(S.fund)+'</b></div>'
+    if(part===0)h='<div class="sum" style="font-size:17px"><b>Vo fonde</b><b>'+eur(S.fund)+'</b></div>'
      +line('Každý mesiac',S.net)+(S.loan?line('Dlh v banke','<span class="minus">'+eur(S.loan)+'</span>'):'')
      +'<div class="row"><b>Čo sa opakuje každý mesiac</b>'+line('Príspevky (56 × '+S.fee+' €)',56*S.fee)+(S.income?line('Výnosy projektov',S.income):'')
-       +CONTRACT.map((c,i)=>S.contracts[i]?line(c[0],CONTRACT_SUM[i]):'').join('')+STAFF.map((x,i)=>S.hired[i]?line(x[0],-x[2]):'').join('')+(S.loan?line('Úroky',-Math.floor(S.loan/100)):'')+line('Spolu',S.net,'t')+'</div>'
-     +(S.won?'':'<div class="row"><b>Kedy na čo našetríte</b> <small>v odporúčanom poradí</small>'+ORDER.filter(i=>!S.done[i]).map(i=>{run-=PROJ[i][1];
+       +CONTRACT.map((c,i)=>S.contracts[i]?line(c[0],CONTRACT_SUM[i]):'').join('')+STAFF.map((x,i)=>S.hired[i]?line(x[0],-x[2]):'').join('')+(S.loan?line('Úroky',-Math.floor(S.loan/100)):'')+line('Spolu',S.net,'t')+'</div>'+link('Zvýšiť príjmy alebo znížiť výdavky','3.1');
+    else if(part===2)h=line('Vo fonde',eur(S.fund))+line('Každý mesiac',S.net)+(S.won?'<div class="row">Všetko je hotové, šetriť netreba.</div>':'<div class="row"><b>Kedy na čo našetríte</b><br>'+ORDER.filter(i=>!S.done[i]).map(i=>{run-=PROJ[i][1];
         const n=run>=0?0:S.net>0?Math.ceil(-run/S.net):Infinity;
         return line(SHORT[i]+' '+eur(PROJ[i][1]),n===0?'<span class="plus">máte</span>':n>goalLeft()?'<span class="minus">nestihnete</span>':'<span>'+when(n)+'</span>');}).join('')
-        +'<small>Ak svieti „nestihnete“, zvýšte príjmy, znížte výdavky alebo si požičajte.</small></div>')
-     +'<div class="row"><b>Príspevok: '+S.fee+' € za byt</b>'+btn('+5 € → fond +280 €/mes., nálada klesá rýchlejšie',9,S.fee+5,'sec',S.fee>=50)+btn('−5 € → fond −280 €/mes., nálada sa zlepší',9,S.fee-5,'sec',S.fee<=10)+'</div>'
+        +'<small>Ak svieti „nestihnete“, zvýšte príjmy, znížte výdavky alebo si požičajte.</small></div>');
+    else if(part===1)h='<div><b>Príspevok: '+S.fee+' € za byt</b>'+btn('+5 € → fond +280 €/mes., nálada klesá rýchlejšie',9,S.fee+5,'sec',S.fee>=50)+btn('−5 € → fond −280 €/mes., nálada sa zlepší',9,S.fee-5,'sec',S.fee<=10)+'</div>'
      +'<div class="row"><b>Zmluvy</b>'+CONTRACT.map((c,i)=>btn((S.contracts[i]?'☑ ':'☐ ')+c[0]+' '+(CONTRACT_SUM[i]<0?'−':'+')+Math.abs(CONTRACT_SUM[i])+' €/mes.<br><small style="color:inherit">'+c[1]+'</small>',15,i,S.contracts[i]?'':'sec')).join('')+'</div>'
-     +'<div class="row"><b>Zamestnanci</b>'+staffButtons()+'</div>'
-     +'<div class="row"><b>Úver: '+eur(S.loan)+'</b> <small>najviac 40 000 €, úrok 1 % mesačne</small>'+btn('Požičať 5 000 € (úrok 50 €/mes.)',10,0,'sec',S.loan>=40000)+btn('Splatiť '+eur(Math.min(5000,S.loan||5000)),11,0,'sec',!S.loan||S.fund<Math.min(5000,S.loan))+'</div>'
-     +'<div class="row"><b>Účtovná kniha</b> <small>'+(months===1?'tento mesiac':'posledných '+months+' mes.')+'</small>'+(LEDGER.map((l,k)=>total(k)?line(l,total(k)):'').join('')||'<br><small>Zatiaľ sa nič neminulo.</small>')+line('Zmena fondu',LEDGER.reduce((n,l,k)=>n+total(k),0),'t')+'</div>';
+     +link('Zamestnanci','2.1');
+    else if(part===3)h='<div><b>Dlh: '+eur(S.loan)+'</b><br><small>najviac 40 000 €, úrok 1 % mesačne</small>'+btn('Požičať 5 000 € (úrok 50 €/mes.)',10,0,'sec',S.loan>=40000)+btn('Splatiť '+eur(Math.min(5000,S.loan||5000)),11,0,'sec',!S.loan||S.fund<Math.min(5000,S.loan))+'</div>';
+    else h='<div><small>'+(months===1?'tento mesiac':'posledných '+months+' mes.')+'</small>'+(LEDGER.map((l,k)=>total(k)?line(l,total(k)):'').join('')||'<br><small>Zatiaľ sa nič neminulo.</small>')+line('Zmena fondu',LEDGER.reduce((n,l,k)=>n+total(k),0),'t')+'</div>';
   }
   $('tab').innerHTML=h;
   if(sel<0){$('info').innerHTML='';return;}
   const a=S.flats[sel], mine=S.requests.filter(q=>q.flat===sel);
-  $('info').innerHTML='<b>'+who(sel)+'</b><br>'+addr(sel)+'<br>'+TYPES[a.type]+(a.grumpy?' · mrzutý typ':'')+(a.cake?' · miluje koláče':'')
-   +'<div class="row">„'+THOUGHT[a.thought]+'“</div>Spokojnosť '+a.sym+' %'+bar(a.sym)
-   +'Nahlásené osoby: <b>'+a.reported+'</b>'+(a.suspected?' <b style="color:#c0392b">– podozrivé!</b>':'')+'<br>'
-   +(a.tension?'Napätie so susedmi: '+a.tension+' %<br>':'')+(a.friends.length?'Kamaráti: '+a.friends.map(who).join(', ')+'<br>':'')
-   +(S.facade>=0?'':a.choice>=0?'Fasáda: chce '+FICON[a.choice]+' '+FAC[a.choice]:'<small>Akú chce fasádu, zistíte pri návšteve.</small>')
-   +(S.contest?'<div class="row">'+(rec<0?'<small>V záložke Fasáda vyberte, čo budete presadzovať.</small>':a.choice===rec?'✓ Bude hlasovať, ako chcete.':a.talked?'<small>Tento mesiac ste sa už rozprávali.</small>':[0,1].map(k=>'<button class="'+(k?'sec':'')+'" data-p="'+k+'">Poradiť '+FAC[rec]+(k?' s koláčom za 20 €':'')+(a.choice<0?'':' · šanca '+call('pn_chance','number',[sel,rec,k])+' %')+'</button>').join(''))+'</div>':'')
-   +mine.map(q=>'<div class="row">✉ '+REQ[q.kind][0]+'</div>').join('')
+  $('info').innerHTML='<div class="head"><span>'+who(sel)+'</span><button data-x="info" aria-label="Zavrieť">✕</button></div>'
+   +'<div>„'+THOUGHT[a.thought]+'“</div><div style="margin-top:6px">Spokojnosť '+a.sym+' %'+bar(a.sym)+'</div>'
+   +mine.map(q=>'<div class="task">✉️ '+REQ[q.kind][0]+'</div>').join('')
+   +(a.suspected?'<div class="task hot"><b>Nahlásených '+a.reported+' osôb, asi ich je viac</b></div>':'')
+   +(S.contest?'<div class="row"><b>Fasáda</b><br>'+(a.choice>=0?'Chce '+FICON[a.choice]+' '+FAC[a.choice]+'<br>':'')+(rec<0?link('Vyberte, čo presadzujete','5.0'):a.choice===rec?'✓ Bude hlasovať, ako chcete.':a.talked?'<small>Tento mesiac ste sa už rozprávali.</small>':[0,1].map(k=>'<button class="'+(k?'sec':'')+'" data-p="'+k+'">Poradiť '+FAC[rec]+(k?' s koláčom za 20 €':'')+(a.choice<0?'':' · šanca '+call('pn_chance','number',[sel,rec,k])+' %')+'</button>').join(''))+'</div>':'')
    +'<div class="row">'+btn('Navštíviť · 1 akcia',0,sel,'',!S.ap||skip.has(sel))+btn('Preveriť počet osôb · 1 akcia',6,sel,'sec',!S.ap)
-   +(a.tension>=10?btn('Urovnať spor so susedmi · 1 akcia',2,sel,'sec',!S.ap):'')+(a.type===0?btn('Namontovať madlo · 300 €',3,sel,'sec'):'')+'</div>';
+   +(a.tension>=10?btn('Urovnať spor so susedmi · 1 akcia',2,sel,'sec',!S.ap):'')+(a.type===0?btn('Namontovať madlo · 300 €',3,sel,'sec'):'')+'</div>'
+   +'<details'+(more?' open':'')+'><summary>Viac o byte</summary>'+addr(sel)+'<br>'+TYPES[a.type]+(a.grumpy?' · mrzutý typ':'')+(a.cake?' · miluje koláče':'')
+   +'<br>Nahlásené osoby: '+a.reported+(a.tension?'<br>Napätie so susedmi: '+a.tension+' %':'')+(a.friends.length?'<br>Kamaráti: '+a.friends.map(who).join(', '):'')
+   +(!S.contest&&S.facade<0&&a.choice>=0?'<br>Obľúbená fasáda: '+FICON[a.choice]+' '+FAC[a.choice]:'')+'</details>';
 }
 document.addEventListener('click',e=>{
+  if(e.target.closest('summary'))more=!more;
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.t!==undefined){tab=+b.dataset.t;render();bubbleTime=0;$('side').scrollTop=0;}
+  if(b.dataset.t!==undefined){
+    const [t,part]=b.dataset.t.split('.').map(Number);
+    if(b.closest('#nav')&&t===tab&&$('side').classList.contains('open')&&!$('info').classList.contains('open'))$('side').classList.remove('open');else go(t,part);
+    render();
+  }
+  else if(b.dataset.x==='side'){$('side').classList.remove('open');render();}
+  else if(b.dataset.x==='info'){sel=-1;$('info').classList.remove('open');render();}
   else if(b.dataset.a!==undefined){if(b.dataset.s!==undefined)sel=+b.dataset.s;act(+b.dataset.a,+b.dataset.v);}
   else if(b.dataset.f!==undefined){rec=+b.dataset.f;render();bubbleTime=0;}
   else if(b.dataset.c!==undefined)advise(todo(+b.dataset.c));
   else if(b.dataset.p!==undefined){const c=cakeOn;cakeOn=b.dataset.p==='1';advise([sel]);cakeOn=c;render();}
   else if(b.id==='fok')endFinale();
   else if(b.dataset.g)({cake:()=>{cakeOn=!cakeOn;render();},code:showCode,load:askCode,new:askNew})[b.dataset.g]();
-  else if(b.dataset.m==='info'&&sel<0)toast('Najprv ťuknite na okno niektorého bytu.');
-  else if(b.dataset.m){const el=$(b.dataset.m),o=!el.classList.contains('open');for(const x of['side','info','log'])$(x).classList.remove('open');if(o)el.classList.add('open');}
   else if(b.id==='step'){clock=0;month();}
 });
 
@@ -552,7 +578,7 @@ const up=e=>{
     if(pick<0&&Math.cos(th)>.2){ // ťuknutie tesne vedľa okna vyberie najbližšie
       let best=24;wins.forEach((w,i)=>{const v=w.position.clone().project(cam),d=Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY);if(d<best){best=d;pick=i;}});
     }
-    if(pick>=0){sel=pick;if(innerWidth<820){for(const x of['side','log'])$(x).classList.remove('open');$('info').classList.add('open');}render();paint();}
+    if(pick>=0){sel=pick;$('info').classList.add('open');$('info').scrollTop=0;render();paint();}
   }
   ptr.delete(e.pointerId);
 };
@@ -571,7 +597,7 @@ function newBubbles(){
   const bad=S.flats.map((a,i)=>i).filter(i=>S.flats[i].thought>0&&S.flats[i].thought<9);
   if(bad.length&&innerWidth>=820){const i=bad[Math.floor(Math.random()*bad.length)];put(i,THOUGHT[S.flats[i].thought],'');}
 }
-let last=performance.now(),shown=-1;
+let aim=innerWidth<820?-4:11,last=performance.now(),shown=-1;
 function loop(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(pending&&!modals.length&&!finale)startFinale();
@@ -581,7 +607,7 @@ function loop(now){
   for(let i=0;i<N;i++){pos[i*3+1]-=fall*dt;if(pos[i*3+1]<0)pos[i*3+1]=40;}
   pgeo.attributes.position.needsUpdate=true;
   cam.position.set(Math.sin(th)*Math.sin(ph)*dist,Math.cos(ph)*dist+6,Math.cos(th)*Math.sin(ph)*dist);
-  cam.lookAt(0,innerWidth<820&&!finale?-4:11,0);
+  aim+=((innerWidth<820&&!finale&&($('side').classList.contains('open')||$('info').classList.contains('open'))?-4:11)-aim)*Math.min(1,dt*6);cam.lookAt(0,aim,0);
   if((bubbleTime-=dt)<0){bubbleTime=5;newBubbles();}
   for(const [d,w,up] of bubbles){const v=w.position.clone();v.y+=up;v.project(cam);d.style.left=(v.x+1)/2*innerWidth+'px';d.style.top=(1-v.y)/2*innerHeight+'px';}
   R.render(scene,cam);requestAnimationFrame(loop);
