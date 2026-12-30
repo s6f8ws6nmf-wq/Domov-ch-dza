@@ -10,7 +10,7 @@ namespace panelak
 {
 namespace
 {
-constexpr int SaveVersion = 5;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int SaveVersion = 6;  // zvysit pri kazdej zmene poradia alebo obsahu poli
 constexpr int Big = 1000000000;
 
 struct Writer
@@ -171,23 +171,46 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 	if (Ar.Version < 4)
 		// starsia hra ciny nepocitala, navstevy sa daju zistit
 		for (const Resident& R : Residents) Deeds[static_cast<int>(Deed::Visits)] += R.Visited ? 1 : 0;
-	if (Ar.Version < 3) return;
+	if (Ar.Version < 3) { WallAllowed = Contracts[static_cast<int>(Contract::Banner)]; return; }
 	Flag(Ar, Contest.Active);
 	Ar.Int(Contest.Since, 0, Big);
 	Ar.Int(Contest.Talks, 0, FacadeTalksPerMonth);
 	for (int& V : FacadeTally) Ar.Int(V, 0, FlatCount);
-	if (Ar.Version < 4) return;
+	if (Ar.Version < 4) { WallAllowed = Contracts[static_cast<int>(Contract::Banner)]; return; }
 	Flag(Ar, Trial.Active);
 	Ar.Int(Trial.Bribed, 0, FlatCount - 1);
 	Ar.Int(Trial.Snitch, 0, FlatCount - 1);
 	for (Topic& T : Trial.Wants) Enum(Ar, T, TopicCount);
 	Ar.Int(LastTrial, -1, Big);
-	for (int& V : Deeds) Ar.Int(V, 0, Big);
-	if (Ar.Version < 5) return;  // predtym viseli len parky
+	for (int I = 0; I < (Ar.Version < 6 ? 20 : DeedCount); ++I) Ar.Int(Deeds[I], 0, Big);
+	if (Ar.Version < 5) { WallAllowed = Contracts[static_cast<int>(Contract::Banner)]; return; }  // predtym viseli len parky
 	Enum(Ar, Wall, AdvertCount);
 	Flag(Ar, RulesProposed);
 	Flag(Ar, Petition);
-	for (int& V : AdvertBan) Ar.Int(V, 0, Big);
+	if (Ar.Version < 6)
+	{
+		// predtym sa zakazovali jednotlive reklamy a dom o stene nehlasoval
+		for (int I = 0; I < AdvertCount; ++I)
+		{
+			int Until = 0;
+			Ar.Int(Until, 0, Big);
+			WallBan = std::max(WallBan, Until);
+		}
+		WallAllowed = Contracts[static_cast<int>(Contract::Banner)];
+		if (WallAllowed) WallBan = 0;
+		return;
+	}
+	Flag(Ar, WallAllowed);
+	Flag(Ar, WallProposed);
+	Ar.Int(WallBan, 0, Big);
+	Flag(Ar, PhotosUp);
+	Enum(Ar, Basement, TenantCount);
+	Enum(Ar, TenantProposed, TenantCount);
+	for (Resident& R : Residents)
+	{
+		Ar.Int(R.Convinced, 0, (1 << LobbyCount) - 1);
+		Ar.Int(R.LastLobby, -1, Big);
+	}
 }
 
 std::string Game::Save()

@@ -245,6 +245,8 @@ int main()
 	// nahnevani susedia spisu peticiu a schodza vie reklamu zvesit a zakazat
 	{
 		Game G(8);
+		EXPECT(G.SetAdvert(Advert::VelvetSalon) == ActionResult::NotApproved);
+		G.WallAllowed = true;
 		G.SetAdvert(Advert::VelvetSalon);
 		for (int M = 0; M < 60 && !G.Petition; ++M) { Everyone(G, 70); G.Month = 1; G.AdvanceMonth(); }
 		EXPECT(G.Petition);
@@ -258,15 +260,101 @@ int main()
 		G.RunMeeting();
 		EXPECT(G.LastMeeting.AdvertVoted && G.LastMeeting.AdvertRemoved && !G.Petition);
 		EXPECT(!G.Contracts[static_cast<int>(Contract::Banner)]);
-		EXPECT(G.SetAdvert(Advert::VelvetSalon) == ActionResult::Banned && G.SetAdvert(Advert::Milk) == ActionResult::Ok);
+		// rok ziadna reklama, potom musi dom znova suhlasit
+		EXPECT(G.SetAdvert(Advert::Milk) == ActionResult::Banned && G.ProposeWall() == ActionResult::Banned);
 		G.Month += AdvertBanMonths;
+		EXPECT(G.SetAdvert(Advert::Milk) == ActionResult::NotApproved && G.ProposeWall() == ActionResult::Ok);
+		for (Resident& R : G.Residents) { R.Sympathy = 95; R.Grumpy = false; }
+		G.RunMeeting();
+		EXPECT(G.LastMeeting.WallPassed && G.WallAllowed && G.SetAdvert(Advert::Milk) == ActionResult::Ok);
+	}
+	// obalka pre rodinu: vyhovorka na deti presvedci seniorov aj rodiny, inak sa pouzit neda
+	{
+		Game G(31);
+		G.Residents[4].Type = ResidentType::Family;
+		G.Residents[6].Type = ResidentType::Young;
+		Game Other = G;
+		G.StartRecall(4);
+		Everyone(G, 10);
+		EXPECT(G.Defend({Deed::ForKids}) == ActionResult::Ok);
+		EXPECT(G.LastRecall.Against[0] == 0 && G.LastRecall.Against[1] == 0 && G.LastRecall.Keep[2] == 0);
+		Other.StartRecall(6);
+		EXPECT(Other.Defend({Deed::ForKids}) == ActionResult::NothingToDo);
+	}
+	// lobovanie: len pocas navstevy, presvedceny hlasuje za a reklame uz neskodi
+	{
+		Game G(12);
+		Everyone(G, 100);
+		for (Resident& R : G.Residents) R.Grumpy = false;
+		EXPECT(G.Lobby(0, LobbyWall) == ActionResult::NeedVisit);
+		int Yes = 0;
+		for (int I = 0; I < FlatCount; ++I)
+		{
+			G.ActionPoints = 1;
+			G.Visit(I);
+			if (G.Residents[I].Convinced >> LobbyWall & 1) { ++Yes; continue; }
+			const ActionResult R = G.Lobby(I, LobbyWall);
+			EXPECT(R == ActionResult::Ok || R == ActionResult::Refused);
+			EXPECT(G.Lobby(I, 0) == ActionResult::AlreadyDone);
+			if (R == ActionResult::Ok) ++Yes;
+		}
+		EXPECT(Yes > 45);
+		for (Resident& R : G.Residents) { R.Convinced = 1 << LobbyWall; R.Sympathy = 40; R.LikesCake = true; }
+		G.PosterBonus = 30;
+		G.CakeBonus = 100;
+		EXPECT(G.ProposeWall() == ActionResult::Ok);
+		G.RunMeeting();
+		EXPECT(G.LastMeeting.WallPassed && G.LastMeeting.WallYes == G.LastMeeting.Present);
 		EXPECT(G.SetAdvert(Advert::VelvetSalon) == ActionResult::Ok);
+		G.Petition = true;
+		for (Resident& R : G.Residents) R.Sympathy = 40;
+		G.PosterBonus = 30;
+		G.CakeBonus = 100;
+		G.RunMeeting();
+		EXPECT(G.LastMeeting.AdvertVoted && G.LastMeeting.AdvertYes == 0 && !G.LastMeeting.AdvertRemoved);
+	}
+	// najomnici v suterene: schvali ich schodza a kazdy meni dom inak
+	for (int I = 1; I < TenantCount; ++I)
+	{
+		const Tenant T = static_cast<Tenant>(I);
+		Game G(20 + I);
+		G.Fund = 50000;
+		G.SetContract(Contract::CellarBand, true);
+		const int Net = G.MonthlyNet() - G.ContractAmount(Contract::CellarBand);
+		EXPECT(G.ProposeTenant(T) == ActionResult::Ok && G.TenantProposed == T);
+		for (Resident& R : G.Residents) { R.Sympathy = 90; R.Convinced = 1 << (LobbyTenant + I); }
+		G.RunMeeting();
+		EXPECT(G.LastMeeting.TenantVoted == T && G.LastMeeting.TenantPassed && G.Basement == T);
+		EXPECT(G.MonthlyNet() == Net + Game::TenantIncome(T));
+		EXPECT(G.SetContract(Contract::CellarBand, true) == ActionResult::Occupied);
+		Game Copy(1);
+		EXPECT(Copy.Load(G.Save()) && Copy.Basement == T && Copy.Residents[3].Convinced == G.Residents[3].Convinced);
+		G.WallAllowed = true;
+		G.SetAdvert(Advert::Milk);
+		bool Hung = false, Fixed = false;
+		for (int M = 0; M < 20; ++M)
+		{
+			Everyone(G, 70);
+			G.Month = 1;
+			G.AdvanceMonth();
+			for (const Note& X : G.Notes) { Hung = Hung || X.Kind == NoteKind::PhotosHung; Fixed = Fixed || X.Kind == NoteKind::AlienRepair; }
+			G.Notes.clear();
+		}
+		EXPECT(Hung == (T == Tenant::PhotoClub) && Fixed == (T == Tenant::Aliens));
+		if (Hung)
+		{
+			EXPECT(G.PhotosUp && G.ContractAmount(Contract::Banner) == 0);
+			EXPECT(G.RemovePhotos() == ActionResult::Ok && G.ActionPoints == 2 && G.ContractAmount(Contract::Banner) == 180);
+		}
+		EXPECT(G.StaffCost(Staff::Cleaner) == (T == Tenant::Shelter ? 650 : 400));
+		EXPECT(G.EvictTenant() == ActionResult::Ok && G.Basement == Tenant::Nobody);
 	}
 	// kazda reklama vynasa a niekoho hneva; naraz visi len jedna
 	for (int I = 0; I < AdvertCount; ++I)
 	{
 		const Advert A = static_cast<Advert>(I);
 		Game G(5);
+		G.WallAllowed = true;
 		const int Net = G.MonthlyNet();
 		EXPECT(G.SetAdvert(Advert::Car) == ActionResult::Ok);
 		if (A != Advert::Car) EXPECT(G.SetAdvert(A) == ActionResult::Ok);
@@ -313,7 +401,7 @@ int main()
 			for (int D = 0; D < DeedCount; ++D)
 			{
 				const Deed X = static_cast<Deed>(D);
-				if (X == Deed::Bribes || !G.Achieved(X) || Game::TopicOf(X) != T) continue;
+				if (X == Deed::Bribes || X == Deed::ForKids || !G.Achieved(X) || Game::TopicOf(X) != T) continue;
 				if (std::find(Best.begin(), Best.end(), X) == Best.end()) Best.push_back(X);
 				break;
 			}
@@ -434,6 +522,10 @@ int main()
 		const std::string Old4((std::istreambuf_iterator<char>(File4)), std::istreambuf_iterator<char>());
 		Game G4(1);
 		EXPECT(G4.Load(Old4) && G4.Month == 10 && G4.Wall == Advert::Sausages);
+		std::ifstream File5(TEST_DIR "/save_v5.txt");
+		const std::string Old5((std::istreambuf_iterator<char>(File5)), std::istreambuf_iterator<char>());
+		Game G5(1);
+		EXPECT(G5.Load(Old5) && G5.Month == 10 && G5.WallAllowed == G5.Contracts[static_cast<int>(Contract::Banner)]);
 		Game H(2);
 		EXPECT(H.Load(G.Save()) && H.Month == 10);
 	}

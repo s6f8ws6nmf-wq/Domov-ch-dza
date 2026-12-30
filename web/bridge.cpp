@@ -53,6 +53,11 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 12: R = G->CollectRequests(); break;
 	case 13: G->ToggleRequest(Arg); break;
 	case 17: R = G->AdviseFacade(Arg / 20, Arg % 20 / 2, Arg % 2 != 0); break;
+	case 19: R = G->Lobby(Arg / 20, Arg % 20); break;
+	case 20: R = G->ProposeWall(); break;
+	case 21: R = G->ProposeTenant(static_cast<Tenant>(Arg)); break;
+	case 22: R = G->EvictTenant(); break;
+	case 23: R = G->RemovePhotos(); break;
 	case 18: R = G->SetAdvert(static_cast<Advert>(Arg)); break;
 	case 15: R = G->SetContract(static_cast<Contract>(Arg), !G->Contracts[Arg]); break;
 	case 16: R = G->ResolveFlood(static_cast<FloodFix>(Arg)); break;
@@ -104,8 +109,9 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	S += ",\"trial\":" + (g.Trial.Active ? "{\"bribed\":" + N(g.Trial.Bribed) + ",\"snitch\":" + N(g.Trial.Snitch)
 		+ ",\"wants\":" + List(g.Trial.Wants, [](Topic T) { return N(static_cast<int>(T)); }) + "}" : std::string("null"));
 	S += ",\"ad\":" + N(g.Contracts[static_cast<int>(Contract::Banner)] ? static_cast<int>(g.Wall) : -1);
-	S += ",\"petition\":" + std::string(B(g.Petition)) + ",\"ban\":"
-		+ List(g.AdvertBan, [&g](int V) { return N(std::max(0, V - g.Month)); });
+	S += ",\"petition\":" + std::string(B(g.Petition)) + ",\"ban\":" + N(std::max(0, g.WallBan - g.Month))
+		+ ",\"wall\":" + B(g.WallAllowed) + ",\"wallProposed\":" + B(g.WallProposed) + ",\"photos\":" + B(g.PhotosUp)
+		+ ",\"tenant\":" + N(static_cast<int>(g.Basement)) + ",\"tenantProposed\":" + N(static_cast<int>(g.TenantProposed));
 	S += ",\"risk\":" + N(g.BribeChance() * 100) + ",\"deeds\":[";
 	for (int I = 0; I < DeedCount; ++I) S += (I ? "," : "") + N(g.Achieved(static_cast<Deed>(I)));
 	S += "]";
@@ -131,6 +137,8 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 			+ ",\"female\":" + B(R.Female) + ",\"sym\":" + N(R.Sympathy) + ",\"tension\":" + N(R.Tension)
 			+ ",\"grumpy\":" + B(R.Grumpy) + ",\"cake\":" + B(R.LikesCake) + ",\"choice\":" + N(R.FacadeKnown ? R.FacadeChoice : -1)
 			+ ",\"talked\":" + B(R.LastFacadeTalk == g.Month)
+			+ ",\"conv\":" + N(R.Convinced) + ",\"lobby\":" + N(R.LastVisitMonth != g.Month ? 0 : R.LastLobby == g.Month ? 2 : 1)
+			+ ",\"chance\":" + N(g.LobbyChance(I) * 100)
 			+ ",\"bribed\":" + B(R.LastBribe >= 0 && g.Month - R.LastBribe < BribeMonths)
 			+ ",\"visited\":" + B(R.Visited) + ",\"reported\":" + N(R.Reported) + ",\"suspected\":" + B(R.Suspected)
 			+ ",\"thought\":" + N(static_cast<int>(g.ThoughtOf(I)))
@@ -154,6 +162,8 @@ EMSCRIPTEN_KEEPALIVE const char* pn_meeting()
 	Out = "{\"outcome\":" + N(static_cast<int>(M.Outcome)) + ",\"present\":" + N(M.Present)
 		+ ",\"needed\":" + N(M.Needed) + ",\"facade\":" + B(M.FacadeContest)
 		+ ",\"ad\":" + (M.AdvertVoted ? "[" + std::string(B(M.AdvertRemoved)) + "," + N(M.AdvertYes) + "," + N(static_cast<int>(M.AdvertWhich)) + "]" : std::string("null"))
+		+ ",\"wall\":" + (M.WallVoted ? "[" + std::string(B(M.WallPassed)) + "," + N(M.WallYes) + "]" : std::string("null"))
+		+ ",\"tenant\":" + (M.TenantVoted != Tenant::Nobody ? "[" + N(static_cast<int>(M.TenantVoted)) + "," + B(M.TenantPassed) + "," + N(M.TenantYes) + "]" : std::string("null"))
 		+ ",\"rules\":" + (M.RulesVoted ? "[" + std::string(B(M.RulesPassed)) + "," + N(M.RulesYes) + "]" : std::string("null"))
 		+ ",\"votes\":" + List(M.Votes, [](const Vote& V) {
 			return "[" + N(static_cast<int>(V.Which)) + "," + N(static_cast<int>(V.Outcome)) + "," + N(V.Yes) + "]"; })

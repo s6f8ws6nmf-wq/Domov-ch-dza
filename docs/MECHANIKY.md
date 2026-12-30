@@ -108,5 +108,30 @@ S pravdepodobnosťou 20 % mesačne sa niekto z nahnevaných sťažuje a klesne o
 | Štrajkujúce babičky | 350 € | +0,4 / −0,4 / −0,3 / −1,0 |
 
 Čím viac reklama hnevá, tým skôr susedia spíšu **petíciu**. Najbližšia schôdza potom hlasuje
-o zvesení; spokojní susedia hlasujú skôr proti. Zvesenú reklamu nemožno 12 mesiacov vrátiť.
+o zvesení; spokojní susedia hlasujú skôr proti. Keď schôdza
+reklamu zvesí, 12 mesiacov nesmie visieť žiadna a potom o nej musí dom znova hlasovať.
 Keď ju správca vymení pred schôdzou, petícia zaniká.
+
+Reklamu musí najprv povoliť schôdza (návrh „Reklama na bočnej stene“), konkrétnu vyberá správca.
+
+## Lobovanie
+
+Po návšteve môže správca v tom byte lobovať za jednu tému: projekt, nočný kľud, reklamu alebo
+nájomníka. Šanca je 30 % + 0,7 × spokojnosť (frflôš −15 %). Presvedčený sused aj jeho kamaráti
+hlasujú za; presvedčeným o reklame reklama nekazí náladu a nehlasujú za jej zvesenie.
+
+## Suterén
+
+Jeden nájomník, schvaľuje ho schôdza, vysťahovať ho môže správca hneď. Skúšobňa kapely musí preč.
+
+| Nájomník | Mesačne | Čo robí |
+|---|---|---|
+| Mimozemšťania | 300 € | raz mesačne zadarmo opravia poruchu, zariadenia +2 %; UFO svieti: 6.–7. poschodie −0,8, ostatní −0,2 |
+| Kuchyňa Maharadža | 1 000 € | vône na 1.–2. poschodí: −1,2 |
+| Fotoklub z Japonska | 400 € | všetci −0,3; 35 % mesačne prelepí stenu fotkami: +0,8 všetkým, reklama nezarába, zloženie 1 akcia |
+| Útulok | 0 € | čistota −6, upratovačka +250 €; pri nasťahovaní +5, mesačne +0,3 (frflôši −3 a −0,6) |
+
+## Výhovorka na deti
+
+Ak sa prevalí obálka pre rodinu s deťmi, správca môže tvrdiť, že peniaze boli na malé deti.
+Dojme to seniorov aj rodiny bez ohľadu na ich výčitku.

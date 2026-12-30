@@ -217,6 +217,7 @@ int Game::Achieved(Deed Which) const
 	case Deed::Banner: return Contracts[static_cast<int>(Contract::Banner)] ? 1 : 0;
 	case Deed::LowFee: return Fee < DefaultFee ? 1 : 0;
 	case Deed::Rules: return Rules ? 1 : 0;
+	case Deed::ForKids: return Trial.Active && Residents[Trial.Bribed].Type == ResidentType::Family ? 1 : 0;
 	case Deed::Requests: return static_cast<int>(std::count(Built.begin(), Built.end(), true));
 	default: return Deeds[I];
 	}
@@ -233,7 +234,7 @@ void Game::StartRecall(int BribedFlat)
 	std::vector<Topic> Pool;
 	for (int T = 0; T < TopicCount; ++T)
 		for (int D = 0; D < DeedCount; ++D)
-			if (static_cast<Deed>(D) != Deed::Bribes && Achieved(static_cast<Deed>(D)) > 0 && TopicOf(static_cast<Deed>(D)) == static_cast<Topic>(T))
+			if (static_cast<Deed>(D) != Deed::Bribes && static_cast<Deed>(D) != Deed::ForKids && Achieved(static_cast<Deed>(D)) > 0 && TopicOf(static_cast<Deed>(D)) == static_cast<Topic>(T))
 			{
 				Pool.push_back(static_cast<Topic>(T));
 				break;
@@ -250,11 +251,13 @@ ActionResult Game::Defend(const std::vector<Deed>& Chosen)
 	if (Over) return ActionResult::GameOver;
 	if (!Trial.Active || static_cast<int>(Chosen.size()) > DefenceSize) return ActionResult::NothingToDo;
 	std::array<bool, TopicCount> Said{};
+	bool Kids = false;     // detom sa neda povedat nie: dojme seniorov aj rodiny
 	bool Boasted = false;  // chvalit sa uplatkami nie je obhajoba
 	for (std::size_t I = 0; I < Chosen.size(); ++I)
 	{
 		if (Achieved(Chosen[I]) < 1 || std::count(Chosen.begin(), Chosen.end(), Chosen[I]) > 1) return ActionResult::NothingToDo;
 		if (Chosen[I] == Deed::Bribes) Boasted = true;
+		else if (Chosen[I] == Deed::ForKids) Kids = true;
 		else Said[static_cast<int>(TopicOf(Chosen[I]))] = true;
 	}
 	LastRecall = {};
@@ -263,7 +266,7 @@ ActionResult Game::Defend(const std::vector<Deed>& Chosen)
 	{
 		const int Camp = CampOf(R);
 		// koho obhajoba presvedcila, ten je za; ostatni sa rozhodnu podla nalady
-		const bool Keep = Said[static_cast<int>(Trial.Wants[Camp])]
+		const bool Keep = Said[static_cast<int>(Trial.Wants[Camp])] || (Kids && Camp <= 1)
 			|| R.Sympathy + Roll() * 30 - (Boasted ? 35 : 15) >= 70;
 		if (Keep) ++LastRecall.Keep[Camp];
 		else { ++LastRecall.Against[Camp]; ++Against; }
@@ -416,10 +419,109 @@ double Game::AdvertMood(Advert Which, int Camp)
 	return Mood[static_cast<int>(Which)][Camp];
 }
 
+double Game::LobbyChance(int Flat) const
+{
+	if (!IsFlat(Flat)) return 0.0;
+	const Resident& R = Residents[Flat];
+	return std::clamp(0.3 + R.Sympathy / 100 * 0.7 - (R.Grumpy ? 0.15 : 0.0), 0.05, 0.95);
+}
+
+ActionResult Game::Lobby(int Flat, int Topic)
+{
+	if (Over) return ActionResult::GameOver;
+	if (!IsFlat(Flat)) return ActionResult::NoFlatSelected;
+	if (Topic < 0 || Topic >= LobbyCount) return ActionResult::NothingToDo;
+	Resident& R = Residents[Flat];
+	if (R.LastVisitMonth != Month) return ActionResult::NeedVisit;
+	if (R.LastLobby == Month || R.Convinced >> Topic & 1) return ActionResult::AlreadyDone;
+	const double Chance = LobbyChance(Flat);
+	R.LastLobby = Month;
+	if (Roll() >= Chance)
+	{
+		R.Sympathy = Clamp100(R.Sympathy - 2);
+		return ActionResult::Refused;
+	}
+	R.Convinced |= 1 << Topic;
+	// kamaratom to povie pri kave
+	for (int F : R.Friends) Residents[F].Convinced |= 1 << Topic;
+	return ActionResult::Ok;
+}
+
+ActionResult Game::ProposeWall()
+{
+	if (Over) return ActionResult::GameOver;
+	if (Month < WallBan) return ActionResult::Banned;
+	if (WallAllowed) return ActionResult::AlreadyDone;
+	WallProposed = !WallProposed;
+	return ActionResult::Ok;
+}
+
+ActionResult Game::ProposeTenant(Tenant Which)
+{
+	if (Over) return ActionResult::GameOver;
+	if (Which == Tenant::Nobody || Which == Basement) return ActionResult::NothingToDo;
+	TenantProposed = TenantProposed == Which ? Tenant::Nobody : Which;
+	return ActionResult::Ok;
+}
+
+ActionResult Game::EvictTenant()
+{
+	if (Over) return ActionResult::GameOver;
+	if (Basement == Tenant::Nobody) return ActionResult::NothingToDo;
+	if (Basement == Tenant::Shelter)
+		for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy - (R.Grumpy ? 0 : 6));
+	Basement = Tenant::Nobody;
+	return ActionResult::Ok;
+}
+
+ActionResult Game::RemovePhotos()
+{
+	if (Over) return ActionResult::GameOver;
+	if (!PhotosUp) return ActionResult::NothingToDo;
+	if (ActionPoints < 1) return ActionResult::NoActionPoints;
+	--ActionPoints;
+	PhotosUp = false;
+	return ActionResult::Ok;
+}
+
+int Game::TenantIncome(Tenant Which)
+{
+	static const int Amounts[TenantCount] = {0, 300, 1000, 400, 0};
+	return Amounts[static_cast<int>(Which)];
+}
+
+int Game::StaffCost(Staff Which) const
+{
+	return Wage(Which) + (Which == Staff::Cleaner && Basement == Tenant::Shelter ? 250 : 0);
+}
+
+void Game::TenantTick()
+{
+	if (Basement == Tenant::Aliens)
+	{
+		// opravia jednu poruchu mesacne zadarmo a zvysok doladia
+		for (int I = 0; I < DeviceCount; ++I)
+			if (Devices[I].Broken)
+			{
+				Restore(static_cast<Device>(I), 45);
+				Notes.push_back({NoteKind::AlienRepair, I, -1});
+				break;
+			}
+		for (DeviceState& D : Devices) D.Condition = Clamp100(D.Condition + 2);
+	}
+	if (Basement == Tenant::Shelter) Cleanliness = Clamp100(Cleanliness - 6);
+	if (Basement == Tenant::PhotoClub && !PhotosUp && Roll() < 0.35)
+	{
+		PhotosUp = true;
+		Notes.push_back({NoteKind::PhotosHung, -1, -1});
+	}
+}
+
 ActionResult Game::SetAdvert(Advert Which)
 {
 	if (Over) return ActionResult::GameOver;
-	if (Month < AdvertBan[static_cast<int>(Which)]) return ActionResult::Banned;
+	if (Month < WallBan) return ActionResult::Banned;
+	if (!WallAllowed) return ActionResult::NotApproved;
 	Petition = false;  // peticia plati len proti tomu, co prave visi
 	bool& Hanging = Contracts[static_cast<int>(Contract::Banner)];
 	Hanging = !(Hanging && Wall == Which);
@@ -429,7 +531,7 @@ ActionResult Game::SetAdvert(Advert Which)
 
 int Game::ContractAmount(Contract Which) const
 {
-	if (Which == Contract::Banner) return AdvertIncome(Wall);
+	if (Which == Contract::Banner) return PhotosUp ? 0 : AdvertIncome(Wall);
 	return Which == Contract::Insurance ? -120 : 180;
 }
 
@@ -438,6 +540,7 @@ ActionResult Game::SetContract(Contract Which, bool Active)
 	if (Over) return ActionResult::GameOver;
 	bool& Current = Contracts[static_cast<int>(Which)];
 	if (Current == Active) return ActionResult::NothingToDo;
+	if (Which == Contract::CellarBand && Active && Basement != Tenant::Nobody) return ActionResult::Occupied;
 	Current = Active;
 	return ActionResult::Ok;
 }
@@ -446,10 +549,10 @@ int Game::MonthlyNet() const
 {
 	int Net = FlatCount * Fee + Income - Loan / 100;
 	for (int I = 0; I < StaffCount; ++I)
-		if (Hired[I]) Net -= Wage(static_cast<Staff>(I));
+		if (Hired[I]) Net -= StaffCost(static_cast<Staff>(I));
 	for (int I = 0; I < ContractCount; ++I)
 		if (Contracts[I]) Net += ContractAmount(static_cast<Contract>(I));
-	return Net;
+	return Net + TenantIncome(Basement);
 }
 
 int Game::ProjectsDone() const { return static_cast<int>(std::count(Done.begin(), Done.end(), true)); }
@@ -463,7 +566,7 @@ double Game::Support(Project Which) const
 	{
 		if (Loggia && R.Entrance != LoggiaEntrance) continue;
 		++Voters;
-		Sum += std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0);
+		Sum += R.Convinced >> static_cast<int>(Which) & 1 ? 1.0 : std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0);
 	}
 	return Voters ? Sum / Voters : 0.0;
 }
@@ -612,8 +715,11 @@ Thought Game::ThoughtOf(int Flat) const
 	if (R.Tension >= 40) return Thought::Noise;
 	if (Cleanliness < 30) return Thought::Dirty;
 	if (Contracts[static_cast<int>(Contract::Banner)] && R.Sympathy < 60 && AdvertMood(Wall, CampOf(R)) <= -0.6) return Thought::Advert;
+	if (Basement == Tenant::Restaurant && R.Floor <= 2) return Thought::Smell;
+	if (Basement == Tenant::Aliens && R.Floor >= 6) return Thought::Ufo;
 	if (Fee >= 35) return Thought::FeeTooHigh;
 	if (R.Sympathy < 35) return Thought::Angry;
+	if (Basement == Tenant::PhotoClub && Flat % 5 == Month % 5) return Thought::Photos;
 	if (!R.Friends.empty()) return Thought::Friends;
 	return Thought::Content;
 }
@@ -1098,10 +1204,11 @@ bool Game::AdvanceMonth()
 		if (Fund + Amount < 0) Contracts[I] = false;  // na poistku uz nie je
 		else Book(Amount < 0 ? Money::Insurance : Money::Rent, Amount);
 	}
+	if (TenantIncome(Basement) > 0) Book(Money::Rent, TenantIncome(Basement));
 	for (int I = 0; I < StaffCount; ++I)
 	{
 		if (!Hired[I]) continue;
-		const int Pay = Wage(static_cast<Staff>(I));
+		const int Pay = StaffCost(static_cast<Staff>(I));
 		if (Fund < Pay)
 		{
 			Hired[I] = false;
@@ -1121,7 +1228,16 @@ bool Game::AdvanceMonth()
 	{
 		R.Sympathy -= R.Grumpy ? 0.8 : 0.2;
 		R.Sympathy += (Cleanliness - 50) / 100 - (Fee - DefaultFee) * 0.06;
-		if (Contracts[static_cast<int>(Contract::Banner)]) R.Sympathy += AdvertMood(Wall, CampOf(R));
+		if (PhotosUp) R.Sympathy += 0.8;
+		else if (Contracts[static_cast<int>(Contract::Banner)] && !(R.Convinced >> LobbyWall & 1)) R.Sympathy += AdvertMood(Wall, CampOf(R));
+		switch (Basement)
+		{
+		case Tenant::Aliens: R.Sympathy -= R.Floor >= 6 ? 0.8 : 0.2; break;       // ufo svieti do okien
+		case Tenant::Restaurant: R.Sympathy -= R.Floor <= 2 ? 1.2 : 0.0; break;   // von z kuchyne
+		case Tenant::PhotoClub: R.Sympathy -= 0.3; break;                         // blesky na kazdom kroku
+		case Tenant::Shelter: R.Sympathy += R.Grumpy ? -0.6 : 0.3; break;
+		default: break;
+		}
 		if (Contracts[static_cast<int>(Contract::CellarBand)] && R.Floor <= 2) R.Tension = Clamp100(R.Tension + 5);
 		if (DeviceBroken(Device::Lift) && R.Entrance == 2 && R.Floor > 2)
 			R.Sympathy -= R.Type == ResidentType::Senior ? 1.5 : 0.8;
@@ -1150,13 +1266,14 @@ bool Game::AdvanceMonth()
 	RequestTick();
 	FloodTick();
 	NeighbourTick();
-	if (Contracts[static_cast<int>(Contract::Banner)] && !Petition)
+	TenantTick();
+	if (Contracts[static_cast<int>(Contract::Banner)] && !Petition && !PhotosUp)
 	{
 		double Mood = 0;
 		int Leader = 0;
 		for (int I = 0; I < FlatCount; ++I)
 		{
-			const double Mine = AdvertMood(Wall, CampOf(Residents[I]));
+			const double Mine = Residents[I].Convinced >> LobbyWall & 1 ? 0.0 : AdvertMood(Wall, CampOf(Residents[I]));
 			Mood += Mine / FlatCount;
 			if (Mine < AdvertMood(Wall, CampOf(Residents[Leader]))) Leader = I;
 		}
@@ -1166,12 +1283,12 @@ bool Game::AdvanceMonth()
 			Notes.push_back({NoteKind::AdPetition, Leader, static_cast<int>(Wall)});
 		}
 	}
-	if (Contracts[static_cast<int>(Contract::Banner)] && Roll() < 0.2)
+	if (Contracts[static_cast<int>(Contract::Banner)] && !PhotosUp && Roll() < 0.2)
 	{
 		// obcas niekomu z podrazdeneho tabora pretecie trpezlivost
 		std::vector<int> Upset;
 		for (int I = 0; I < FlatCount; ++I)
-			if (AdvertMood(Wall, CampOf(Residents[I])) <= -0.2) Upset.push_back(I);
+			if (!(Residents[I].Convinced >> LobbyWall & 1) && AdvertMood(Wall, CampOf(Residents[I])) <= -0.2) Upset.push_back(I);
 		if (!Upset.empty())
 		{
 			const int Who = Upset[RollInt(static_cast<int>(Upset.size()))];
@@ -1257,7 +1374,7 @@ Meeting Game::RunMeeting()
 			const Resident& R = Residents[I];
 			if (Loggia && R.Entrance != LoggiaEntrance) continue;
 			++Voters;
-			if (Roll() < std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0)) ++Yes;
+			if (Agrees(R, static_cast<int>(Which), std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0))) ++Yes;
 		}
 		if (Yes * 2 <= Voters)
 		{
@@ -1289,7 +1406,7 @@ Meeting Game::RunMeeting()
 		{
 			const Resident& R = Residents[I];
 			const double Wish = R.Type == ResidentType::Senior ? 0.3 : R.Type == ResidentType::Family ? 0.15 : -0.45;
-			if (Roll() < std::clamp(R.Sympathy / 100 + 0.1 + Wish, 0.0, 1.0)) ++M.RulesYes;
+			if (Agrees(R, LobbyRules, std::clamp(R.Sympathy / 100 + 0.1 + Wish, 0.0, 1.0))) ++M.RulesYes;
 		}
 		M.RulesPassed = M.RulesYes * 2 > M.Present;
 		if (M.RulesPassed)
@@ -1305,15 +1422,54 @@ Meeting Game::RunMeeting()
 		M.AdvertVoted = true;
 		M.AdvertWhich = Wall;
 		for (int I : Present)
-			if (Roll() < std::clamp(0.45 - AdvertMood(Wall, CampOf(Residents[I])) * 0.5 - (Residents[I].Sympathy - 50) / 100, 0.0, 1.0)) ++M.AdvertYes;
+			// koho spravca presvedcil o reklame, ten jej zvesenie nepodpori
+			if (!(Residents[I].Convinced >> LobbyWall & 1) && Roll() < std::clamp(0.45 - AdvertMood(Wall, CampOf(Residents[I])) * 0.5 - (Residents[I].Sympathy - 50) / 100, 0.0, 1.0)) ++M.AdvertYes;
 		M.AdvertRemoved = M.AdvertYes * 2 > M.Present;
 		if (M.AdvertRemoved)
 		{
 			Contracts[static_cast<int>(Contract::Banner)] = false;
-			AdvertBan[static_cast<int>(Wall)] = Month + AdvertBanMonths;
+			WallAllowed = false;
+			WallBan = Month + AdvertBanMonths;
+			for (Resident& R : Residents) R.Convinced &= ~(1 << LobbyWall);
 		}
 	}
 	Petition = false;
+	if (WallProposed)
+	{
+		M.WallVoted = true;
+		for (int I : Present)
+		{
+			const Resident& R = Residents[I];
+			const double Wish = R.Grumpy ? -0.25 : R.Type == ResidentType::Senior ? -0.1 : R.Type == ResidentType::Young ? 0.1 : 0.0;
+			if (Agrees(R, LobbyWall, std::clamp(R.Sympathy / 100 + 0.1 + Wish, 0.0, 1.0))) ++M.WallYes;
+		}
+		M.WallPassed = M.WallYes * 2 > M.Present;
+		if (M.WallPassed) WallAllowed = true;
+		WallProposed = false;
+	}
+	if (TenantProposed != Tenant::Nobody)
+	{
+		// seniori, rodiny, mladi, frflosi
+		static const double Wishes[TenantCount][CampCount] = {
+			{}, {-0.15, 0.0, 0.25, -0.2}, {-0.1, 0.0, 0.15, -0.15}, {0.0, 0.05, 0.1, -0.3}, {0.15, 0.05, 0.1, -0.4}};
+		M.TenantVoted = TenantProposed;
+		const int T = static_cast<int>(TenantProposed);
+		for (int I : Present)
+		{
+			const Resident& R = Residents[I];
+			const double Near = TenantProposed == Tenant::Restaurant && R.Floor <= 2 ? -0.25 : 0.0;
+			if (Agrees(R, LobbyTenant + T, std::clamp(R.Sympathy / 100 + 0.1 + Wishes[T][CampOf(R)] + Near, 0.0, 1.0))) ++M.TenantYes;
+		}
+		M.TenantPassed = M.TenantYes * 2 > M.Present;
+		if (M.TenantPassed)
+		{
+			Basement = TenantProposed;
+			Contracts[static_cast<int>(Contract::CellarBand)] = false;  // skusobna musi prec
+			if (Basement == Tenant::Shelter)
+				for (Resident& R : Residents) R.Sympathy += R.Grumpy ? -3 : 5;
+		}
+		TenantProposed = Tenant::Nobody;
+	}
 	VoteRequests(M, Present);
 	Agenda.clear();
 	for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy);

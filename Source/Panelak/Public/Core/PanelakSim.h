@@ -75,7 +75,7 @@ enum class Season { Winter, Spring, Summer, Autumn };
 enum class Device { Lift, Door, Roof, Pipes, Heating };
 enum class Staff { Handyman, Cleaner };
 // na co obyvatel prave mysli; UI z toho spravi bublinu
-enum class Thought { Content, LiftBroken, Leak, NoHeat, Pipes, Noise, Dirty, FeeTooHigh, Angry, Friends, Advert };
+enum class Thought { Content, LiftBroken, Leak, NoHeat, Pipes, Noise, Dirty, FeeTooHigh, Angry, Friends, Advert, Ufo, Smell, Photos };
 
 enum class VoteOutcome { Approved, Rejected, NoMoney };
 // absurdne poziadavky; slovenske nazvy su v docs/MECHANIKY.md
@@ -102,7 +102,15 @@ enum class Contract { Insurance, Banner, CellarBand };
 enum class Advert { Sausages, Car, Milk, ChocolateBar, Underwear, PawnShop, Clowns, Party,
 	Condoms, VelvetSalon, SprayCrew, Hunters, GrannyUnion };
 constexpr int AdvertCount = 13;
-constexpr int AdvertBanMonths = 12;  // tak dlho plati, ze schodza reklamu zakazala
+constexpr int AdvertBanMonths = 12;  // ked schodza reklamu zvesi, tak dlho nesmie visiet ziadna
+// kto byva v suterene; nastahovanie schvaluje schodza
+enum class Tenant { Nobody, Aliens, Restaurant, PhotoClub, Shelter };
+constexpr int TenantCount = 5;
+// za co sa da lobovat: 0-5 projekty, potom nocny klud, reklama a styria najomnici
+constexpr int LobbyRules = 6;
+constexpr int LobbyWall = 7;
+constexpr int LobbyTenant = 7;       // + cislo najomnika (1..4)
+constexpr int LobbyCount = 12;
 // uctovna kniha: na co peniaze prisli a odisli
 enum class Money
 {
@@ -124,9 +132,10 @@ enum class Deed
 {
 	Lift, Door, Roof, Solar, Loggia, Insulation,
 	Facade, Repairs, Staff, Verified, Insurance, Banner, LowFee,
-	Rules, Mediated, Coffee, Requests, Visits, Flood, Bribes
+	Rules, Mediated, Coffee, Requests, Visits, Flood, Bribes,
+	ForKids  // vyhovorka: da sa pouzit, len ked sa prevalila obalka pre rodinu s detmi
 };
-constexpr int DeedCount = 20;
+constexpr int DeedCount = 21;
 struct Recall
 {
 	bool Active = false;
@@ -167,6 +176,8 @@ struct Resident
 	std::vector<int> Friends;
 	int LastVisitMonth = -1;
 	int LastBribe = -1;
+	int Convinced = 0;           // bit pre kazdu temu lobovania, za ktoru bude hlasovat
+	int LastLobby = -1;
 
 	// osoby v byte: skutocnost hrac nevidi, kym byt nepreveri
 	int Persons = 1;
@@ -196,7 +207,9 @@ enum class NoteKind
 	FacadeChosen,     // A = vitazna fasada
 	BribeFound,       // A = podplateny, B = kto to vyniesol; zacala sa schodza o odvolani
 	AdComplaint,      // A = byt, B = Advert
-	AdPetition        // A = kto ju spisal, B = Advert; o zveseni rozhodne schodza
+	AdPetition,       // A = kto ju spisal, B = Advert; o zveseni rozhodne schodza
+	PhotosHung,       // fotoklub prelepil bocnu stenu
+	AlienRepair       // A = zariadenie
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -220,7 +233,7 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned, NotApproved, Occupied, NeedVisit
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
@@ -242,6 +255,12 @@ struct Meeting
 	bool RulesVoted = false;     // hlasovalo sa o nocnom klude
 	bool RulesPassed = false;
 	int RulesYes = 0;
+	bool WallVoted = false;      // smie na stene vobec visiet reklama
+	bool WallPassed = false;
+	int WallYes = 0;
+	Tenant TenantVoted = Tenant::Nobody;
+	bool TenantPassed = false;
+	int TenantYes = 0;
 	bool AdvertVoted = false;    // hlasovalo sa o peticii proti reklame
 	bool AdvertRemoved = false;
 	int AdvertYes = 0;           // za zvesenie
@@ -289,6 +308,16 @@ public:
 	double FacadeChance(int Flat, int Which, bool Cake) const;
 	std::array<int, FacadeCount> CountFacadeVotes() const;
 	void FinishFacadeContest();
+
+	// lobovanie je sucast navstevy: jedna tema na jednu navstevu
+	ActionResult Lobby(int Flat, int Topic);
+	double LobbyChance(int Flat) const;
+	ActionResult ProposeWall();
+	ActionResult ProposeTenant(Tenant Which);
+	ActionResult EvictTenant();
+	ActionResult RemovePhotos();
+	static int TenantIncome(Tenant Which);
+	int StaffCost(Staff Which) const;  // mzda aj s priplatkom za upratovanie pri utulku
 
 	// prenajme stenu; ta ista reklama druhykrat = zvesit
 	ActionResult SetAdvert(Advert Which);
@@ -354,7 +383,12 @@ public:
 	std::array<bool, ContractCount> Contracts{};
 	Advert Wall = Advert::Sausages;
 	bool Petition = false;       // susedia chcu na schodzi hlasovat o zveseni
-	std::array<int, AdvertCount> AdvertBan{};  // do ktoreho mesiaca je zakazana
+	bool WallAllowed = false;    // dom suhlasil s reklamou, vyber je na spravcovi
+	bool WallProposed = false;
+	int WallBan = 0;             // do ktoreho mesiaca nesmie visiet nic
+	bool PhotosUp = false;       // stenu prekryli fotky a reklama nevynasa
+	Tenant Basement = Tenant::Nobody;
+	Tenant TenantProposed = Tenant::Nobody;
 	Flood Leak;
 	Ledger ThisMonth{};
 	std::vector<Ledger> History;  // poslednych najviac 12 mesiacov, najnovsi posledny
@@ -390,6 +424,8 @@ private:
 	void HouseTick();
 	void FloodTick();
 	void BribeTick();
+	void TenantTick();
+	bool Agrees(const Resident& Who, int Topic, double Chance) { return (Who.Convinced >> Topic & 1) || Roll() < Chance; }
 	void Count(Deed What) { ++Deeds[static_cast<int>(What)]; }
 	void Book(Money What, int Amount);
 	void RequestTick();
