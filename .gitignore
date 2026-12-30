@@ -10,3 +10,4 @@ Build/
 *.xcworkspace/
 *.xcodeproj/
 .DS_Store
+desktop/build/

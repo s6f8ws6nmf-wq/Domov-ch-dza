@@ -19,3 +19,8 @@ Windows:
 
 `web/dist/spravca-panelaku.html` je hrateľná verzia. Pravidlá v nej sú preložené
 priamo z C++ jadra. Po zmene pravidiel ju znova zloží `web/build.sh` (treba emscripten).
+
+## Program pre Mac
+
+`desktop/build-mac.sh` zabalí hru z prehliadača ako samostatný program (macOS 11 a novší,
+internet netreba). Program nie je podpísaný účtom Apple, prvý raz sa otvára cez pravé tlačidlo → Otvoriť.

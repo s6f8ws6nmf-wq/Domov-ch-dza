@@ -1,0 +1,8 @@
+{
+  "name": "spravca-panelaku",
+  "productName": "Spravca panelaku",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Správca panelákového domu",
+  "main": "main.js"
+}
