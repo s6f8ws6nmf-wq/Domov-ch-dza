@@ -91,7 +91,7 @@ int main()
 	{
 		Game G(5);
 		Everyone(G, 100);
-		G.Fund = 40000;
+		G.Fund = 55000;
 		G.PosterBonus = 30;
 		G.ToggleAgenda(Project::Insulation, 0);
 		G.ToggleAgenda(Project::Roof, 0);
@@ -103,6 +103,96 @@ int main()
 		EXPECT(M.FacadeContest && G.Contest.Active && G.Facade == -1);
 		EXPECT(G.Agenda.empty());
 		EXPECT(!G.ToggleAgenda(Project::Insulation, 0));
+	}
+	{
+		// protinavrh: nespokojny dom schvali nezmysel a potom ho treba zrusit
+		Game G(21);
+		Everyone(G, 90);
+		G.HangCounter();
+		EXPECT(!G.Counter.Active);  // na tabuli nic nevisi
+		G.ToggleAgenda(Project::Solar, 0);
+		const double Clear = G.Support(Project::Solar);
+		G.HangCounter();
+		EXPECT(G.Counter.Active && G.Counter.Against == Project::Solar && G.Support(Project::Solar) < Clear);
+		const int Leader = G.Counter.Leader;
+		EXPECT(G.CounterChance(G.Residents[Leader]) == 1.0 && G.TalkDown((Leader + 1) % FlatCount) == ActionResult::NothingToDo);
+		for (int Try = 0; Try < 60 && G.Counter.Active; ++Try) { G.ActionPoints = 1; G.Residents[Leader].LastLobby = -1; G.TalkDown(Leader); }
+		EXPECT(!G.Counter.Active);
+		G.HangCounter();
+		Everyone(G, 26);
+		const double Angry = G.CounterSupport();
+		Everyone(G, 90);
+		EXPECT(Angry > G.CounterSupport() + 0.2);
+		int Passed = 0, Lost = 0;
+		for (std::uint32_t Seed = 0; Seed < 60; ++Seed)
+			for (const int Mood : {30, 85})
+			{
+				Game A(Seed);
+				Everyone(A, Mood);
+				A.Fund = 50000;
+				A.Retry = true;
+				A.PosterBonus = 30;
+				A.ToggleAgenda(Project::Solar, 0);
+				A.HangCounter();
+				A.RunMeeting();
+				(Mood == 30 ? Passed : Lost) += A.Folly.Active;
+				if (!A.Folly.Active) continue;
+				EXPECT(!A.Done[3] && A.LastMeeting.Votes[0].Outcome == VoteOutcome::Countered && !A.Counter.Active);
+				EXPECT(!A.ToggleAgenda(Project::Solar, 0) && A.ProjectsNet() == 300);
+				Game B(1);
+				EXPECT(B.Load(A.Save()) && B.Folly.Active && B.Folly.Talks == CancelTalksPerMonth && B.CancelVotes() == A.CancelVotes());
+				Everyone(A, 70);
+				int Talked = 0;
+				for (int I = 0; I < FlatCount; ++I)
+				{
+					const ActionResult R = A.AdviseCancel(I);
+					if (R == ActionResult::Ok || R == ActionResult::Refused) ++Talked;
+				}
+				EXPECT(Talked == CancelTalksPerMonth && A.CancelVotes() > B.CancelVotes());
+				for (int M = 0; M < 40 && A.Folly.Active; ++M) { ++A.Month; A.VoteFolly(); }
+				EXPECT(!A.Folly.Active && A.CancelVotes() == 0 && A.ToggleAgenda(Project::Solar, 0));
+			}
+		std::printf("protinavrh presiel: nespokojny dom %d zo 60, spokojny %d zo 60\n", Passed, Lost);
+		EXPECT(Passed > 15 && Lost == 0);
+	}
+	{
+		// s uverom sa vyhrat neda; po splateni ano, a termin uz nehrozi
+		Game G(12);
+		Everyone(G, 80);
+		G.Done = {true, false, true, true, true, true, false};
+		G.Fund = 20000;
+		G.Month = G.Deadline;
+		EXPECT(G.TakeLoan() == ActionResult::Ok);
+		G.AdvanceMonth();
+		EXPECT(!G.Won && !G.Over);
+		while (G.Loan > 0) EXPECT(G.RepayLoan() == ActionResult::Ok);
+		G.AdvanceMonth();
+		EXPECT(G.Won && !G.Over);
+	}
+	{
+		// jeden program pre vsetko, najviac 3 body; tabula hybe naladou a hlasmi
+		Game G(8);
+		Everyone(G, 50);
+		G.Requests.clear();
+		G.AddRequest(3, RequestKind::HeatedBench);
+		G.Requests[0].State = RequestState::Collected;
+		const int Id = G.Requests[0].Id;
+		EXPECT(G.ToggleAgenda(Project::Solar, 0) && G.ProposeRules() == ActionResult::Ok && G.ToggleRequest(Id));
+		EXPECT(G.Board().size() == 3 && G.BoardFull());
+		EXPECT(G.ProposeWall() == ActionResult::AgendaFull && G.ProposeTenant(Tenant::Aliens) == ActionResult::AgendaFull && !G.ToggleAgenda(Project::Roof, 0));
+		EXPECT(!G.ToggleRequest(Id) && G.ProposeTenant(Tenant::Aliens) == ActionResult::Ok && G.ProposeTenant(Tenant::Shelter) == ActionResult::Ok);
+		EXPECT(!G.ToggleRequest(Id) && G.Board().size() == 3);
+		G.ProposeTenant(Tenant::Shelter);
+		G.ProposeRules();
+		Resident Senior = G.Residents[0], Young = G.Residents[0];
+		Senior.Grumpy = Young.Grumpy = false;
+		Senior.Type = ResidentType::Senior;
+		Young.Type = ResidentType::Young;
+		const double Before = G.VoteChance(Senior, 3), BeforeYoung = G.VoteChance(Young, 3), Come = G.AttendChance(0);
+		G.ProposeRules();
+		EXPECT(G.VoteChance(Senior, 3) > Before && G.VoteChance(Young, 3) < BeforeYoung && G.AttendChance(0) >= Come);
+		EXPECT(G.BoardMood(Senior) > 0 && G.BoardMood(Young) < 0);
+		EXPECT(G.BoardReaction(Game::BoardRules)[0] + G.BoardReaction(Game::BoardRules)[1] == FlatCount);
 	}
 	{
 		// kazdy projekt meni mesacne naklady; antena na Mars je navyse a nepatri do ciela
@@ -117,7 +207,10 @@ int main()
 		}
 		EXPECT(G.ProjectsDone() == GoalCount);
 		G.Done[static_cast<int>(Project::Lift)] = false;
+		EXPECT(G.ProjectsDone() == GoalCount);  // k vyhre staci zateplenie
+		G.Done[static_cast<int>(Project::Insulation)] = false;
 		EXPECT(G.ProjectsDone() == GoalCount - 1);
+		G.Done[static_cast<int>(Project::Insulation)] = true;
 		EXPECT(G.AlienVisitChance() > 10 * Game(5).AlienVisitChance());
 		const double Alone = G.AlienVisitChance();
 		G.Basement = Tenant::Aliens;
@@ -305,13 +398,13 @@ int main()
 		EXPECT(G.Cleanliness == 45);
 	}
 	{
-		// ciel: vsetky projekty vyhra, inak odvolanie v termine
+		// ciel: zateplenie bez dlhu vyhra, inak odvolanie v termine
 		for (int Case = 0; Case < 2; ++Case)
 		{
 			Game G(30);
 			G.Month = G.Deadline - 2;
 			for (bool& D : G.Done) D = true;
-			if (Case) G.Done[2] = false;
+			if (Case) G.Done[static_cast<int>(Project::Insulation)] = false; else G.Done[2] = false;
 			for (int M = 0; M < 2; ++M) { Everyone(G, 100); G.AdvanceMonth(); }
 			EXPECT(G.Won == (Case == 0) && G.Over == (Case == 1));
 			if (!Case) { G.Month = G.Deadline + 3; Everyone(G, 100); G.AdvanceMonth(); EXPECT(!G.Over); }
@@ -747,6 +840,13 @@ int main()
 		EXPECT(G7.Load(Old7) && G7.Month == 10 && !G7.Done[static_cast<int>(Project::MarsAntenna)]);
 		Game H(2);
 		EXPECT(H.Load(G.Save()) && H.Month == 10);
+		std::ifstream File8(TEST_DIR "/save_v8.txt");
+		const std::string Old8((std::istreambuf_iterator<char>(File8)), std::istreambuf_iterator<char>());
+		Game G8(1);
+		EXPECT(G8.Load(Old8) && G8.Month == 10);
+		int NewOnes = 0;
+		for (const Resident& R : G8.Residents) NewOnes += R.FacadeChoice >= 6;
+		EXPECT(NewOnes > 15);
 	}
 	// ulozena hra pokracuje presne tak ako povodna
 	for (std::uint32_t Seed = 0; Seed < 60; ++Seed)

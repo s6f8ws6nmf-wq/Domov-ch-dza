@@ -10,7 +10,7 @@ namespace panelak
 {
 namespace
 {
-constexpr int SaveVersion = 8;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int SaveVersion = 9;  // zvysit pri kazdej zmene poradia alebo obsahu poli
 constexpr int Big = 1000000000;
 
 struct Writer
@@ -175,7 +175,15 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 	Flag(Ar, Contest.Active);
 	Ar.Int(Contest.Since, 0, Big);
 	Ar.Int(Contest.Talks, 0, FacadeTalksPerMonth);
-	for (int& V : FacadeTally) Ar.Int(V, 0, FlatCount);
+	for (int I = 0; I < (Ar.Version < 9 ? 6 : FacadeCount); ++I) Ar.Int(FacadeTally[I], 0, FlatCount);
+	if (Ar.Version < 9 && Facade < 0 && !Contest.Active)
+		// pribudli nove navrhy fasad: kym sa o nich nehlasuje, susedia si vyberu znova
+		for (int I = 0; I < FlatCount; ++I)
+		{
+			Resident& R = Residents[I];
+			R.FavouriteFacade = R.FacadeChoice = (R.FavouriteFacade + I * 5) % FacadeCount;
+			R.FacadeKnown = false;
+		}
 	if (Ar.Version < 4) { WallAllowed = Contracts[static_cast<int>(Contract::Banner)]; return; }
 	Flag(Ar, Trial.Active);
 	Ar.Int(Trial.Bribed, 0, FlatCount - 1);
@@ -225,6 +233,14 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 	Ar.Int(Gossip.Since, 0, Big);
 	Enum(Ar, Gossip.Demand, RequestKindCount);
 	Flag(Ar, Gossip.Agreed);
+	if (Ar.Version < 9) return;
+	Flag(Ar, Counter.Active);
+	Enum(Ar, Counter.Against, ProjectCount);
+	Ar.Int(Counter.Leader, 0, FlatCount - 1);
+	Flag(Ar, Folly.Active);
+	Enum(Ar, Folly.Instead, ProjectCount);
+	Ar.Int(Folly.Since, 0, Big);
+	Ar.Int(Folly.Talks, 0, CancelTalksPerMonth);
 }
 
 std::string Game::Save()

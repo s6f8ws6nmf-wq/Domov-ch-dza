@@ -10,9 +10,13 @@ Zdroj: `reference/manazer-panelaku.html`.
 - **Akcie:** návšteva, sprostredkovanie sporu, úplatok z fondu (300 €), domový
   poriadok (nočný kľud, schvaľuje ho schôdza), pozvánka, káva a koláče (150 €).
 - **Schôdza:** každých 6 mesiacov; treba 50 %, pri opakovaní o mesiac 30 %.
-  Program má najviac 3 body. Loggie schvaľuje len jeden vchod.
+  Na tabuľu sa zmestia **spolu najviac 3 body**: projekty, želania susedov, nočný kľud, reklama aj nájomník.
+  Petícia proti reklame je navyše. Loggie schvaľuje len jeden vchod.
+- **Tabuľa:** každý sused každý bod chce alebo nechce (−0,45 až +0,5). Súčet za celú tabuľu (najviac ±0,6)
+  mu mesačne mení spokojnosť (× 2,5), zvyšuje účasť (do +12 %) a posúva hlas pri ostatných bodoch
+  (polovica súčtu, najviac ±25 %). Obľúbený bod tak potiahne neobľúbený, sporný uškodí všetkým.
 - **Projekty:** výťah, dvere, strecha, solárne panely, loggie, zateplenie s voľbou
-  fasády (3 náhodné zo 6 návrhov), nepovinná anténa na Mars.
+  fasády (16 návrhov, 10 z nich má aj 3D časti: párok, trenky, krava, klaun, zlatý zub, dom naruby, chobotnica, Zamat, sveter, kačica), nepovinná anténa na Mars.
 - **Susedia:** hluk dvíha napätie, sťažnosti, priateľstvá, predaj bytu (15 % mesačne).
 - **Náhodné udalosti:** 8 druhov, 60 % šanca mesačne.
 - **Koniec:** druhá schôdza bez kvóra, alebo priemerná spokojnosť pod 25 %.
@@ -27,10 +31,10 @@ Zdroj: `reference/manazer-panelaku.html`.
 | Strecha | 18 000 € | +120 € | menej zatekania a opráv |
 | Solárne panely | 12 000 € | +350 € | vlastná elektrina |
 | Loggie | 6 000 € | +80 € | menej uniká teplo |
-| Zateplenie | 30 000 € | +400 € | nižšie účty za kúrenie |
+| Zateplenie | 45 000 € | +400 € | nižšie účty za kúrenie |
 | Anténa na Mars | 9 000 € | 0 € | častejšie návštevy mimozemšťanov |
 
-Anténa sa neráta do piatich povinných bodov.
+Povinné je len zateplenie, všetko ostatné je navyše.
 
 ## Návštevy mimozemšťanov
 
@@ -62,11 +66,18 @@ osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustra
 - Príspevok do fondu 10–50 € za byt: viac peňazí, menej spokojnosti.
 - Úver po 5000 € do 40 000 €, úrok 1 % mesačne.
 - Hodnotenie domu 0–999, ročné ocenenia, myšlienky obyvateľov.
-- **Cieľ:** schôdza musí do januára 2031 schváliť všetkých 5 projektov (výťahy, strecha, soláre, loggie, zateplenie). Inak správcu
-  odvolajú. Po splnení sa dá hrať ďalej.
-- **Súťaž o fasádu:** schválené zateplenie otvorí na 3 mesiace súťaž so 6 návrhmi. Správca
+- **Bez dlhu:** hra sa dá vyhrať až vtedy, keď je splatený celý úver. Keď je zateplenie schválené načas, na splatenie už termín nie je.
+- **Cieľ:** jediný cieľ je zatepliť dom (45 000 €, schôdza ho musí schváliť do januára 2031, inak správcu odvolajú)
+  a splatiť úver. Výťahy, strecha, soláre, loggie aj anténa sú navyše. Po výhre sa dá hrať ďalej.
+- **Protinávrhy:** kým visí na tabuli projekt, každý mesiac je 40 % šanca (25 % priamo na schôdzi), že najmenej spokojný
+  sused, ktorý ho nechce, vyvesí nezmysel: katapult, žraloky, atómová elektráreň, levy, alobal, delo.
+  Láka nespokojných (do 70 %), vylobovaných za projekt vôbec. Autora sa dá prehovoriť (1 akcia).
+  Ak dostane viac hlasov než projekt, dom ho postaví: každý mesiac kazí náladu a okrem elektrárne aj stojí peniaze.
+  O mesiac je mimoriadna schôdza, na zrušenie treba 29 hlasov z 56; správca má 20 rozhovorov mesačne.
+  Ak to neprejde, hlasuje sa každý mesiac znova a otrávených susedov pribúda.
+- **Súťaž o fasádu:** schválené zateplenie otvorí na 3 mesiace súťaž so 16 návrhmi. Správca
   vedie 20 rozhovorov mesačne, zisťuje názory a presviedča; kto má obálku, súhlasí vždy a presviedča aj susedov okolo.
-  Hlasuje všetkých 56 bytov. Výhra príde, keď je splnených 5 bodov aj vybraná fasáda;
+  Hlasuje všetkých 56 bytov. Výhra príde, keď je dom zateplený, fasáda vybraná a úver splatený;
   dom sa odhalí s konfetami.
 - **Úplatok a odvolanie:** obálka z fondu (300 €) pridá bytu 25 bodov spokojnosti a 6 mesiacov z neho
   robí spojenca: hlasuje za všetko, na schôdzu príde na 95 %, reklama mu nevadí a pri odvolaní drží
@@ -84,7 +95,7 @@ osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustra
   Po 3 mesiacoch nečinnosti súd za 1 500 €.
 
 **Požiadavky obyvateľov** sú absurdné. Obyvatelia ich sami podávajú, správca ich
-zbiera (pri návšteve bytu alebo zo schránky), dáva na program (najviac 3 popri
+zbiera (pri návšteve bytu alebo zo schránky), dáva na program (zaberajú miesto popri
 projektoch) a schôdza hlasuje. Kto čaká rok, ten sa urazí.
 
 | V kóde | Požiadavka | Cena | Následok po schválení |

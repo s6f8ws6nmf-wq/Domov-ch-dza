@@ -14,11 +14,11 @@ constexpr int Entrances = 4;
 constexpr int Floors = 7;
 constexpr int FlatsPerFloor = 2;
 constexpr int FlatCount = Entrances * Floors * FlatsPerFloor;
-constexpr int FacadeCount = 6;
+constexpr int FacadeCount = 16;
 constexpr int FacadeMonths = 3;      // ako dlho trva sutaz o fasadu
 constexpr int FacadeTalksPerMonth = 20;
 constexpr int ProjectCount = 7;
-constexpr int MaxAgenda = 3;
+constexpr int MaxAgenda = 3;        // spolu za projekty, pravidla, najomnikov aj zelania susedov
 constexpr int ActionPointsPerMonth = 3;
 constexpr double SecondsPerMonth = 18.0;
 constexpr int FirstNameCount = 18;
@@ -29,7 +29,7 @@ constexpr int WaterRate = 14;
 constexpr int WasteRate = 6;
 
 // riadenie domu
-constexpr int GoalCount = 5;         // projekty, ktore treba schvalit (dvere sa uz neschvaluju, len kazia)
+constexpr int GoalCount = 1;         // jediny povinny projekt je zateplenie; k vyhre este treba splatit uver
 constexpr int DeviceCount = 5;
 constexpr int StaffCount = 2;
 constexpr int DefaultFee = 20;  // mesacny prispevok bytu do fondu
@@ -37,7 +37,7 @@ constexpr int MinFee = 10;
 constexpr int MaxFee = 50;
 constexpr int LoanStep = 5000;
 constexpr int MaxLoan = 40000;
-constexpr int GoalMonth = 48;   // schodza v januari 2031: dovtedy musia byt splnene vsetky projekty
+constexpr int GoalMonth = 48;   // schodza v januari 2031: dovtedy musi byt schvalene zateplenie
 constexpr int ContractCount = 3;
 constexpr int MoneyCount = 14;
 constexpr int FloodFundCost = 800;
@@ -55,7 +55,6 @@ constexpr int TopicCount = 5;
 
 // poziadavky obyvatelov
 constexpr int RequestKindCount = 10;
-constexpr int MaxRequestAgenda = 3;
 constexpr int MaxOpenRequests = 10;
 constexpr int RequestPatience = 12;  // mesiacov, potom to obyvatel vzda
 
@@ -77,7 +76,7 @@ enum class Staff { Handyman, Cleaner };
 // na co obyvatel prave mysli; UI z toho spravi bublinu
 enum class Thought { Content, LiftBroken, Leak, NoHeat, Pipes, Noise, Dirty, FeeTooHigh, Angry, Friends, Advert, Ufo, Smell, Photos, DoorBroken };
 
-enum class VoteOutcome { Approved, Rejected, NoMoney };
+enum class VoteOutcome { Approved, Rejected, NoMoney, Countered };  // Countered: presiel protinavrh
 // absurdne poziadavky; slovenske nazvy su v docs/MECHANIKY.md
 enum class RequestKind
 {
@@ -117,7 +116,9 @@ constexpr int LobbyWall = 7;
 constexpr int LobbyTenant = 7;       // + cislo najomnika (1..4)
 constexpr int LobbyDemand = 12;      // podmienka svedka obalky
 constexpr int LobbyMars = 13;        // antena na Mars (6. miesto uz drzi nocny klud)
-constexpr int LobbyCount = 14;
+constexpr int LobbyCancel = 14;      // zrusit schvaleny nezmysel; prehovara sa len obchadzkou
+constexpr int LobbyCount = 15;
+constexpr int CancelTalksPerMonth = 20;
 // tema lobovania pre projekt
 constexpr int LobbyOf(Project Which) { return Which == Project::MarsAntenna ? LobbyMars : static_cast<int>(Which); }
 // co mimozemstania spravia, ked priletia; antena na Mars navstevy len zcastuje, ziadne eura
@@ -140,6 +141,11 @@ enum class Money
 using Ledger = std::array<int, MoneyCount>;
 // vytopeny sused: horny byt vytopil dolny
 // sutaz o fasadu po schvaleni zateplenia
+// protinavrh: niekto chce namiesto projektu uplny nezmysel (solary nie, atomovu elektraren ano)
+struct CounterIdea { bool Active = false; Project Against = Project::Solar; int Leader = 0; };
+// schvaleny nezmysel skodi domu, kym ho susedia na dalsej schodzi nezrusia
+struct FollyState { bool Active = false; Project Instead = Project::Solar; int Since = 0; int Talks = 0; };
+struct FollyInfo { int Monthly; double Mood; };
 struct FacadeContest { bool Active = false; int Since = 0; int Talks = 0; };
 struct Flood { bool Active = false; int Upper = 0; int Lower = 0; int Since = 0; bool Insured = false; };
 enum class FloodFix { CulpritPays, FundPays, InsurancePays };
@@ -233,7 +239,10 @@ enum class NoteKind
 	AlienRepair,      // A = zariadenie
 	RumourStarted,    // v dome sa sepka o obalke
 	AllyTalked,       // A = spojenec, B = kolko hlasov ziskal u susedov
-	AlienLanded       // A = AlienVisit, B = byt, ktoreho sa to tyka, alebo -1
+	AlienLanded,      // A = AlienVisit, B = byt, ktoreho sa to tyka, alebo -1
+	CounterHung,      // A = kto ho vyvesil, B = Project, proti ktoremu je
+	FollyStays,       // A = Project, B = hlasy za zrusenie
+	FollyGone         // A = Project, B = hlasy za zrusenie
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -257,7 +266,7 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned, NotApproved, Occupied, NeedVisit, NotYet, Softened
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned, NotApproved, Occupied, NeedVisit, NotYet, Softened, AgendaFull
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
@@ -377,6 +386,25 @@ public:
 	int ContractAmount(Contract Which) const;  // mesacne; zaporne = plati dom
 	static int ProjectAmount(Project Which) { return Info(Which).Monthly; }  // co hotovy projekt mesacne usetri alebo stoji
 	int ProjectsNet() const;
+	// ---- tabula pred domom: vsetko, o com bude hlasovat najblizsia schodza ----
+	// kod bodu: 0..6 projekt, dalej nocny klud, reklama, najomnik (+1..4) a zelanie suseda (+druh)
+	static constexpr int BoardRules = 10, BoardWall = 11, BoardTenant = 20, BoardRequest = 30;
+	std::vector<int> Board() const;
+	bool BoardFull() const { return static_cast<int>(Board().size()) >= MaxAgenda; }
+	double BoardWish(const Resident& Who, int Item) const;   // ako velmi bod chce (+) alebo nechce (-)
+	double BoardMood(const Resident& Who) const;             // co s nim robi cela tabula
+	double VoteChance(const Resident& Who, int Item) const;  // na hlas vplyva aj to, co visi vedla
+	double BoardSupport(int Item) const;
+	std::array<int, 2> BoardReaction(int Item) const;        // kolko bytov bod tesi a kolko hneva
+	double CounterChance(const Resident& Who) const;         // sanca, ze bude hlasovat za protinavrh
+	double CounterSupport() const;
+	void HangCounter();
+	ActionResult TalkDown(int Flat);                         // prehovorit autora, nech ho zvesi
+	static FollyInfo FollyEffect(Project Instead);
+	double CancelChance(int Flat) const;
+	ActionResult AdviseCancel(int Flat);
+	int CancelVotes() const;                                 // isti hlasujuci za zrusenie
+	void VoteFolly();
 	double AlienVisitChance() const;            // mesacna sanca, ze priletia
 	int MonthlyNet() const;                     // pravidelne prijmy minus vydavky
 	int ProjectsDone() const;
@@ -399,7 +427,7 @@ public:
 	double CleanMood() const;                // o kolko za mesiac zmeni naladu cistota domu
 	double AttendChance(int Flat) const;     // ci pride na schodzu
 	static bool IsOffered(Project Which) { return Which != Project::Door; }
-	static bool IsGoal(Project Which) { return IsOffered(Which) && Which != Project::MarsAntenna; }  // antena je navyse
+	static bool IsGoal(Project Which) { return Which == Project::Insulation; }
 	static int Wage(Staff Which);
 	// prida alebo odoberie bod programu; vrati true, ak je po volani v programe
 	bool ToggleAgenda(Project Which, int SelectedEntrance);
@@ -460,6 +488,8 @@ public:
 	int CakeBonus = 0;
 	int Facade = -1;  // -1 = povodna
 	FacadeContest Contest;
+	CounterIdea Counter;
+	FollyState Folly;
 	std::array<int, FacadeCount> FacadeTally{};  // vysledok poslednej sutaze
 	Recall Trial;
 	RecallResult LastRecall;

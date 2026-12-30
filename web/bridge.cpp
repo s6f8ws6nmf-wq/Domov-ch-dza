@@ -51,7 +51,13 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 10: R = G->TakeLoan(); break;
 	case 11: R = G->RepayLoan(); break;
 	case 12: R = G->CollectRequests(); break;
-	case 13: G->ToggleRequest(Arg); break;
+	case 13:
+	{
+		const auto Before = G->Board();
+		G->ToggleRequest(Arg);
+		if (Before == G->Board() && G->BoardFull()) R = ActionResult::AgendaFull;
+		break;
+	}
 	case 17: R = G->AdviseFacade(Arg / 20, Arg % 20); break;
 	case 19: R = G->Lobby(Arg / 20, Arg % 20); break;
 	case 20: R = G->ProposeWall(); break;
@@ -60,10 +66,17 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 23: R = G->RemovePhotos(); break;
 	case 24: R = G->Reconsider(Arg); break;
 	case 25: R = G->AcceptDemand(); break;
+	case 26: R = G->TalkDown(Arg); break;
+	case 27: R = G->AdviseCancel(Arg); break;
 	case 18: R = G->SetAdvert(static_cast<Advert>(Arg)); break;
 	case 15: R = G->SetContract(static_cast<Contract>(Arg), !G->Contracts[Arg]); break;
 	case 16: R = G->ResolveFlood(static_cast<FloodFix>(Arg)); break;
-	case 14: G->ToggleAgenda(static_cast<Project>(Arg % 10), Arg / 10); break;
+	case 14:
+	{
+		const auto Before = G->Agenda.size();
+		if (!G->ToggleAgenda(static_cast<Project>(Arg % 10), Arg / 10) && G->Agenda.size() == Before) R = ActionResult::AgendaFull;
+		break;
+	}
 	}
 	return static_cast<int>(R);
 }
@@ -122,6 +135,18 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	S += "]";
 	std::string Votes;
 	S += ",\"ufo\":" + N(g.AlienVisitChance() * 100);
+	// tabula: kod bodu, kolko bytov tesi, kolko hneva, kolko by bolo za
+	auto Item = [&g](int Code) { const auto Mood = g.BoardReaction(Code);
+		return "\"" + N(Code) + "\":[" + N(Mood[0]) + "," + N(Mood[1]) + "," + N(g.BoardSupport(Code) * 100) + "]"; };
+	S += ",\"board\":" + List(g.Board(), [](int V) { return N(V); }) + ",\"items\":{" + Item(Game::BoardRules) + "," + Item(Game::BoardWall);
+	for (int I = 0; I < ProjectCount; ++I) S += "," + Item(I);
+	for (int I = 1; I < TenantCount; ++I) S += "," + Item(Game::BoardTenant + I);
+	for (int I = 0; I < RequestKindCount; ++I) S += "," + Item(Game::BoardRequest + I);
+	S += "}";
+	S += ",\"counter\":" + (g.Counter.Active && std::find(g.Agenda.begin(), g.Agenda.end(), g.Counter.Against) != g.Agenda.end() ? "{\"p\":" + N(static_cast<int>(g.Counter.Against)) + ",\"who\":" + N(g.Counter.Leader)
+		+ ",\"support\":" + N(g.CounterSupport() * 100) + "}" : std::string("null"));
+	S += ",\"folly\":" + (g.Folly.Active ? "{\"p\":" + N(static_cast<int>(g.Folly.Instead)) + ",\"talks\":" + N(g.Folly.Talks) + ",\"yes\":" + N(g.CancelVotes())
+		+ ",\"sum\":" + N(Game::FollyEffect(g.Folly.Instead).Monthly) + ",\"mood\":" + N(-Game::FollyEffect(g.Folly.Instead).Mood * 10) + "}" : std::string("null"));
 	S += ",\"amount\":[";
 	for (int I = 0; I < ProjectCount; ++I) S += (I ? "," : "") + N(g.ProjectAmount(static_cast<Project>(I)));
 	S += "]";
@@ -148,7 +173,7 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 			+ ",\"type\":" + N(static_cast<int>(R.Type)) + ",\"first\":" + N(R.FirstName) + ",\"last\":" + N(R.LastName)
 			+ ",\"female\":" + B(R.Female) + ",\"sym\":" + N(R.Sympathy) + ",\"tension\":" + N(R.Tension)
 			+ ",\"grumpy\":" + B(R.Grumpy) + ",\"cake\":" + B(R.LikesCake) + ",\"choice\":" + N(R.FacadeKnown ? R.FacadeChoice : -1)
-			+ ",\"talked\":" + B(R.LastFacadeTalk == g.Month)
+			+ ",\"mood\":" + N(g.BoardMood(R) * 100) + ",\"talked\":" + B(R.LastFacadeTalk == g.Month)
 			+ ",\"conv\":" + N(g.IsAlly(R) ? (1 << LobbyCount) - 1 : R.Convinced) + ",\"ally\":" + N(g.IsAlly(R) ? R.LastBribe + BribeMonths - g.Month + 1 : 0)
 			+ ",\"way\":" + N(static_cast<int>(g.ApproachTo(I))) + ",\"back\":" + N(g.ReconsiderChance(I) * 100) + ",\"tried\":" + B(R.LastLobby == g.Month) + ",\"lobby\":" + N(R.LastVisitMonth != g.Month ? 0 : R.LastLobby == g.Month ? 2 : 1)
 			+ ",\"chance\":" + N(g.LobbyChance(I) * 100)
