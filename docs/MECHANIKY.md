@@ -220,3 +220,17 @@ Keď sa obálka má prevaliť, najprv vznikne klebeta. Kto ju šíri, sa správc
 ktoréhokoľvek bytu. Svedok chce za mlčanie jednu absurdnú požiadavku (do 1 800 €). Do 2 mesiacov mu
 ju treba sľúbiť, ide na najbližšiu schôdzu a nedá sa stiahnuť. Za jej schválenie sa lobuje na
 návštevách. Keď prejde, je ticho; keď neprejde alebo na ňu nie sú peniaze, zvolá sa odvolanie.
+
+## Zmluvy, levely a starnutie domu
+
+**Údržbár a upratovačka** majú zmluvu na 12 mesiacov. Na každú službu prídu 3 ponuky (lacná, poctivá, špičková).
+- Pri spokojnosti aspoň 50 % vyberá správca hneď. Novú zmluvu môže podpísať, keď žiadna nebeží alebo končí do 2 mesiacov.
+- Pri nižšej spokojnosti vyberá firmu schôdza. Výber treba dať na tabuľu (najskôr 6 mesiacov pred koncom zmluvy). Dovtedy sa nič neopravuje ani neupratuje samo.
+- Predčasná výpoveď stojí 2 mesačné platby.
+
+**Levely** (10): zateplenie a fasáda, nadstavba, druhý blok, lanovka, akvapark, metro, hrad, kozmodróm, kuracie nohy, let na Mars.
+Level je splnený, keď ho schváli schôdza a dom nemá dlh. Na každý ďalší je asi 36 mesiacov. Strop úveru rastie o 10 000 € za level.
+
+**Starnutie**: opotrebovanie rastie každý mesiac, s vyšším levelom rýchlejšie. Čím je vyššie, tým častejšie poruchy a drahšie opravy. Generálna oprava ho zníži o 30 bodov.
+
+**Obraz**: okná sledujú lúč do izby a odraz ulice priamo v grafickej karte, tieň balkónov sa vypočíta lúčmi raz pri štarte. Pri nízkej plynulosti sa zníži rozlíšenie, potom tiene a odrazy.

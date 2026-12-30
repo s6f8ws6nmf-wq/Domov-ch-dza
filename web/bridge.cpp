@@ -46,7 +46,7 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 5: R = G->Coffee(); break;
 	case 6: R = G->Verify(Arg); break;
 	case 7: R = G->Repair(static_cast<Device>(Arg)); break;
-	case 8: R = G->SetStaff(static_cast<Staff>(Arg), !G->Hired[Arg]); break;
+	case 8: R = G->DismissStaff(static_cast<Staff>(Arg)); break;
 	case 9: R = G->SetFee(Arg); break;
 	case 10: R = G->TakeLoan(); break;
 	case 11: R = G->RepayLoan(); break;
@@ -68,6 +68,10 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 25: R = G->AcceptDemand(); break;
 	case 26: R = G->TalkDown(Arg); break;
 	case 27: R = G->AdviseCancel(Arg); break;
+	case 28: R = G->SignStaff(static_cast<Staff>(Arg / StaffOffers), Arg % StaffOffers); break;
+	case 29: R = G->ToggleStaffVote(static_cast<Staff>(Arg)); break;
+	case 30: R = G->ToggleLevel(); break;
+	case 31: R = G->Overhaul(); break;
 	case 18: R = G->SetAdvert(static_cast<Advert>(Arg)); break;
 	case 15: R = G->SetContract(static_cast<Contract>(Arg), !G->Contracts[Arg]); break;
 	case 16: R = G->ResolveFlood(static_cast<FloodFix>(Arg)); break;
@@ -142,7 +146,20 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	for (int I = 0; I < ProjectCount; ++I) S += "," + Item(I);
 	for (int I = 1; I < TenantCount; ++I) S += "," + Item(Game::BoardTenant + I);
 	for (int I = 0; I < RequestKindCount; ++I) S += "," + Item(Game::BoardRequest + I);
-	S += "}";
+	for (int I = 0; I < StaffCount; ++I) S += "," + Item(Game::BoardStaff + I);
+	S += "," + Item(Game::BoardLevel) + "}";
+	const LevelInfo Next = Game::LevelData(g.Level);
+	S += ",\"level\":" + N(g.Level) + ",\"levelBuilt\":" + B(g.LevelBuilt) + ",\"next\":{\"cost\":" + N(Next.Cost) + ",\"sum\":" + N(Next.Flats * g.Fee + Next.Monthly) + "}"
+		+ ",\"wear\":" + N(g.Wear) + ",\"age\":" + N(g.AgeFactor() * 100) + ",\"overhaul\":" + N(g.OverhaulCost()) + ",\"limit\":" + N(g.LoanLimit()) + ",\"levels\":" + N(g.LevelsNet())
+		+ ",\"trust\":" + B(g.AverageSympathy() >= StaffTrust) + ",\"repair\":[";
+	for (int I = 0; I < DeviceCount; ++I) S += (I ? "," : "") + N(g.RepairPrice(static_cast<Device>(I)));
+	S += "],\"deals\":[";
+	for (int I = 0; I < StaffCount; ++I)
+		S += std::string(I ? "," : "") + "[" + N(g.StaffCost(static_cast<Staff>(I))) + "," + N(g.Deals[I].Quality) + "," + N(g.Deals[I].Firm) + "," + N(std::max(0, g.Deals[I].Until - g.Month)) + "]";
+	S += "],\"offers\":[";
+	for (int I = 0; I < StaffCount; ++I)
+		S += (I ? "," : "") + List(g.OffersFor(static_cast<Staff>(I)), [](const StaffOffer& O) { return "[" + N(O.Price) + "," + N(O.Quality) + "," + N(O.Firm) + "]"; });
+	S += "]";
 	S += ",\"counter\":" + (g.Counter.Active && std::find(g.Agenda.begin(), g.Agenda.end(), g.Counter.Against) != g.Agenda.end() ? "{\"p\":" + N(static_cast<int>(g.Counter.Against)) + ",\"who\":" + N(g.Counter.Leader)
 		+ ",\"support\":" + N(g.CounterSupport() * 100) + "}" : std::string("null"));
 	S += ",\"folly\":" + (g.Folly.Active ? "{\"p\":" + N(static_cast<int>(g.Folly.Instead)) + ",\"talks\":" + N(g.Folly.Talks) + ",\"yes\":" + N(g.CancelVotes())
@@ -203,6 +220,8 @@ EMSCRIPTEN_KEEPALIVE const char* pn_meeting()
 		+ ",\"wall\":" + (M.WallVoted ? "[" + std::string(B(M.WallPassed)) + "," + N(M.WallYes) + "]" : std::string("null"))
 		+ ",\"tenant\":" + (M.TenantVoted != Tenant::Nobody ? "[" + N(static_cast<int>(M.TenantVoted)) + "," + B(M.TenantPassed) + "," + N(M.TenantYes) + "]" : std::string("null"))
 		+ ",\"rules\":" + (M.RulesVoted ? "[" + std::string(B(M.RulesPassed)) + "," + N(M.RulesYes) + "]" : std::string("null"))
+		+ ",\"staff\":[" + N(M.StaffChosen[0]) + "," + N(M.StaffYes[0]) + "," + N(M.StaffChosen[1]) + "," + N(M.StaffYes[1]) + "]"
+		+ ",\"level\":" + (M.LevelVoted ? "[" + N(static_cast<int>(M.LevelOutcome)) + "," + N(M.LevelYes) + "," + N(M.LevelWhich) + "]" : std::string("null"))
 		+ ",\"votes\":" + List(M.Votes, [](const Vote& V) {
 			return "[" + N(static_cast<int>(V.Which)) + "," + N(static_cast<int>(V.Outcome)) + "," + N(V.Yes) + "]"; })
 		+ ",\"requests\":" + List(M.Requests, [](const RequestVote& V) {

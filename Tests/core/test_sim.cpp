@@ -17,6 +17,8 @@ static void Everyone(Game& G, double Sympathy)
 	for (Resident& R : G.Residents) { R.Sympathy = Sympathy; R.LikesCake = false; }
 }
 
+static void Hire(Game& G, Staff Which) { G.Hired[static_cast<int>(Which)] = true; }  // zmluva bez konca
+
 int main()
 {
 	{
@@ -156,6 +158,81 @@ int main()
 		EXPECT(Passed > 15 && Lost == 0);
 	}
 	{
+		// zmluva s firmou plati rok, potom treba nove ponuky
+		Game G(31);
+		Everyone(G, 80);
+		const auto Offers = G.OffersFor(Staff::Handyman);
+		EXPECT(Offers[0].Price < Offers[1].Price && Offers[1].Price < Offers[2].Price && Offers[2].Quality == 2);
+		EXPECT(G.SignStaff(Staff::Handyman, 2) == ActionResult::Ok && G.StaffCost(Staff::Handyman) == Offers[2].Price);
+		EXPECT(G.SignStaff(Staff::Handyman, 0) == ActionResult::NotYet && G.ToggleStaffVote(Staff::Handyman) == ActionResult::NotYet);
+		for (int M = 0; M < 10; ++M) { Everyone(G, 80); G.Fund = 20000; G.PosterBonus = 30; G.AdvanceMonth(); }
+		EXPECT(G.Hired[0] && G.Notes.back().A >= -1);
+		Game Copy(1);
+		EXPECT(Copy.Load(G.Save()) && Copy.Deals[0].Until == 12 && Copy.OffersFor(Staff::Cleaner)[1].Price == G.OffersFor(Staff::Cleaner)[1].Price);
+		EXPECT(Copy.SignStaff(Staff::Handyman, 1) == ActionResult::Ok && Copy.Deals[0].Until == 24);
+		for (int M = 0; M < 2; ++M) { Everyone(G, 80); G.Fund = 20000; G.PosterBonus = 30; G.AdvanceMonth(); }
+		EXPECT(!G.Hired[0]);
+		// bez dovery domu firmu vyberie az schodza
+		Everyone(G, 40);
+		EXPECT(G.SignStaff(Staff::Handyman, 1) == ActionResult::NeedVote && G.ToggleStaffVote(Staff::Handyman) == ActionResult::Ok);
+		EXPECT(G.Board().size() == 1 && G.Board()[0] == Game::BoardStaff);
+		Everyone(G, 90);
+		G.PosterBonus = 30;
+		const Meeting M = G.RunMeeting();
+		EXPECT(M.StaffChosen[0] >= 0 && M.StaffYes[0] > 0 && G.Hired[0] && !G.StaffVote[0]);
+		const int Before = G.Fund;
+		EXPECT(G.DismissStaff(Staff::Handyman) == ActionResult::Ok && G.Fund == Before - 2 * G.StaffCost(Staff::Handyman) && !G.Hired[0]);
+	}
+	{
+		// levely: stavba sa schvali, splati a prichadza dalsia; desiaty je koniec
+		Game G(32);
+		G.Level = 2;
+		G.Deadline = 36;
+		EXPECT(G.LoanLimit() == MaxLoan + 10000);
+		for (int L = 2; L <= LevelCount; ++L)
+		{
+			EXPECT(G.Level == L && !G.Won && G.LevelsNet() == (L > 2 ? 16 * G.Fee : 0) + (L > 3 ? 28 * G.Fee : 0) + [&] { int N = 0; for (int I = 4; I < L; ++I) N += Game::LevelData(I).Monthly; return N; }());
+			EXPECT(G.ToggleLevel() == ActionResult::Ok && G.Board().back() == Game::BoardLevel);
+			for (int Try = 0; Try < 20 && !G.LevelBuilt; ++Try)
+			{
+				Everyone(G, 95);
+				G.Fund = 200000;
+				G.PosterBonus = 30;
+				G.LevelProposed = true;
+				const Meeting M = G.RunMeeting();
+				EXPECT(M.LevelVoted || M.Outcome != MeetingOutcome::Held);
+			}
+			EXPECT(G.LevelBuilt && G.ToggleLevel() == ActionResult::NothingToDo);
+			G.Loan = 5000;
+			G.Retry = false;
+			G.Month = (G.Month / 6) * 6;
+			Everyone(G, 80);
+			G.AdvanceMonth();
+			EXPECT(G.Level == L && !G.Over);
+			G.Loan = 0;
+			Everyone(G, 80);
+			G.AdvanceMonth();
+			EXPECT(!G.Over && (L == LevelCount ? G.Won : G.Level == L + 1));
+		}
+		Game Late(33);
+		Late.Level = 3;
+		Late.Month = Late.Deadline = 41;
+		Everyone(Late, 90);
+		Late.AdvanceMonth();
+		EXPECT(Late.Over);
+	}
+	{
+		// dom starne: porucha je castejsia aj drahsia, generalna oprava to vrati
+		Game G(34);
+		const double Young = G.BreakChance(Device::Pipes);
+		const int Cheap = G.RepairPrice(Device::Pipes);
+		EXPECT(Cheap == Game::RepairCost(Device::Pipes) && G.Overhaul() == ActionResult::NothingToDo);
+		G.Wear = 80;
+		EXPECT(G.BreakChance(Device::Pipes) > Young * 2 && G.RepairPrice(Device::Pipes) > Cheap && G.OffersFor(Staff::Cleaner)[1].Price > 400);
+		G.Fund = 20000;
+		EXPECT(G.Overhaul() == ActionResult::Ok && G.Wear == 50 && G.Fund == 15000 && G.ActionPoints == 2);
+	}
+	{
 		// s uverom sa vyhrat neda; po splateni ano, a termin uz nehrozi
 		Game G(12);
 		Everyone(G, 80);
@@ -167,7 +244,7 @@ int main()
 		EXPECT(!G.Won && !G.Over);
 		while (G.Loan > 0) EXPECT(G.RepayLoan() == ActionResult::Ok);
 		G.AdvanceMonth();
-		EXPECT(G.Won && !G.Over);
+		EXPECT(G.Level == 2 && !G.Won && !G.Over && G.Deadline >= G.Month + LevelMonths);
 	}
 	{
 		// jeden program pre vsetko, najviac 3 body; tabula hybe naladou a hlasmi
@@ -325,7 +402,7 @@ int main()
 		EXPECT(G.RepayLoan() == ActionResult::Ok && G.Loan == 35000);
 		G.SetFee(1000);
 		EXPECT(G.Fee == MaxFee);
-		G.SetStaff(Staff::Cleaner, true);
+		Hire(G, Staff::Cleaner);
 		G.AdvanceMonth();
 		EXPECT(G.LastFinances.Fees == FlatCount * MaxFee && G.LastFinances.Wages == 400);
 		EXPECT(G.LastFinances.Interest == 350 && G.Cleanliness >= 72);
@@ -339,8 +416,8 @@ int main()
 			{
 				Game G(static_cast<std::uint32_t>(Seed));
 				G.Fund = 90000;
-				G.SetStaff(Staff::Handyman, With == 1);
-				G.SetStaff(Staff::Cleaner, With == 1);
+				if (With == 1) Hire(G, Staff::Handyman);
+				if (With == 1) Hire(G, Staff::Cleaner);
 				for (int M = 0; M < 5; ++M)
 				{
 					G.AdvanceMonth();
@@ -360,8 +437,8 @@ int main()
 	{
 		// bez penazi personal odide a fond neklesne pod nulu
 		Game G(11);
-		G.SetStaff(Staff::Handyman, true);
-		G.SetStaff(Staff::Cleaner, true);
+		Hire(G, Staff::Handyman);
+		Hire(G, Staff::Cleaner);
 		G.SetFee(MinFee);
 		G.Fund = 0;
 		G.AdvanceMonth();
@@ -406,8 +483,8 @@ int main()
 			for (bool& D : G.Done) D = true;
 			if (Case) G.Done[static_cast<int>(Project::Insulation)] = false; else G.Done[2] = false;
 			for (int M = 0; M < 2; ++M) { Everyone(G, 100); G.AdvanceMonth(); }
-			EXPECT(G.Won == (Case == 0) && G.Over == (Case == 1));
-			if (!Case) { G.Month = G.Deadline + 3; Everyone(G, 100); G.AdvanceMonth(); EXPECT(!G.Over); }
+			EXPECT((G.Level == 2) == (Case == 0) && G.Over == (Case == 1));
+			if (!Case) { G.LevelBuilt = true; G.Loan = 5000; G.Month = G.Deadline + 3; Everyone(G, 100); G.AdvanceMonth(); EXPECT(!G.Over); }
 		}
 	}
 	// nahnevani susedia spisu peticiu a schodza vie reklamu zvesit a zakazat
@@ -743,7 +820,7 @@ int main()
 		int Votes = 0;
 		for (int V : G.FacadeTally) Votes += V;
 		EXPECT(Votes == FlatCount && Convinced > 28);
-		EXPECT(G.Facade == 4 && G.Won && !G.Over && !G.Contest.Active);
+		EXPECT(G.Facade == 4 && G.Level == 2 && !G.Over && !G.Contest.Active);
 		Resident& R = G.Residents[0];
 		R.FacadeChoice = R.FavouriteFacade = 2;
 		R.LikesCake = true;
@@ -787,7 +864,7 @@ int main()
 		Game G(32);
 		int Before = G.Fund;
 		G.SetContract(Contract::Banner, true);
-		G.SetStaff(Staff::Cleaner, true);
+		Hire(G, Staff::Cleaner);
 		EXPECT(G.MonthlyNet() == 1120 + 250 - 400);
 		for (int M = 0; M < 40 && !G.Over; ++M)
 		{
@@ -840,6 +917,12 @@ int main()
 		EXPECT(G7.Load(Old7) && G7.Month == 10 && !G7.Done[static_cast<int>(Project::MarsAntenna)]);
 		Game H(2);
 		EXPECT(H.Load(G.Save()) && H.Month == 10);
+		{
+			std::ifstream File9(TEST_DIR "/save_v9.txt");
+			std::string Old9((std::istreambuf_iterator<char>(File9)), std::istreambuf_iterator<char>());
+			Game G9(1);
+			EXPECT(G9.Load(Old9) && G9.Month == 10 && G9.Level == 1 && G9.Hired[0] && G9.Deals[0].Until == 22);
+		}
 		std::ifstream File8(TEST_DIR "/save_v8.txt");
 		const std::string Old8((std::istreambuf_iterator<char>(File8)), std::istreambuf_iterator<char>());
 		Game G8(1);
@@ -898,7 +981,9 @@ int main()
 			G.ToggleAgenda(static_cast<Project>(Step % ProjectCount), Step % Entrances);
 			G.Verify((Step * 3) % FlatCount);
 			G.Repair(static_cast<Device>(Step % DeviceCount));
-			G.SetStaff(static_cast<Staff>(Step % StaffCount), Step % 3 != 0);
+			if (Step % 3) G.SignStaff(static_cast<Staff>(Step % StaffCount), Step % StaffOffers); else G.ToggleStaffVote(static_cast<Staff>(Step % StaffCount));
+			if (Step % 11 == 0) G.DismissStaff(static_cast<Staff>(Step % StaffCount));
+			if (Step % 13 == 0) { G.ToggleLevel(); G.Overhaul(); }
 			G.SetFee(MinFee + (Step % 9) * 5);
 			if (Step % 7 == 0) G.TakeLoan();
 			if (Step % 11 == 0) G.RepayLoan();

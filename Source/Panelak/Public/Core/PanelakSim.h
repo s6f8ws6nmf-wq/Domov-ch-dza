@@ -36,7 +36,12 @@ constexpr int DefaultFee = 20;  // mesacny prispevok bytu do fondu
 constexpr int MinFee = 10;
 constexpr int MaxFee = 50;
 constexpr int LoanStep = 5000;
-constexpr int MaxLoan = 40000;
+constexpr int MaxLoan = 40000;     // na prvom leveli; s kazdym dalsim o 10 000 viac
+constexpr int LevelCount = 10;
+constexpr int LevelMonths = 36;    // kolko ma spravca na schvalenie dalsej stavby
+constexpr int StaffMonths = 12;    // zmluva s firmou je na rok
+constexpr int StaffOffers = 3;
+constexpr int StaffTrust = 50;     // od tejto priemernej spokojnosti smie firmu vybrat spravca sam
 constexpr int GoalMonth = 48;   // schodza v januari 2031: dovtedy musi byt schvalene zateplenie
 constexpr int ContractCount = 3;
 constexpr int MoneyCount = 14;
@@ -117,7 +122,8 @@ constexpr int LobbyTenant = 7;       // + cislo najomnika (1..4)
 constexpr int LobbyDemand = 12;      // podmienka svedka obalky
 constexpr int LobbyMars = 13;        // antena na Mars (6. miesto uz drzi nocny klud)
 constexpr int LobbyCancel = 14;      // zrusit schvaleny nezmysel; prehovara sa len obchadzkou
-constexpr int LobbyCount = 15;
+constexpr int LobbyLevel = 15;       // stavba aktualneho levelu
+constexpr int LobbyCount = 16;
 constexpr int CancelTalksPerMonth = 20;
 // tema lobovania pre projekt
 constexpr int LobbyOf(Project Which) { return Which == Project::MarsAntenna ? LobbyMars : static_cast<int>(Which); }
@@ -146,6 +152,10 @@ struct CounterIdea { bool Active = false; Project Against = Project::Solar; int 
 // schvaleny nezmysel skodi domu, kym ho susedia na dalsej schodzi nezrusia
 struct FollyState { bool Active = false; Project Instead = Project::Solar; int Since = 0; int Talks = 0; };
 struct FollyInfo { int Monthly; double Mood; };
+// cenova ponuka firmy; Quality 0 = lacna, 1 = poctiva, 2 = spickova
+struct StaffOffer { int Price = 0; int Quality = 1; int Firm = 0; };
+struct StaffDeal { int Price = 0; int Quality = 1; int Firm = 0; int Until = 0; };  // Until 0 = bez konca
+struct LevelInfo { int Cost; int Flats; int Monthly; double Sympathy; };
 struct FacadeContest { bool Active = false; int Since = 0; int Talks = 0; };
 struct Flood { bool Active = false; int Upper = 0; int Lower = 0; int Since = 0; bool Insured = false; };
 enum class FloodFix { CulpritPays, FundPays, InsurancePays };
@@ -242,7 +252,10 @@ enum class NoteKind
 	AlienLanded,      // A = AlienVisit, B = byt, ktoreho sa to tyka, alebo -1
 	CounterHung,      // A = kto ho vyvesil, B = Project, proti ktoremu je
 	FollyStays,       // A = Project, B = hlasy za zrusenie
-	FollyGone         // A = Project, B = hlasy za zrusenie
+	FollyGone,        // A = Project, B = hlasy za zrusenie
+	StaffEnding,      // A = Staff, B = kolko mesiacov zostava
+	StaffEnded,       // A = Staff, zmluva sa skoncila
+	LevelDone         // A = splneny level
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -266,7 +279,7 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned, NotApproved, Occupied, NeedVisit, NotYet, Softened, AgendaFull
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned, NotApproved, Occupied, NeedVisit, NotYet, Softened, AgendaFull, NeedVote
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
@@ -298,6 +311,12 @@ struct Meeting
 	bool AdvertRemoved = false;
 	int AdvertYes = 0;           // za zvesenie
 	Advert AdvertWhich = Advert::Sausages;
+	std::array<int, StaffCount> StaffChosen{{-1, -1}};  // ktora ponuka vyhrala, -1 = nehlasovalo sa
+	std::array<int, StaffCount> StaffYes{};
+	bool LevelVoted = false;
+	VoteOutcome LevelOutcome = VoteOutcome::Rejected;
+	int LevelYes = 0;
+	int LevelWhich = 0;
 	bool FacadeContest = false;  // schvalene zateplenie otvorilo sutaz o fasadu
 };
 
@@ -342,7 +361,20 @@ public:
 	// preveri pocet osob v byte; NoMismatch = sedelo to a sused sa urazil
 	ActionResult Verify(int Flat);
 	ActionResult Repair(Device Which);
-	ActionResult SetStaff(Staff Which, bool Hired);
+	std::array<StaffOffer, StaffOffers> OffersFor(Staff Which) const;
+	bool CanTender(Staff Which, int Ahead) const;             // bez zmluvy alebo tesne pred jej koncom
+	ActionResult SignStaff(Staff Which, int Offer);
+	ActionResult ToggleStaffVote(Staff Which);
+	ActionResult DismissStaff(Staff Which);                   // vypoved stoji dve mesacne platby
+	static LevelInfo LevelData(int Which);
+	bool LevelReady() const;                                  // stavba tohto levelu stoji
+	ActionResult ToggleLevel();
+	int LoanLimit() const { return MaxLoan + (Level - 1) * 10000; }
+	int LevelsNet() const;
+	double AgeFactor() const;                                 // stary dom sa kazi castejsie
+	int RepairPrice(Device Which) const;
+	int OverhaulCost() const;
+	ActionResult Overhaul();
 	ActionResult SetFee(int Euros);
 	ActionResult TakeLoan();
 	ActionResult RepayLoan();
@@ -388,7 +420,7 @@ public:
 	int ProjectsNet() const;
 	// ---- tabula pred domom: vsetko, o com bude hlasovat najblizsia schodza ----
 	// kod bodu: 0..6 projekt, dalej nocny klud, reklama, najomnik (+1..4) a zelanie suseda (+druh)
-	static constexpr int BoardRules = 10, BoardWall = 11, BoardTenant = 20, BoardRequest = 30;
+	static constexpr int BoardRules = 10, BoardWall = 11, BoardTenant = 20, BoardRequest = 30, BoardStaff = 40, BoardLevel = 50;
 	std::vector<int> Board() const;
 	bool BoardFull() const { return static_cast<int>(Board().size()) >= MaxAgenda; }
 	double BoardWish(const Resident& Who, int Item) const;   // ako velmi bod chce (+) alebo nechce (-)
@@ -469,6 +501,13 @@ public:
 	int Loan = 0;
 	bool Won = false;
 	int Deadline = GoalMonth;
+	int Level = 1;               // 1 = zateplenie, dalej coraz vacsie nezmysly
+	bool LevelBuilt = false;
+	bool LevelProposed = false;
+	double Wear = 20;            // opotrebovanie domu 0-100
+	std::array<StaffDeal, StaffCount> Deals{{{600, 1, 1, 0}, {400, 1, 1, 0}}};
+	std::array<int, StaffCount> OfferSalt{};
+	std::array<bool, StaffCount> StaffVote{};
 	std::array<bool, ContractCount> Contracts{};
 	Advert Wall = Advert::Sausages;
 	bool Petition = false;       // susedia chcu na schodzi hlasovat o zveseni
@@ -514,6 +553,9 @@ private:
 	void LifeTick();
 	void HouseTick();
 	void HandymanTick();
+	void StartDeal(Staff Which, int Offer);
+	void StaffTick();
+	void FinishLevel();
 	void Object(int Flat, int Topic);
 	void FloodTick();
 	void BribeTick();

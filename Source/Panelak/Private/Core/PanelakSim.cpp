@@ -32,6 +32,7 @@ Game::Game(std::uint32_t Seed) : Engine(Seed)
 		for (int F = 1; F <= Floors; ++F)
 			for (int K = 0; K < FlatsPerFloor; ++K)
 				Residents.push_back(NewResident(E, F, K));
+	for (int I = 0; I < StaffCount; ++I) OfferSalt[I] = Residents[I].LastName * 31 + Residents[I + 5].FirstName * 7 + I * 13;
 }
 
 double Game::Roll() { return static_cast<double>(Engine()) / 4294967296.0; }
@@ -188,6 +189,7 @@ void Game::AllyTalk(int Flat)
 	if (TenantProposed != Tenant::Nobody) Topics.push_back(LobbyTenant + static_cast<int>(TenantProposed));
 	if (Gossip.Agreed) Topics.push_back(LobbyDemand);
 	if (Folly.Active) Topics.push_back(LobbyCancel);
+	if (LevelProposed) Topics.push_back(LobbyLevel);
 	const Resident& Me = Residents[Flat];
 	int Gained = 0;
 	for (int I : Neighbours(Flat))
@@ -251,11 +253,23 @@ std::vector<int> Game::Board() const
 	if (TenantProposed != Tenant::Nobody) Items.push_back(BoardTenant + static_cast<int>(TenantProposed));
 	for (const Request& Q : Requests)
 		if (Q.State == RequestState::OnAgenda) Items.push_back(BoardRequest + static_cast<int>(Q.Kind));
+	for (int I = 0; I < StaffCount; ++I)
+		if (StaffVote[I]) Items.push_back(BoardStaff + I);
+	if (LevelProposed) Items.push_back(BoardLevel);
 	return Items;
 }
 
 double Game::BoardWish(const Resident& Who, int Item) const
 {
+	if (Item == BoardLevel)
+	{
+		// seniori, rodiny, mladi, frflosi
+		static const double Wishes[LevelCount + 1][CampCount] = {
+			{}, {}, {-0.1, 0.1, 0.05, -0.2}, {-0.1, 0.05, 0.05, -0.2}, {0.1, 0.1, 0.1, -0.1}, {-0.15, 0.2, 0.25, -0.25},
+			{0.2, 0.1, 0.15, -0.1}, {0.1, 0.2, 0.05, -0.2}, {-0.2, 0.05, 0.3, -0.25}, {-0.1, 0.1, 0.25, -0.2}, {-0.1, 0.05, 0.3, 0.1}};
+		return Wishes[Level][CampOf(Who)];
+	}
+	if (Item >= BoardStaff) return 0.05;  // poriadok v dome chce skoro kazdy
 	if (Item >= BoardRequest) return RequestInterest(Who, static_cast<RequestKind>(Item - BoardRequest));
 	if (Item > BoardTenant)
 	{
@@ -284,6 +298,7 @@ double Game::VoteChance(const Resident& Who, int Item) const
 {
 	int Topic = -1;
 	if (Item < ProjectCount) Topic = LobbyOf(static_cast<Project>(Item));
+	else if (Item == BoardLevel) Topic = LobbyLevel;
 	else if (Item == BoardRules) Topic = LobbyRules;
 	else if (Item == BoardWall) Topic = LobbyWall;
 	else if (Item < BoardRequest) Topic = LobbyTenant + Item - BoardTenant;
@@ -670,8 +685,8 @@ double Game::BreakChance(Device Which) const
 	if (Devices[I].Broken) return 0.0;
 	double Chance = Base[I] + std::max(0.0, 60 - Devices[I].Condition) / 200;
 	if (I <= static_cast<int>(Device::Roof) && Done[I]) Chance *= 0.2;  // nove zariadenie sa kazi malokedy
-	if (Hired[static_cast<int>(Staff::Handyman)]) Chance /= 3;
-	return Chance;
+	if (Hired[static_cast<int>(Staff::Handyman)]) Chance /= 2 + Deals[static_cast<int>(Staff::Handyman)].Quality;
+	return std::min(0.9, Chance * AgeFactor());
 }
 
 double Game::CleanMood() const { return (Cleanliness - 50) / 40; }
@@ -691,20 +706,165 @@ ActionResult Game::Repair(Device Which)
 	const DeviceState& D = Devices[static_cast<int>(Which)];
 	if (!D.Broken && D.Condition >= 90) return ActionResult::NothingToDo;
 	if (ActionPoints < 1) return ActionResult::NoActionPoints;
-	if (Fund < RepairCost(Which)) return ActionResult::NoMoney;
+	if (Fund < RepairPrice(Which)) return ActionResult::NoMoney;
 	--ActionPoints;
-	Book(Money::Repairs, -RepairCost(Which));
+	Book(Money::Repairs, -RepairPrice(Which));
 	Restore(Which, 45);
 	Count(Deed::Repairs);
 	return ActionResult::Ok;
 }
 
-ActionResult Game::SetStaff(Staff Which, bool bHire)
+std::array<StaffOffer, StaffOffers> Game::OffersFor(Staff Which) const
+{
+	static const double Rates[StaffOffers] = {0.75, 1.0, 1.35};
+	std::array<StaffOffer, StaffOffers> Out;
+	const int Salt = OfferSalt[static_cast<int>(Which)];
+	for (int I = 0; I < StaffOffers; ++I)
+	{
+		// stary dom je viac roboty, preto si firmy pytaju viac
+		const double Price = Wage(Which) * Rates[I] * (0.92 + (Salt * (I + 3) + I * 5) % 17 / 100.0) * (1 + std::max(0.0, Wear - 20) / 200);
+		Out[I] = {static_cast<int>(std::lround(Price / 10)) * 10, I, (Salt + I * 2) % 4};
+	}
+	return Out;
+}
+
+bool Game::CanTender(Staff Which, int Ahead) const
+{
+	const int I = static_cast<int>(Which);
+	return !Hired[I] || (Deals[I].Until > 0 && Deals[I].Until - Month <= Ahead);
+}
+
+void Game::StartDeal(Staff Which, int Offer)
+{
+	const int I = static_cast<int>(Which);
+	const StaffOffer Pick = OffersFor(Which)[Offer];
+	const int From = Hired[I] ? std::max(Month, Deals[I].Until) : Month;
+	Deals[I] = {Pick.Price, Pick.Quality, Pick.Firm, From + StaffMonths};
+	Hired[I] = true;
+	StaffVote[I] = false;
+	OfferSalt[I] = (OfferSalt[I] * 31 + 17 + Month) % 9973;
+}
+
+// firmu si spravca vybera sam, len kym mu dom veri; inak o nej rozhodne schodza
+ActionResult Game::SignStaff(Staff Which, int Offer)
 {
 	if (Over) return ActionResult::GameOver;
-	bool& Current = Hired[static_cast<int>(Which)];
-	if (Current == bHire) return ActionResult::NothingToDo;
-	Current = bHire;
+	if (Offer < 0 || Offer >= StaffOffers) return ActionResult::NothingToDo;
+	if (!CanTender(Which, 2)) return ActionResult::NotYet;
+	if (AverageSympathy() < StaffTrust) return ActionResult::NeedVote;
+	if (Fund < OffersFor(Which)[Offer].Price) return ActionResult::NoMoney;
+	StartDeal(Which, Offer);
+	return ActionResult::Ok;
+}
+
+ActionResult Game::ToggleStaffVote(Staff Which)
+{
+	if (Over) return ActionResult::GameOver;
+	bool& On = StaffVote[static_cast<int>(Which)];
+	if (!On && !CanTender(Which, 6)) return ActionResult::NotYet;
+	if (!On && BoardFull()) return ActionResult::AgendaFull;
+	On = !On;
+	return ActionResult::Ok;
+}
+
+ActionResult Game::DismissStaff(Staff Which)
+{
+	if (Over) return ActionResult::GameOver;
+	const int I = static_cast<int>(Which);
+	if (!Hired[I]) return ActionResult::NothingToDo;
+	const int Fine = StaffCost(Which) * 2;
+	if (Fund < Fine) return ActionResult::NoMoney;
+	Book(Money::Wages, -Fine);
+	Hired[I] = false;
+	return ActionResult::Ok;
+}
+
+void Game::StaffTick()
+{
+	for (int I = 0; I < StaffCount; ++I)
+	{
+		if (!Hired[I] || Deals[I].Until == 0) continue;
+		const int Left = Deals[I].Until - Month;
+		if (Left <= 0)
+		{
+			Hired[I] = false;
+			Notes.push_back({NoteKind::StaffEnded, I, -1});
+		}
+		else if (Left <= 2) Notes.push_back({NoteKind::StaffEnding, I, Left});
+	}
+}
+
+LevelInfo Game::LevelData(int Which)
+{
+	static const LevelInfo Data[LevelCount + 1] = {
+		{0, 0, 0, 0}, {0, 0, 0, 0},
+		{45000, 16, 0, -4},      // nadstavba
+		{60000, 28, 0, -5},      // druhy blok
+		{50000, 0, 500, 5},      // lanovka
+		{70000, 0, 900, 6},      // akvapark na streche
+		{75000, 0, 900, 4},      // metro v pivnici
+		{85000, 0, 1100, 5},     // hrad
+		{100000, 0, 1500, 0},    // kozmodrom
+		{110000, 0, 900, 4},     // dom na nohach
+		{130000, 0, 0, 20}};     // let na Mars
+	return Data[std::clamp(Which, 0, LevelCount)];
+}
+
+bool Game::LevelReady() const { return Level == 1 ? ProjectsDone() == GoalCount && !Contest.Active : LevelBuilt; }
+
+ActionResult Game::ToggleLevel()
+{
+	if (Over) return ActionResult::GameOver;
+	if (Level < 2 || LevelBuilt) return ActionResult::NothingToDo;
+	if (!LevelProposed && BoardFull()) return ActionResult::AgendaFull;
+	LevelProposed = !LevelProposed;
+	return ActionResult::Ok;
+}
+
+int Game::LevelsNet() const
+{
+	int Net = 0;
+	for (int I = 2; I < Level + (LevelBuilt ? 1 : 0); ++I) Net += LevelData(I).Flats * Fee + LevelData(I).Monthly;
+	return Net;
+}
+
+void Game::FinishLevel()
+{
+	if (Level == LevelCount)
+	{
+		Won = true;
+		Notes.push_back({NoteKind::GoalWon, -1, -1});
+		return;
+	}
+	Notes.push_back({NoteKind::LevelDone, Level, -1});
+	++Level;
+	LevelBuilt = false;
+	LevelProposed = false;
+	Deadline = (Month + LevelMonths + 5) / 6 * 6;
+	for (Resident& R : Residents) R.Convinced &= ~(1 << LobbyLevel);
+}
+
+double Game::AgeFactor() const { return 1 + std::max(0.0, Wear - 20) / 50; }
+
+int Game::RepairPrice(Device Which) const
+{
+	return static_cast<int>(std::lround(RepairCost(Which) * (1 + std::max(0.0, Wear - 20) / 100) / 10)) * 10;
+}
+
+int Game::OverhaulCost() const { return 5000 + (Level - 1) * 1500; }
+
+ActionResult Game::Overhaul()
+{
+	if (Over) return ActionResult::GameOver;
+	if (Wear < 30) return ActionResult::NothingToDo;
+	if (ActionPoints < 1) return ActionResult::NoActionPoints;
+	if (Fund < OverhaulCost()) return ActionResult::NoMoney;
+	--ActionPoints;
+	Book(Money::Repairs, -OverhaulCost());
+	Wear = std::max(10.0, Wear - 30);
+	for (DeviceState& D : Devices)
+		if (!D.Broken) D.Condition = std::max(D.Condition, 80.0);
+	Count(Deed::Repairs);
 	return ActionResult::Ok;
 }
 
@@ -718,7 +878,7 @@ ActionResult Game::SetFee(int Euros)
 ActionResult Game::TakeLoan()
 {
 	if (Over) return ActionResult::GameOver;
-	if (Loan + LoanStep > MaxLoan) return ActionResult::LoanLimit;
+	if (Loan + LoanStep > LoanLimit()) return ActionResult::LoanLimit;
 	Loan += LoanStep;
 	Book(Money::LoanIn, LoanStep);
 	return ActionResult::Ok;
@@ -779,7 +939,7 @@ ActionResult Game::Lobby(int Flat, int Topic)
 {
 	if (Over) return ActionResult::GameOver;
 	if (!IsFlat(Flat)) return ActionResult::NoFlatSelected;
-	if (Topic < 0 || Topic >= LobbyCancel || Topic == static_cast<int>(Project::Door)) return ActionResult::NothingToDo;
+	if (Topic < 0 || Topic >= LobbyCount || Topic == LobbyCancel || Topic == static_cast<int>(Project::Door)) return ActionResult::NothingToDo;
 	if (Topic == LobbyDemand && !Gossip.Agreed) return ActionResult::NothingToDo;
 	Resident& R = Residents[Flat];
 	if (R.LastVisitMonth != Month) return ActionResult::NeedVisit;
@@ -806,6 +966,7 @@ bool Game::TopicOpen(int Topic) const
 	if (Topic == LobbyRules) return !Rules;
 	if (Topic == LobbyWall) return Month >= WallBan;
 	if (Topic == LobbyDemand) return Gossip.Agreed;
+	if (Topic == LobbyLevel) return Level > 1 && !LevelBuilt;
 	return static_cast<int>(Basement) != Topic - LobbyTenant;
 }
 
@@ -937,7 +1098,7 @@ int Game::TenantIncome(Tenant Which)
 
 int Game::StaffCost(Staff Which) const
 {
-	return Wage(Which) + (Which == Staff::Cleaner && Basement == Tenant::Shelter ? 250 : 0);
+	return Deals[static_cast<int>(Which)].Price + (Which == Staff::Cleaner && Basement == Tenant::Shelter ? 250 : 0);
 }
 
 double Game::AlienVisitChance() const
@@ -1032,7 +1193,7 @@ int Game::ProjectsNet() const
 	for (int I = 0; I < ProjectCount; ++I)
 		if (Done[I]) Net += ProjectAmount(static_cast<Project>(I));
 	if (Folly.Active) Net += FollyEffect(Folly.Instead).Monthly;
-	return Net;
+	return Net + LevelsNet();
 }
 
 int Game::MonthlyNet() const
@@ -1213,8 +1374,9 @@ void Game::HandymanTick()
 	for (int I = 0; I < DeviceCount; ++I)
 	{
 		const Device Which = static_cast<Device>(I);
-		if (!Devices[I].Broken || Fund < RepairCost(Which) / 2) continue;
-		Book(Money::Repairs, -RepairCost(Which) / 2);
+		if (!Devices[I].Broken || Fund < RepairPrice(Which) / 2) continue;
+		if (Deals[static_cast<int>(Staff::Handyman)].Quality == 0 && Roll() < 0.4) continue;  // lacna firma obcas nepride
+		Book(Money::Repairs, -RepairPrice(Which) / 2);
 		Restore(Which, 35);
 		Notes.push_back({NoteKind::Repaired, I, -1});
 	}
@@ -1233,7 +1395,8 @@ void Game::HouseTick()
 	}
 	HandymanTick();
 	// cez rozbite dvere sa nosi blato aj cudzi ludia
-	Cleanliness = Clamp100(Cleanliness - 10 - (DeviceBroken(Device::Door) ? 8 : 0) + (Hired[static_cast<int>(Staff::Cleaner)] ? 30 : 0));
+	Cleanliness = Clamp100(Cleanliness - 10 - (DeviceBroken(Device::Door) ? 8 : 0) + (Hired[static_cast<int>(Staff::Cleaner)] ? 22 + 8 * Deals[static_cast<int>(Staff::Cleaner)].Quality : 0));
+	Wear = Clamp100(Wear + 0.4 + 0.04 * (Level - 1));
 }
 
 int Game::RequestCost(RequestKind Kind)
@@ -1712,6 +1875,7 @@ bool Game::AdvanceMonth()
 		Book(Money::Wages, -Pay);
 		LastFinances.Wages += Pay;
 	}
+	StaffTick();
 	LastFinances.Interest = Loan / 100;
 	if (Fund >= LastFinances.Interest) Book(Money::Interest, -LastFinances.Interest);
 	else Loan += LastFinances.Interest;
@@ -1812,12 +1976,8 @@ bool Game::AdvanceMonth()
 		if (Cleanliness >= 75) { Book(Money::Gifts, 500); Notes.push_back({NoteKind::Award, 0, -1}); }
 		if (Rating() >= 700) { Book(Money::Gifts, 1000); Notes.push_back({NoteKind::Award, 1, -1}); }
 	}
-	if (!Over && !Won && ProjectsDone() == GoalCount && !Contest.Active && Loan == 0)  // s dlhom sa vyhrat neda
-	{
-		Won = true;
-		Notes.push_back({NoteKind::GoalWon, -1, -1});
-	}
-	if (!Over && !Won && Month >= Deadline && ProjectsDone() < GoalCount)
+	if (!Over && !Won && LevelReady() && Loan == 0) FinishLevel();  // s dlhom sa dalej ist neda
+	if (!Over && !Won && Month >= Deadline && !(Level == 1 ? ProjectsDone() == GoalCount : LevelBuilt))
 	{
 		Over = true;  // body schodze nie su splnene, spravcu odvolaju
 		Notes.push_back({NoteKind::GoalMissed, -1, -1});
@@ -1976,6 +2136,44 @@ Meeting Game::RunMeeting()
 				for (Resident& R : Residents) R.Sympathy += R.Grumpy ? -3 : 5;
 		}
 		TenantProposed = Tenant::Nobody;
+	}
+	for (int I = 0; I < StaffCount; ++I)
+	{
+		if (!StaffVote[I]) continue;
+		// kazdy vybera podla seba: frflosi a seniori hladia na cenu, ostatni na kvalitu
+		std::array<int, StaffOffers> Hands{};
+		for (int P : Present)
+		{
+			const Resident& R = Residents[P];
+			const double Thrift = R.Grumpy ? 0.65 : R.Type == ResidentType::Senior ? 0.5 : 0.25;
+			const double Dice = Roll();
+			++Hands[Dice < Thrift ? 0 : Dice < Thrift + (1 - Thrift) * 0.6 ? 1 : 2];
+		}
+		const int Best = static_cast<int>(std::max_element(Hands.begin(), Hands.end()) - Hands.begin());
+		M.StaffChosen[I] = Best;
+		M.StaffYes[I] = Hands[Best];
+		StartDeal(static_cast<Staff>(I), Best);
+	}
+	if (LevelProposed)
+	{
+		const LevelInfo L = LevelData(Level);
+		const std::vector<double> Chance = Chances(BoardLevel);
+		M.LevelVoted = true;
+		M.LevelWhich = Level;
+		if (Fund < L.Cost) M.LevelOutcome = VoteOutcome::NoMoney;
+		else
+		{
+			for (int I : Present)
+				if (Roll() < Chance[I]) ++M.LevelYes;
+			if (M.LevelYes * 2 > M.Present)
+			{
+				M.LevelOutcome = VoteOutcome::Approved;
+				LevelBuilt = true;
+				Book(Money::Projects, -L.Cost);
+				for (Resident& R : Residents) R.Sympathy += L.Sympathy;
+			}
+		}
+		LevelProposed = false;
 	}
 	VoteRequests(M, Present);
 	Agenda.clear();

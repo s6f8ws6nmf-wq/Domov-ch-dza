@@ -10,7 +10,7 @@ namespace panelak
 {
 namespace
 {
-constexpr int SaveVersion = 9;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int SaveVersion = 10;  // zvysit pri kazdej zmene poradia alebo obsahu poli
 constexpr int Big = 1000000000;
 
 struct Writer
@@ -241,6 +241,33 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 	Enum(Ar, Folly.Instead, ProjectCount);
 	Ar.Int(Folly.Since, 0, Big);
 	Ar.Int(Folly.Talks, 0, CancelTalksPerMonth);
+	if (Ar.Version < 10)
+	{
+		// kto uz vyhral, pokracuje nadstavbou; zamestnanci dostanu zmluvu na rok
+		if (Won)
+		{
+			Won = false;
+			Level = 2;
+			Deadline = (Month + LevelMonths + 5) / 6 * 6;
+		}
+		for (int I = 0; I < StaffCount; ++I)
+			if (Hired[I]) Deals[I].Until = Month + StaffMonths;
+		return;
+	}
+	Ar.Int(Level, 1, LevelCount);
+	Flag(Ar, LevelBuilt);
+	Flag(Ar, LevelProposed);
+	Ar.Real(Wear, 0, 100);
+	for (int I = 0; I < StaffCount; ++I)
+	{
+		StaffDeal& D = Deals[I];
+		Ar.Int(D.Price, 0, Big);
+		Ar.Int(D.Quality, 0, StaffOffers - 1);
+		Ar.Int(D.Firm, 0, 3);
+		Ar.Int(D.Until, 0, Big);
+		Ar.Int(OfferSalt[I], 0, Big);
+		Flag(Ar, StaffVote[I]);
+	}
 }
 
 std::string Game::Save()
