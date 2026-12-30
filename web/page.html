@@ -10,9 +10,10 @@
 body{margin:0;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:#9fd3f0;color:#222;font-size:14px}
 canvas{display:block;touch-action:none}
 #top{position:fixed;top:0;left:0;right:0;display:flex;gap:6px 16px;align-items:center;justify-content:center;flex-wrap:wrap;background:rgba(30,30,40,.86);color:#fff;padding:7px;z-index:3}
-#top button{width:auto;margin:0;padding:5px 10px}
+#top #step{width:auto;margin:0;padding:8px 14px;background:#2a9d4e;font-weight:600}
+#top #step.wait{background:#5b6b7d}
 .panel{position:fixed;background:rgba(255,250,240,.96);border-radius:12px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2;overflow:auto}
-#side{left:10px;width:290px;top:60px;max-height:calc(100% - 240px)}
+#side{left:10px;width:300px;top:60px;max-height:calc(100% - 240px)}
 #info:empty{display:none!important}
 #info{right:10px;width:270px;top:60px;max-height:calc(100% - 80px)}
 #log{left:10px;bottom:10px;width:min(520px,calc(100% - 310px));height:160px;font-size:13px}
@@ -36,7 +37,11 @@ small{color:#666}
 .task{background:#fff;border-radius:10px;padding:9px;margin:7px 0;border-left:4px solid #3b7dd8}
 .task.hot{border-left-color:#d9534f}
 .task button{text-align:center;margin:7px 0 0}
-#tab .go{position:sticky;bottom:0;box-shadow:0 0 0 6px #fffaf0;background:#1f7a3d;text-align:center;font-weight:600;padding:11px;margin-top:8px}
+.sum>:last-child{white-space:nowrap}
+.sum{display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-variant-numeric:tabular-nums}
+.sum.t{border-top:1px solid #cbbd98;font-weight:600;margin-top:3px;padding-top:4px}
+.plus{color:#1f7a3d}.minus{color:#a93226}
+.goal{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:13px;margin:4px 0}
 #log .m{font-weight:600;margin-top:6px}
 #bubbles .badge{background:none;box-shadow:none;padding:0;font-size:20px;transform:translate(-50%,-50%)}
 #bubbles div{position:fixed;transform:translate(-50%,-100%);background:#fff;border-radius:10px;padding:4px 8px;font-size:12px;max-width:170px;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;z-index:1}
@@ -53,7 +58,8 @@ small{color:#666}
 </head>
 <body>
 <div id="top">
-  <b id="date"></b><span>💶 <b id="fund"></b> €</span><span>🙂 <b id="avg"></b> %</span><span>Akcie <b id="ap"></b></span>
+  <b id="date"></b><span>💶 <b id="fund"></b> €</span><span>🙂 <b id="avg"></b> %</span><span>🎯 <b id="goal"></b></span><span>Akcie <b id="ap"></b></span>
+  <button id="step"></button>
 </div>
 <div id="toast" role="status"></div>
 <div id="side" class="panel open"><div id="tabs"></div><div id="tab"></div></div>
@@ -76,13 +82,17 @@ const PROJ=[['Oprava výťahu',3500],['Nové vchodové dvere',2500],['Oprava str
 const REQ=[['Vyhrievaná lavička pre dôchodcovský parlament',900],['Karaoke vo výťahu',1200],['Koza namiesto kosačky',500],['Pláž na streche (2 tony piesku)',3500],['Tobogan zo 7. poschodia ku kontajnerom',4000],['Protiholubí radar',1800],['Pivovod z krčmy do pivnice',6000],['Socha správcu v nadživotnej veľkosti',2500],['Papučová hliadka po 20:00',300],['Parabola na telenovely zo zahraničia',700]];
 const DEV=[['Výťah',800],['Vchodové dvere',300],['Strecha',1500],['Potrubie',900],['Kúrenie',700]];
 const STAFF=[['Údržbár','opravuje poruchy a robí prevenciu',600],['Upratovačka','drží dom čistý',400]];
+const CONTRACT=[['Poistenie domu','keď niekto vytopí suseda, zaplatíte len 100 €'],['Reklama na párky na bočnej stene','kazí náladu celému domu'],['Skúšobňa kapely v pivnici','byty na 1. a 2. poschodí to počujú']];
+const CONTRACT_SUM=[-120,250,180];
+const LEDGER=['Príspevky bytov','Výnosy projektov','Prenájmy','Dary a ocenenia','Mzdy','Úroky','Poistenie','Opravy','Projekty','Požiadavky','Drobnosti pre susedov','Škody','Požičané','Splatené'];
+const SHORT=['Výťah','Dvere','Strecha','Soláre','Loggie','Zateplenie'];
 const THOUGHT=['Dnes sa tu dá žiť.','Zasa po schodoch! Kedy opravíte výťah?','Kvapká mi zo stropu do polievky.','V byte sedím v kabáte.','Z kohútika mi tečie kakao. A nie je dobré.','Susedia sú nejakí hluční…','Na chodbe by sa dali pestovať zemiaky.','Za ten príspevok chcem aspoň bazén.','Správcu by som vymenil za kaktus.','Mám tu kamarátov, nesťahujem sa!'];
 const EVENTS=['Výťah na vchode C zasa stojí. Ľudia nadávajú na schodoch.','Pán z 3. poschodia sa sťažuje na psa zo susedstva.','Mesto poslalo 500 € na údržbu zelene.','Pani Božena upiekla bábovku pre celý vchod!','Niekto zaparkoval na chodníku. Vojna sa rozbieha.','Dedko z 1. poschodia sa pýta na lavičku.','Bábätko plače a celý vchod to počuje.','Diskotéka v byte do rána.','Neposypaný chodník. Seniori kĺžu ako na olympiáde.','Vianoce! Celý dom vonia kapustnicou.','V krajných bytoch mrzne. Radiátory len predstierajú.','Jarná brigáda zblížila jeden vchod.','Na balkónoch rozkvitli muškáty.','Grilovačka na dvore. Dym je vidieť až v susednom meste.','Horúčavy. Na najvyššom poschodí sa dá piecť chlieb.','Prší a zateká do najvyššieho poschodia.','Niekto rozdáva domáci lekvár.'];
 const FAC=[['Dúhové pruhy',[0xff6b6b,0xffb347,0x6bcb77,0x4d96ff]],['Pohľadnica z Tatier',[0x7ec8e3]],['Lúka s kravami',[0x8fd16e]],['Bowlingová oranž',[0xff7a00]],['Pivová fľaša',[0x2e6b3f]],['Šachovnica',[0x222222,0xeeeeee]]];
 const ERR=['','Hra sa skončila.','Došli akčné body. Posuňte mesiac.','Vo fonde na to nie sú peniaze.','Najprv kliknite na okno bytu.','Tu žiadny spor nie je.','Pomoc s dverami je len pre seniorov.','To už ste urobili.','Počet osôb sedel. Sused sa urazil.','Teraz netreba nič robiť.','Banka viac nepožičia.'];
 
 const $=id=>document.getElementById(id), eur=v=>v.toLocaleString('sk')+' €';
-let M,S,sel=-1,tab=0,clock=0,built=new Set(),dirty=true;const builtGroups=[];
+let fired=false,M,S,sel=-1,tab=0,clock=0,built=new Set(),dirty=true;const builtGroups=[];
 const call=(n,t,a)=>M.ccall(n,t,(a||[]).map(x=>typeof x==='string'?'string':'number'),a||[]);
 const who=i=>{const a=S.flats[i];return (a.female?'pani ':'pán ')+FIRST[a.first]+' '+LAST[a.last][a.female?1:0];};
 const addr=i=>{const a=S.flats[i];return 'vchod '+'ABCD'[a.e]+', '+a.f+'. posch.';};
@@ -115,8 +125,8 @@ function begin(){ // čistý stôl pred novou alebo načítanou hrou
 function newGame(){
   call('pn_new',null,[(Math.random()*1e9)|0]);begin();takeNotes();
   log('Vitajte, ste novým správcom domu. Prvá schôdza bude v júli.');save();render();
-  modal('Ste novým správcom',['<b>Váš cieľ:</b> do decembra 2029 zatepliť dom, mať spokojných susedov a dlh najviac 25 000 €.',
-    '<b>Každý mesiac</b> máte 3 akcie. Vľavo (na mobile dole) je zoznam, čo treba urobiť. Stačí klikať na tlačidlá.',
+  modal('Ste novým správcom',['<b>Váš cieľ:</b> do januára 2031 musí schôdza schváliť všetkých 6 bodov: výťah, dvere, strechu, soláre, loggie a zateplenie. Inak vás odvolajú.',
+    '<b>Každý mesiac</b> máte 3 akcie. Zoznam úloh vám povie, čo treba. Keď skončíte, kliknite hore na „Ukončiť mesiac“.',
     '<b>Raz za pol roka</b> je schôdza. Ak neprídu ľudia ani na druhý pokus, končíte.'],'Poďme na to');
 }
 const askNew=()=>modal('Začať odznova?',['Rozohraná hra sa prepíše.'],'Začať novú hru',newGame,'Nechať rozohranú');
@@ -148,7 +158,10 @@ function takeNotes(){
     else if(k===8)log('Údržbár opravil: '+DEV[a][0]+'.');
     else if(k===9)log(STAFF[a][0]+' odchádza, nebolo na výplatu.');
     else if(k===10)log('🏆 '+(a===0?'Čistý dom: +500 €.':'Dobrý dom: +1 000 €.'));
-    else if(k===11||k===12)modal(k===11?'Cieľ splnený! 🎉':'Cieľ nesplnený',[k===11?'Zateplený dom, rozumný dlh a susedia, čo sa ešte zdravia.':'Termín uplynul. Hrať sa dá ďalej.'],'Pokračovať');
+    else if(k===12)fired=true;
+    else if(k===15)log('💧 '+who(a)+' vytopil'+(S.flats[a].female?'a':'')+' byt pod sebou. '+who(b)+' chytá vodu do hrncov.');
+    else if(k===16)log('⚖ '+who(b)+' vyhral'+(S.flats[b].female?'a':'')+' súd. Dom zaplatil za vytopenie.');
+    else if(k===11)modal('Všetkých 6 bodov splnených! 🎉',['Výťah jazdí, strecha netečie a dom má novú fasádu. Na schôdzi vám dokonca zatlieskali.','Môžete hrať ďalej, ako dlho chcete.'],'Pokračovať');
     else if(k===13)log('✉ '+who(a)+' má požiadavku: '+REQ[b][0]+'.');
     else if(k===14)log(who(a)+' už nečaká: '+REQ[b][0]+'. Urazil'+(S.flats[a].female?'a':'')+' sa.');
   }
@@ -171,18 +184,31 @@ function act(what,arg){
       ()=>DEV[arg][0]+': opravené.',()=>STAFF[arg][0]+(S.hired[arg]?' nastupuje.':' končí.'),()=>'Príspevok je '+S.fee+' € za byt.',
       ()=>'Banka poslala 5 000 €.',()=>'Splatené. Banka je dojatá.',()=>'V schránke: '+got.map(q=>REQ[q.kind][0]).join(', ')+'.',
       ()=>S.requests.some(q=>q.id===arg&&q.state===2)?'Je to na programe schôdze.':'Na programe to nie je.',
-      ()=>S.agenda.includes(arg%10)?'Je to na programe schôdze.':'Na programe to nie je.'][what]();
-    toast(msg);if([0,3,6,7,12].includes(what))log(msg);
+      ()=>S.agenda.includes(arg%10)?'Je to na programe schôdze.':'Na programe to nie je.',
+      ()=>CONTRACT[arg][0]+(S.contracts[arg]?': platí.':': zrušené.')+' Mesačne teraz '+(S.net<0?'−':'+')+eur(Math.abs(S.net))+'.',
+      ()=>['Vinník platí a tvári sa, že za to môže práčka.','Fond zaplatil 800 € a susedia sa zasa zdravia.','Poisťovňa zaplatila. Áno, naozaj.'][arg]][what]();
+    toast(msg);if([0,3,6,7,12,15,16].includes(what))log(msg);
   }
   save();render();bubbleTime=0;
 }
 // ---------- čo teraz ----------
+const when=n=>{const m=S.month+n;return MONTHS[m%12]+' '+(2027+Math.floor(m/12));};
+const signed=v=>'<span class="'+(v<0?'minus':'plus')+'">'+(v<0?'−':'+')+eur(Math.abs(v))+'</span>';
+const line=(l,v,c)=>'<div class="sum '+(c||'')+'"><span>'+l+'</span>'+(typeof v==='number'?signed(v):v)+'</div>';
+const ORDER=[1,0,3,4,5,2]; // odporúčané poradie: lacné a zarábajúce najprv
+const committed=()=>S.agenda.reduce((n,i)=>n+PROJ[i][1],0);
+const nextProject=()=>ORDER.find(i=>!S.done[i]&&!S.agenda.includes(i));
+const bestEntrance=()=>[0,1,2,3].map(e=>[S.flats.filter(a=>a.e===e).reduce((n,a)=>n+a.sym,0),e]).sort((a,b)=>b[0]-a[0])[0][1];
+const projArg=i=>i+10*(i===4?bestEntrance():0);
+const goalLeft=()=>S.deadline-S.month;
 const toMeeting=()=>S.retry?1:6-S.month%6;
 const needed=()=>S.retry?17:28;
 const expected=()=>Math.round(S.flats.reduce((n,a)=>n+Math.max(.02,Math.min(.95,a.sym/100*.8+S.poster/100+(a.cake?S.cake/100:0))),0));
 function tasks(){
   const T=[],m=toMeeting(),add=(hot,t,why,label,a,v,s)=>T.push({hot,t,why,label,a,v,s});
   const ap=S.ap>0;
+  if(S.flood){const f=S.flood;T.push({hot:1,t:'💧 '+who(f.up)+' vytopil'+(S.flats[f.up].female?'a':'')+' suseda!',why:'O poschodie nižšie kvapká zo stropu ('+who(f.down)+', '+addr(f.down)+'). Ak to nevyriešite do '+f.left+' mes., pôjde na súd a dom zaplatí 1 500 €.',
+    label:f.insured?'Poistka · 100 €':'Zaplatiť z fondu · 800 €',a:16,v:f.insured?2:1,more:[['Nech zaplatí vinník · 1 akcia (urazí sa)',16,0]]});}
   if(ap)S.devices.forEach((d,i)=>{if(d[1]&&S.fund>=DEV[i][1]&&!(S.hired[0]&&S.month>0))add(1,'Pokazené: '+DEV[i][0].toLowerCase(),'Kým to neopravíte, susedia sa každý mesiac hnevajú viac.','Opraviť za '+eur(DEV[i][1]),7,i);});
   if(m<=2&&ap&&S.poster<30)add(expected()<needed(),'Schôdza je '+(m===1?'o mesiac':'o 2 mesiace'),'Čakáme asi '+expected()+' ľudí, treba aspoň '+needed()+'. Pozvánka pridá ďalších.','Vyvesiť pozvánku',1,0);
   if(m===1&&!S.cake&&S.fund>=150)add(0,'Pohostite susedov','Káva a koláče pritiahnu ľudí na schôdzu.','Kúpiť za 150 €',5,0);
@@ -190,13 +216,18 @@ function tasks(){
   const waiting=S.requests.filter(q=>q.state===0).length;
   if(ap&&waiting)add(0,'V schránke '+(waiting===1?'je 1 požiadavka':'sú požiadavky ('+waiting+')'),'Susedia niečo chcú. Rozumné to nebude.','Vybrať schránku',12,0);
   const onList=S.requests.filter(q=>q.state===2).length;
-  if(onList<3)S.requests.filter(q=>q.state===1&&REQ[q.kind][1]<=(S.done[5]?S.fund/3:1200)&&REQ[q.kind][1]<S.fund).slice(0,1).forEach(q=>add(0,REQ[q.kind][0],who(q.flat)+' to chce. Rozhodne schôdza, cena '+eur(REQ[q.kind][1])+'.','Dať na program schôdze',13,q.id));
-  if(!S.done[5]&&!S.agenda.includes(5)&&S.agenda.length<3){
-    if(S.fund>=30000)add(1,'Máte na zateplenie!','Je to váš hlavný cieľ. Dom dostane aj novú fasádu.','Dať na program schôdze',14,5);
-    else if(m===1&&S.month>10&&S.fund+25000-S.loan>=30000)add(0,'Na zateplenie chýba '+eur(30000-S.fund),'Je to váš hlavný cieľ. Dlh môže byť najviac 25 000 €.','Požičať 5 000 €',10,0);
+  if(onList<3)S.requests.filter(q=>q.state===1&&REQ[q.kind][1]<=(S.won?S.fund/3:900)&&REQ[q.kind][1]<S.fund).slice(0,1).forEach(q=>add(0,REQ[q.kind][0],who(q.flat)+' to chce. Rozhodne schôdza, cena '+eur(REQ[q.kind][1])+'.','Dať na program schôdze',13,q.id));
+  const np=S.won?undefined:nextProject();
+  if(np!==undefined&&S.agenda.length<3){
+    const lack=PROJ[np][1]+committed()+500-S.fund;
+    if(lack<=0)add(1,'Na programe chýba: '+PROJ[np][0],'Je to jeden zo 6 bodov, ktoré musíte splniť, a vo fonde na to máte.','Dať na program · '+eur(PROJ[np][1]),14,projArg(np));
+    else if(m===1&&S.loan+lack<=40000&&S.net-lack/100>=100)add(0,PROJ[np][0]+': chýba '+eur(lack),'Bez úveru to na túto schôdzu nestihnete. Úrok je 50 € mesačne za každých 5 000 €.','Požičať 5 000 €',10,0);
   }
-  if(S.done[5])for(const i of[0,1,2,3])if(!S.done[i]&&!S.agenda.includes(i)&&S.agenda.length<3&&S.fund>=PROJ[i][1]+3000){add(0,PROJ[i][0],'Vo fonde na to máte.','Dať na program ('+eur(PROJ[i][1])+')',14,i);break;}
-  if(S.done[5]&&S.loan>0&&S.fund>=9000)add(0,'Splaťte časť úveru','Dlhujete '+eur(S.loan)+' a platíte úroky.','Splatiť 5 000 €',11,0);
+  if(!S.won&&S.fee<30&&S.avg>=52)add(0,'Mesačne pribudne len '+eur(S.net),'Na všetky body treba ešte '+eur(PROJ.reduce((n,p,i)=>n+(S.done[i]?0:p[1]),0))+'. Susedia sú spokojní, vyšší príspevok znesú.','Zvýšiť príspevok na '+(S.fee+5)+' €',9,S.fee+5);
+  if(!S.won&&!S.contracts[1]&&S.avg>=50)add(0,'Ponuka: reklama na párky','Obrí párok na bočnej stene vynáša 250 € mesačne. Krása to nebude.','Prenajať stenu',15,1);
+  if(!S.contracts[0]&&S.fund>3000&&!S.flood)add(0,'Dom nie je poistený','Keď niekto vytopí suseda, bez poistky zaplatíte 800 €.','Poistiť za 120 €/mes.',15,0);
+  if(S.net<0)T.push({hot:1,t:'Fond sa každý mesiac zmenšuje',why:'Mesačne strácate '+eur(-S.net)+'.',label:'Pozrieť peniaze',tab:3});
+  if(S.won&&S.loan>0&&S.fund>=9000)add(0,'Splaťte časť úveru','Dlhujete '+eur(S.loan)+' a platíte úroky.','Splatiť 5 000 €',11,0);
   if(ap){
     const sus=S.flats.findIndex(a=>a.suspected);
     if(sus>=0)add(0,'Koľko ľudí tam býva?',who(sus)+' ('+addr(sus)+') hlási '+S.flats[sus].reported+' os., ale vodomer tvrdí iné. Ostatní za nich doplácajú.','Preveriť byt',6,sus,sus);
@@ -225,6 +256,7 @@ function month(){
       notes.over?'Nesedí '+notes.wrong+' bytov. Za iných dopláca '+notes.over+' bytov, najviac '+eur(notes.max)+'. Hnevajú sa na vás.':'Nikto nedopláca za druhého. Susedia tomu nechcú veriť.'],'Rozumiem');
   }
   if(meet)meeting();
+  if(fired){fired=false;modal('Odvolali vás',['Termín uplynul a splnených je len '+S.done.filter(Boolean).length+' zo 6 bodov schôdze.','Chýba: '+SHORT.filter((n,i)=>!S.done[i]).join(', ')+'.','Novým správcom sa stáva pán z prízemia, čo všetko vie najlepšie.'],'Nová hra',newGame);}
   save();render();
 }
 function meeting(){
@@ -247,23 +279,27 @@ function meeting(){
 const TABS=['Úlohy','Schôdza','Dom','Peniaze','Hra'];
 function btn(label,what,arg,cls,off){return '<button class="'+(cls||'')+'" '+(off?'disabled':'')+' data-a="'+what+'" data-v="'+(arg===undefined?'':arg)+'">'+label+'</button>';}
 function bar(v){return '<div class="bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';}
+function staffButtons(){return STAFF.map((s,i)=>btn((S.hired[i]?'☑ ':'☐ ')+s[0]+' −'+s[2]+' €/mes.<br><small style="color:inherit">'+s[1]+'</small>',8,i,S.hired[i]?'':'sec')).join('');}
 function render(){
   if(!S)return;dirty=false;
   $('date').textContent=MONTHS[S.month%12]+' '+(2027+Math.floor(S.month/12))+' · '+SEASONS[season()];
   $('fund').textContent=S.fund.toLocaleString('sk');$('avg').textContent=S.avg;$('ap').textContent='●'.repeat(S.ap)+'○'.repeat(3-S.ap);
+  $('goal').textContent=S.done.filter(Boolean).length+'/6';
+  $('step').textContent='Ukončiť mesiac ⏭';$('step').className=S.ap?'wait':'';
   $('tabs').innerHTML=TABS.map((t,i)=>'<button class="'+(i===tab?'':'sec')+'" data-t="'+i+'">'+t+'</button>').join('');
   let h='';
   if(tab===0){
     const T=tasks();
-    h='<small>Cieľ do 12/2029: stav domu '+S.rating+'/600 '+(S.rating>=600?'✓':'')+' · zateplenie '+(S.done[5]?'✓':'✗')+' · dlh '+eur(S.loan)+(S.loan<=25000?' ✓':' ✗')+'</small>'
-     +'<div style="margin-top:8px"><b>'+(S.ap?'Čo teraz':'Akcie ste minuli')+'</b></div>'
-     +T.slice(0,3).map(t=>'<div class="task'+(t.hot?' hot':'')+'"><b>'+t.t+'</b><br><small>'+t.why+'</small><button data-a="'+t.a+'" data-v="'+t.v+'"'+(t.s===undefined?'':' data-s="'+t.s+'"')+'>'+t.label+([0,1,6,7,12].includes(t.a)?' · 1 akcia':'')+'</button></div>').join('')
-     +(S.ap?'':'<div><small>Na ďalšie obchôdzky musíte počkať do budúceho mesiaca.</small></div>');
+    h=(S.won?'<b>🎯 Všetkých 6 bodov je splnených!</b><br><small>Hrajte ďalej, ako dlho chcete.</small>'
+      :'<b>🎯 Splňte všetkých 6 bodov schôdze</b><div class="goal">'+SHORT.map((n,i)=>'<span>'+(S.done[i]?'✅ ':S.agenda.includes(i)?'🗳 ':'⬜ ')+n+'</span>').join('')+'</div><small>Zostáva '+goalLeft()+' mes. (do schôdze: '+when(goalLeft())+'). Inak vás odvolajú.</small>')
+     +'<div style="margin-top:8px"><b>'+(S.ap?'Čo teraz':'Akcie ste minuli, ukončite mesiac hore')+'</b></div>'
+     +T.slice(0,3).map(t=>'<div class="task'+(t.hot?' hot':'')+'"><b>'+t.t+'</b><br><small>'+t.why+'</small><button '+(t.tab?'data-t="'+t.tab+'"':'data-a="'+t.a+'" data-v="'+t.v+'"'+(t.s===undefined?'':' data-s="'+t.s+'"'))+'>'+t.label+([0,1,6,7,12].includes(t.a)?' · 1 akcia':'')+'</button>'+(t.more||[]).map(x=>'<button class="sec" data-a="'+x[1]+'" data-v="'+x[2]+'">'+x[0]+'</button>').join('')+'</div>').join('')
+     +(S.ap?'':'');
   }else if(tab===1){
     h='<div>Schôdza je <b>'+(toMeeting()===1?'o mesiac':'o '+toMeeting()+' mes.')+'</b>. Čakáme asi <b>'+expected()+'</b> ľudí, treba '+needed()+'.</div>'
      +btn('Vyvesiť pozvánku · 1 akcia',1,0,'',S.poster>=30||!S.ap)+btn('Káva a koláče · 150 €',5,0,'',S.cake>0)
      +'<div class="row"><b>O čom sa bude hlasovať</b> <small>najviac 3 projekty</small></div>'+PROJ.map((p,i)=>{const on=S.agenda.includes(i);
-      return btn((S.done[i]?'✓ ':on?'☑ ':'☐ ')+p[0]+' – '+eur(p[1]),14,i+10*(sel<0?0:S.flats[sel].e),on?'':'sec',S.done[i]);}).join('')
+      return btn((S.done[i]?'✓ ':on?'☑ ':'☐ ')+p[0]+' – '+eur(p[1])+(S.done[i]?'':'<br><small style="color:inherit">za by bolo asi '+S.support[i]+' %'+(S.fund<p[1]?' · chýba '+eur(p[1]-S.fund):'')+'</small>'),14,projArg(i),on?'':'sec',S.done[i]);}).join('')
      +'<div class="row"><b>Požiadavky obyvateľov</b> <small>najviac 3</small></div>';
     const got=S.requests.filter(q=>q.state>0);
     h+=got.map(q=>btn((q.state===2?'☑ ':'☐ ')+REQ[q.kind][0]+' – '+eur(REQ[q.kind][1])+'<br><small style="color:inherit">'+who(q.flat)+'</small>',13,q.id,q.state===2?'':'sec')).join('')
@@ -271,18 +307,29 @@ function render(){
   }else if(tab===2){
     h=DEV.map((d,i)=>{const [c,b]=S.devices[i];return '<div class="row">'+(b?'⚠ ':'')+'<b>'+d[0]+'</b> '+c+' %'+bar(c)+btn('Opraviť – '+eur(d[1])+' · 1 akcia',7,i,'sec',!S.ap||(!b&&c>=90))+'</div>';}).join('')
      +'<div class="row">Čistota '+S.clean+' %'+bar(S.clean)+'</div>'
-     +STAFF.map((s,i)=>btn((S.hired[i]?'☑ ':'☐ ')+s[0]+' – '+s[2]+' €/mes.<br><small style="color:inherit">'+s[1]+'</small>',8,i,S.hired[i]?'':'sec')).join('')
+     +staffButtons()
      +btn('Domový poriadok: nočný kľud · 200 €',4,0,'sec',S.rules);
   }else if(tab===4){
     h='<b>Ukladanie</b><br><small>'+(saveOk?'Hra sa ukladá sama po každom kroku, len v tomto prehliadači.':'⚠ Tento prehliadač hru neuloží. Pred odchodom si skopírujte kód.')+'</small>'
      +'<button class="sec" data-g="code">Zobraziť kód uloženej hry</button><button class="sec" data-g="load">Načítať hru z kódu</button><button class="sec" data-g="new">Začať novú hru</button>';
   }else{
-    h='<b>Príspevok do fondu</b>: '+S.fee+' € za byt'+btn('+5 € (viac peňazí, viac reptania)',9,S.fee+5,'sec',S.fee>=50)+btn('−5 €',9,S.fee-5,'sec',S.fee<=10)
-     +'<div class="row"><b>Úver</b>: '+eur(S.loan)+' <small>úrok 1 % mesačne</small>'+btn('Požičať 5 000 €',10,0,'sec',S.loan>=40000)+btn('Splatiť 5 000 €',11,0,'sec',!S.loan)+'</div>'
-     +'<div class="row"><b>Minulý mesiac</b><br>Príspevky +'+eur(S.fin[0])+'<br>Výnosy projektov +'+eur(S.fin[1])+'<br>Mzdy −'+eur(S.fin[2])+'<br>Úroky −'+eur(S.fin[3])+'</div>'
-     +'<div class="row"><b>Cieľ do decembra 2029</b><br>Dom aspoň 600 ('+S.rating+')<br>Zateplenie '+(S.done[5]?'✓':'✗')+'<br>Dlh najviac 25 000 €</div>';
+    const total=k=>S.hist.concat([S.now]).slice(-12).reduce((n,l)=>n+l[k],0), months=Math.min(12,S.hist.length+1);
+    let run=S.fund;
+    h='<div class="sum" style="font-size:17px"><b>Vo fonde</b><b>'+eur(S.fund)+'</b></div>'
+     +line('Každý mesiac',S.net)+(S.loan?line('Dlh v banke','<span class="minus">'+eur(S.loan)+'</span>'):'')
+     +'<div class="row"><b>Čo sa opakuje každý mesiac</b>'+line('Príspevky (56 × '+S.fee+' €)',56*S.fee)+(S.income?line('Výnosy projektov',S.income):'')
+       +CONTRACT.map((c,i)=>S.contracts[i]?line(c[0],CONTRACT_SUM[i]):'').join('')+STAFF.map((x,i)=>S.hired[i]?line(x[0],-x[2]):'').join('')+(S.loan?line('Úroky',-Math.floor(S.loan/100)):'')+line('Spolu',S.net,'t')+'</div>'
+     +(S.won?'':'<div class="row"><b>Kedy na čo našetríte</b> <small>v odporúčanom poradí</small>'+ORDER.filter(i=>!S.done[i]).map(i=>{run-=PROJ[i][1];
+        const n=run>=0?0:S.net>0?Math.ceil(-run/S.net):Infinity;
+        return line(SHORT[i]+' '+eur(PROJ[i][1]),n===0?'<span class="plus">máte</span>':n>goalLeft()?'<span class="minus">nestihnete</span>':'<span>'+when(n)+'</span>');}).join('')
+        +'<small>Ak svieti „nestihnete“, zvýšte príjmy, znížte výdavky alebo si požičajte.</small></div>')
+     +'<div class="row"><b>Príspevok: '+S.fee+' € za byt</b>'+btn('+5 € → fond +280 €/mes., nálada klesá rýchlejšie',9,S.fee+5,'sec',S.fee>=50)+btn('−5 € → fond −280 €/mes., nálada sa zlepší',9,S.fee-5,'sec',S.fee<=10)+'</div>'
+     +'<div class="row"><b>Zmluvy</b>'+CONTRACT.map((c,i)=>btn((S.contracts[i]?'☑ ':'☐ ')+c[0]+' '+(CONTRACT_SUM[i]<0?'−':'+')+Math.abs(CONTRACT_SUM[i])+' €/mes.<br><small style="color:inherit">'+c[1]+'</small>',15,i,S.contracts[i]?'':'sec')).join('')+'</div>'
+     +'<div class="row"><b>Zamestnanci</b>'+staffButtons()+'</div>'
+     +'<div class="row"><b>Úver: '+eur(S.loan)+'</b> <small>najviac 40 000 €, úrok 1 % mesačne</small>'+btn('Požičať 5 000 € (úrok 50 €/mes.)',10,0,'sec',S.loan>=40000)+btn('Splatiť '+eur(Math.min(5000,S.loan||5000)),11,0,'sec',!S.loan||S.fund<Math.min(5000,S.loan))+'</div>'
+     +'<div class="row"><b>Účtovná kniha</b> <small>'+(months===1?'tento mesiac':'posledných '+months+' mes.')+'</small>'+(LEDGER.map((l,k)=>total(k)?line(l,total(k)):'').join('')||'<br><small>Zatiaľ sa nič neminulo.</small>')+line('Zmena fondu',LEDGER.reduce((n,l,k)=>n+total(k),0),'t')+'</div>';
   }
-  $('tab').innerHTML=h+(tab===4?'':'<button id="step" class="go">'+(S.ap?'Ukončiť mesiac':'Ďalší mesiac')+' ⏭</button>');
+  $('tab').innerHTML=h;
   if(sel<0){$('info').innerHTML='';return;}
   const a=S.flats[sel], mine=S.requests.filter(q=>q.flat===sel);
   $('info').innerHTML='<b>'+who(sel)+'</b><br>'+addr(sel)+'<br>'+TYPES[a.type]+(a.grumpy?' · mrzutý typ':'')+(a.cake?' · miluje koláče':'')
@@ -336,6 +383,8 @@ for(let e=0;e<4;e++)for(let f=0;f<7;f++)for(let k=0;k<2;k++){
   box(1.9,.15,1.2,lam(0xbfb8a8),x,y+.08,4.6);
 }
 box(20.4,.6,8.4,roofMat,0,H+.3,0);
+const wet=box(1.5,2.2,.06,new THREE.MeshBasicMaterial({color:0x3a9bdc,transparent:true,opacity:.75}),0,0,4.12);wet.visible=false;
+const banner=new THREE.Group();scene.add(banner);{box(.2,5,7,lam(0xffe066),10.1,14,0,banner);const w=cyl(.8,.8,5,lam(0xc0563b),10.5,14,0,banner);w.rotation.x=Math.PI/2;for(const z of[-2.5,2.5])ball(.8,lam(0xc0563b),10.5,14,z,banner);}
 const snowCap=box(20.6,.25,8.6,lam(0xffffff),0,H+.7,0);
 const solar=box(8,.15,4,lam(0x1d3f7a),-5,H+.95,0);
 const selBox=box(1.9,1.9,.1,new THREE.MeshBasicMaterial({color:0xffe066,wireframe:true}),0,0,4.3);selBox.visible=false;
@@ -370,6 +419,7 @@ function paint(){
   solar.visible=S.done[3];roofMat.color.setHex(S.done[2]?0x8b3a3a:0x555b60);
   facade.forEach((m,e)=>m.color.setHex(S.facade<0?(S.done[5]?0xf4ecd0:0xe8d9a8):FAC[S.facade][1][e%FAC[S.facade][1].length]));
   winMat.forEach((m,i)=>m.color.setHSL(S.flats[i].sym/100*.33,.7,.6));
+  banner.visible=S.contracts[1];wet.visible=!!S.flood;if(S.flood)wet.position.set(wins[S.flood.down].position.x,wins[S.flood.down].position.y+1.4,4.12);
   selBox.visible=sel>=0;if(sel>=0)selBox.position.set(wins[sel].position.x,wins[sel].position.y,4.3);
 }
 let th=.6,ph=1.2,dist=innerWidth<820?80:56;const ptr=new Map();let moved=0,pinch=0;
@@ -400,7 +450,8 @@ function newBubbles(){
   $('bubbles').innerHTML='';bubbles=[];
   if(Math.cos(th)<.35||modals.length)return;
   const put=(i,t,c)=>{const d=document.createElement('div');d.className=c;d.textContent=t;$('bubbles').append(d);bubbles.push([d,wins[i],c?0:1]);};
-  S.flats.forEach((a,i)=>{if(a.suspected)put(i,'🔎','badge');else if(S.requests.some(q=>q.flat===i&&q.state===0))put(i,'✉️','badge');});
+  if(S.flood){put(S.flood.up,'🛁','badge');put(S.flood.down,'💧','badge');}
+  S.flats.forEach((a,i)=>{if(S.flood&&(i===S.flood.up||i===S.flood.down))return;if(a.suspected)put(i,'🔎','badge');else if(S.requests.some(q=>q.flat===i&&q.state===0))put(i,'✉️','badge');});
   const bad=S.flats.map((a,i)=>i).filter(i=>S.flats[i].thought>0&&S.flats[i].thought<9);
   if(bad.length&&innerWidth>=820){const i=bad[Math.floor(Math.random()*bad.length)];put(i,THOUGHT[S.flats[i].thought],'');}
 }

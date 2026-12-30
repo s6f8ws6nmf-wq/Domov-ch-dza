@@ -51,6 +51,8 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 11: R = G->RepayLoan(); break;
 	case 12: R = G->CollectRequests(); break;
 	case 13: G->ToggleRequest(Arg); break;
+	case 15: R = G->SetContract(static_cast<Contract>(Arg), !G->Contracts[Arg]); break;
+	case 16: R = G->ResolveFlood(static_cast<FloodFix>(Arg)); break;
 	case 14: G->ToggleAgenda(static_cast<Project>(Arg % 10), Arg / 10); break;
 	}
 	return static_cast<int>(R);
@@ -69,6 +71,15 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 		+ ",\"loggia\":" + N(g.LoggiaEntrance)
 		+ ",\"fin\":[" + N(g.LastFinances.Fees) + "," + N(g.LastFinances.ProjectIncome) + ","
 		+ N(g.LastFinances.Wages) + "," + N(g.LastFinances.Interest) + "]";
+	auto Book = [](const Ledger& L) { return List(L, [](int V) { return N(V); }); };
+	S += ",\"deadline\":" + N(g.Deadline) + ",\"won\":" + B(g.Won) + ",\"net\":" + N(g.MonthlyNet())
+		+ ",\"contracts\":" + List(g.Contracts, [](bool D) { return std::string(B(D)); })
+		+ ",\"now\":" + Book(g.ThisMonth) + ",\"hist\":" + List(g.History, Book)
+		+ ",\"flood\":" + (g.Leak.Active ? "{\"up\":" + N(g.Leak.Upper) + ",\"down\":" + N(g.Leak.Lower)
+			+ ",\"left\":" + N(FloodPatience - (g.Month - g.Leak.Since)) + ",\"insured\":" + B(g.Leak.Insured) + "}" : std::string("null"));
+	std::string Votes;
+	for (int I = 0; I < ProjectCount; ++I) Votes += (I ? "," : "") + N(g.Support(static_cast<Project>(I)) * 100);
+	S += ",\"support\":[" + Votes + "]";
 	S += ",\"done\":" + List(g.Done, [](bool D) { return std::string(B(D)); });
 	S += ",\"built\":" + List(g.Built, [](bool D) { return std::string(B(D)); });
 	S += ",\"hired\":" + List(g.Hired, [](bool D) { return std::string(B(D)); });

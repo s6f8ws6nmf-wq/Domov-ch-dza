@@ -2,6 +2,8 @@
 #include "Core/PanelakSim.h"
 
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 using namespace panelak;
@@ -216,6 +218,83 @@ int main()
 		Everyone(G, 100);
 		G.RunMeeting();
 		EXPECT(G.Cleanliness == 45);
+	}
+	{
+		// ciel: vsetky projekty vyhra, inak odvolanie v termine
+		for (int Case = 0; Case < 2; ++Case)
+		{
+			Game G(30);
+			G.Month = G.Deadline - 2;
+			for (bool& D : G.Done) D = true;
+			if (Case) G.Done[2] = false;
+			for (int M = 0; M < 2; ++M) { Everyone(G, 100); G.AdvanceMonth(); }
+			EXPECT(G.Won == (Case == 0) && G.Over == (Case == 1));
+			if (!Case) { G.Month = G.Deadline + 3; Everyone(G, 100); G.AdvanceMonth(); EXPECT(!G.Over); }
+		}
+	}
+	{
+		// vytopenie: tri sposoby riesenia a sud pri necinnosti
+		const int Up = Game::FlatIndex(1, 4, 1), Down = Game::FlatIndex(1, 3, 1);
+		Game G(31);
+		Everyone(G, 50);
+		G.StartFlood(Game::FlatIndex(1, 1, 0));
+		EXPECT(!G.Leak.Active);
+		G.StartFlood(Up);
+		EXPECT(G.Leak.Active && G.Leak.Lower == Down && G.Residents[Down].Sympathy == 38);
+		EXPECT(G.ResolveFlood(FloodFix::InsurancePays) == ActionResult::NothingToDo);
+		EXPECT(G.ResolveFlood(FloodFix::CulpritPays) == ActionResult::Ok && G.ActionPoints == 2);
+		EXPECT(G.Residents[Up].Sympathy == 38 && G.Residents[Down].Sympathy == 52 && G.Fund == 9000);
+		EXPECT(G.ResolveFlood(FloodFix::FundPays) == ActionResult::NothingToDo);
+		G.StartFlood(Up);
+		EXPECT(G.ResolveFlood(FloodFix::FundPays) == ActionResult::Ok && G.Fund == 8200);
+		G.SetContract(Contract::Insurance, true);
+		G.StartFlood(Up);
+		EXPECT(G.ResolveFlood(FloodFix::InsurancePays) == ActionResult::Ok && G.Fund == 8100);
+		G.StartFlood(Up);
+		G.Turnover(Down);
+		EXPECT(!G.Leak.Active);
+		G.StartFlood(Up);
+		G.Leak.Since = -10;
+		Everyone(G, 100);
+		G.Notes.clear();
+		G.AdvanceMonth();
+		bool Settled = false;
+		for (const Note& X : G.Notes)
+			if (X.Kind == NoteKind::FloodCourt || X.Kind == NoteKind::Sold) Settled = true;
+		EXPECT(Settled && !G.Leak.Active);
+	}
+	{
+		// uctovna kniha sedi s fondom a odhad s pravidelnym pohybom
+		Game G(32);
+		int Before = G.Fund;
+		G.SetContract(Contract::Banner, true);
+		G.SetStaff(Staff::Cleaner, true);
+		EXPECT(G.MonthlyNet() == 1120 + 250 - 400);
+		for (int M = 0; M < 40 && !G.Over; ++M)
+		{
+			Everyone(G, 80);
+			if (M % 5 == 0) G.TakeLoan();
+			G.Repair(static_cast<Device>(M % DeviceCount));
+			G.ToggleAgenda(static_cast<Project>(M % ProjectCount), 0);
+			int Sum = 0;
+			for (int V : G.ThisMonth) Sum += V;
+			EXPECT(Before + Sum == G.Fund);
+			Before = G.Fund;
+			G.AdvanceMonth();
+			EXPECT(G.History.size() <= 12);
+		}
+		const double P = G.Support(Project::Roof);
+		EXPECT(P >= 0 && P <= 1);
+	}
+	{
+		// hra ulozena starsou verziou sa stale nacita
+		std::ifstream File(TEST_DIR "/save_v1.txt");
+		const std::string Old((std::istreambuf_iterator<char>(File)), std::istreambuf_iterator<char>());
+		Game G(1);
+		EXPECT(G.Load(Old));
+		EXPECT(G.Month == 10 && G.Loan > 0 && G.Deadline == GoalMonth && !G.Won);
+		Game H(2);
+		EXPECT(H.Load(G.Save()) && H.Month == 10);
 	}
 	// ulozena hra pokracuje presne tak ako povodna
 	for (std::uint32_t Seed = 0; Seed < 60; ++Seed)

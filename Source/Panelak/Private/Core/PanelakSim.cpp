@@ -162,7 +162,7 @@ ActionResult Game::HelpSenior(int Flat)
 	if (R.Type != ResidentType::Senior) return ActionResult::NotSenior;
 	if (R.Helped) return ActionResult::AlreadyDone;
 	if (Fund < 300) return ActionResult::NoMoney;
-	Fund -= 300;
+	Book(Money::Care, -300);
 	R.Helped = true;
 	R.Sympathy = Clamp100(R.Sympathy + 8);
 	R.Tension = Clamp100(R.Tension - 15);
@@ -174,7 +174,7 @@ ActionResult Game::HouseRules()
 	if (Over) return ActionResult::GameOver;
 	if (Rules) return ActionResult::AlreadyDone;
 	if (Fund < 200) return ActionResult::NoMoney;
-	Fund -= 200;
+	Book(Money::Care, -200);
 	Rules = true;
 	for (Resident& R : Residents)
 		if (R.Type == ResidentType::Young) R.Sympathy = Clamp100(R.Sympathy - 2);
@@ -186,7 +186,7 @@ ActionResult Game::Coffee()
 	if (Over) return ActionResult::GameOver;
 	if (CakeBonus > 0) return ActionResult::AlreadyDone;
 	if (Fund < 150) return ActionResult::NoMoney;
-	Fund -= 150;
+	Book(Money::Care, -150);
 	CakeBonus = 20;
 	for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy + 2);
 	return ActionResult::Ok;
@@ -234,7 +234,7 @@ ActionResult Game::Repair(Device Which)
 	if (ActionPoints < 1) return ActionResult::NoActionPoints;
 	if (Fund < RepairCost(Which)) return ActionResult::NoMoney;
 	--ActionPoints;
-	Fund -= RepairCost(Which);
+	Book(Money::Repairs, -RepairCost(Which));
 	Restore(Which, 45);
 	return ActionResult::Ok;
 }
@@ -260,7 +260,7 @@ ActionResult Game::TakeLoan()
 	if (Over) return ActionResult::GameOver;
 	if (Loan + LoanStep > MaxLoan) return ActionResult::LoanLimit;
 	Loan += LoanStep;
-	Fund += LoanStep;
+	Book(Money::LoanIn, LoanStep);
 	return ActionResult::Ok;
 }
 
@@ -271,8 +271,113 @@ ActionResult Game::RepayLoan()
 	if (Amount == 0) return ActionResult::NothingToDo;
 	if (Fund < Amount) return ActionResult::NoMoney;
 	Loan -= Amount;
-	Fund -= Amount;
+	Book(Money::LoanOut, -Amount);
 	return ActionResult::Ok;
+}
+
+void Game::Book(Money What, int Amount)
+{
+	Fund += Amount;
+	ThisMonth[static_cast<int>(What)] += Amount;
+}
+
+int Game::ContractAmount(Contract Which)
+{
+	static const int Amounts[ContractCount] = {-120, 250, 180};
+	return Amounts[static_cast<int>(Which)];
+}
+
+ActionResult Game::SetContract(Contract Which, bool Active)
+{
+	if (Over) return ActionResult::GameOver;
+	bool& Current = Contracts[static_cast<int>(Which)];
+	if (Current == Active) return ActionResult::NothingToDo;
+	Current = Active;
+	return ActionResult::Ok;
+}
+
+int Game::MonthlyNet() const
+{
+	int Net = FlatCount * Fee + Income - Loan / 100;
+	for (int I = 0; I < StaffCount; ++I)
+		if (Hired[I]) Net -= Wage(static_cast<Staff>(I));
+	for (int I = 0; I < ContractCount; ++I)
+		if (Contracts[I]) Net += ContractAmount(static_cast<Contract>(I));
+	return Net;
+}
+
+int Game::ProjectsDone() const { return static_cast<int>(std::count(Done.begin(), Done.end(), true)); }
+
+double Game::Support(Project Which) const
+{
+	const bool Loggia = Which == Project::Loggia;
+	double Sum = 0;
+	int Voters = 0;
+	for (const Resident& R : Residents)
+	{
+		if (Loggia && R.Entrance != LoggiaEntrance) continue;
+		++Voters;
+		Sum += std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0);
+	}
+	return Voters ? Sum / Voters : 0.0;
+}
+
+void Game::StartFlood(int UpperFlat)
+{
+	if (Leak.Active || !IsFlat(UpperFlat) || Residents[UpperFlat].Floor < 2) return;
+	const Resident& Up = Residents[UpperFlat];
+	Leak = {true, UpperFlat, FlatIndex(Up.Entrance, Up.Floor - 1, Up.Flat), Month,
+		Contracts[static_cast<int>(Contract::Insurance)]};
+	Resident& Down = Residents[Leak.Lower];
+	Down.Sympathy = Clamp100(Down.Sympathy - 12);
+	Down.Tension = Clamp100(Down.Tension + 40);
+	Notes.push_back({NoteKind::Flooded, Leak.Upper, Leak.Lower});
+}
+
+ActionResult Game::ResolveFlood(FloodFix How)
+{
+	if (Over) return ActionResult::GameOver;
+	if (!Leak.Active) return ActionResult::NothingToDo;
+	Resident& Up = Residents[Leak.Upper];
+	Resident& Down = Residents[Leak.Lower];
+	if (How == FloodFix::CulpritPays)
+	{
+		// zadarmo, ale treba ho presvedcit a nikdy vam to nezabudne
+		if (ActionPoints < 1) return ActionResult::NoActionPoints;
+		--ActionPoints;
+		Up.Sympathy = Clamp100(Up.Sympathy - 12);
+		Up.Tension = Clamp100(Up.Tension + 15);
+	}
+	else
+	{
+		const bool Insurance = How == FloodFix::InsurancePays;
+		if (Insurance && !Leak.Insured) return ActionResult::NothingToDo;
+		const int Cost = Insurance ? FloodDeductible : FloodFundCost;
+		if (Fund < Cost) return ActionResult::NoMoney;
+		Book(Money::Damage, -Cost);
+		Up.Sympathy = Clamp100(Up.Sympathy + 3);
+	}
+	Down.Sympathy = Clamp100(Down.Sympathy + 14);
+	Down.Tension = Clamp100(Down.Tension - 35);
+	Leak.Active = false;
+	return ActionResult::Ok;
+}
+
+void Game::FloodTick()
+{
+	if (Leak.Active)
+	{
+		Resident& Down = Residents[Leak.Lower];
+		Down.Sympathy = Clamp100(Down.Sympathy - 5);
+		if (Month - Leak.Since < FloodPatience) return;
+		Book(Money::Damage, -std::min(Fund, FloodCourtCost));
+		Notes.push_back({NoteKind::FloodCourt, Leak.Upper, Leak.Lower});
+		Leak.Active = false;
+		return;
+	}
+	const DeviceState& Pipes = Devices[static_cast<int>(Device::Pipes)];
+	const double Chance = 0.05 + (Pipes.Condition < 50 ? 0.05 : 0.0) + (Pipes.Broken ? 0.1 : 0.0);
+	if (Roll() < Chance) StartFlood(FlatIndex(RollInt(Entrances), 2 + RollInt(Floors - 1), RollInt(FlatsPerFloor)));
 }
 
 int Game::Rating() const
@@ -315,7 +420,7 @@ void Game::HouseTick()
 		{
 			const Device Which = static_cast<Device>(I);
 			if (!Devices[I].Broken || Fund < RepairCost(Which) / 2) continue;
-			Fund -= RepairCost(Which) / 2;
+			Book(Money::Repairs, -RepairCost(Which) / 2);
 			Restore(Which, 35);
 			Notes.push_back({NoteKind::Repaired, I, -1});
 			break;
@@ -487,7 +592,7 @@ void Game::VoteRequests(Meeting& M, const std::vector<int>& Present)
 		const bool Pass = Yes * 2 > static_cast<int>(Present.size());
 		if (Pass)
 		{
-			Fund -= RequestCost(Kind);
+			Book(Money::Requests, -RequestCost(Kind));
 			ApplyRequestEffect(Kind);
 			Built[static_cast<int>(Kind)] = true;
 			for (Resident& R : Residents)
@@ -633,7 +738,7 @@ void Game::ApplyEvent(HouseEvent Which)
 		Residents[RollInt(FlatCount)].Sympathy -= 5;
 		break;
 	case HouseEvent::GreenGrant:
-		Fund += 500;
+		Book(Money::Gifts, 500);
 		break;
 	case HouseEvent::Cake:
 	{
@@ -760,6 +865,7 @@ void Game::Turnover(int Flat)
 	Residents[Flat].ReportedPersonMonths = Old.ReportedPersonMonths;
 	for (Resident& R : Residents)
 		R.Friends.erase(std::remove(R.Friends.begin(), R.Friends.end(), Flat), R.Friends.end());
+	if (Leak.Active && (Leak.Upper == Flat || Leak.Lower == Flat)) Leak.Active = false;
 	Requests.erase(std::remove_if(Requests.begin(), Requests.end(),
 		[Flat](const Request& Q) { return Q.Flat == Flat; }), Requests.end());
 	Notes.push_back({NoteKind::Sold, Flat, -1});
@@ -773,7 +879,18 @@ bool Game::AdvanceMonth()
 	if (Month % 12 == 0) SettleYear();
 	ActionPoints = ActionPointsPerMonth;
 	LastFinances = {FlatCount * Fee, Income, 0, 0};
-	Fund += LastFinances.Fees + LastFinances.ProjectIncome;
+	History.push_back(ThisMonth);
+	if (History.size() > 12) History.erase(History.begin());
+	ThisMonth = {};
+	Book(Money::Fees, LastFinances.Fees);
+	Book(Money::ProjectIncome, LastFinances.ProjectIncome);
+	for (int I = 0; I < ContractCount; ++I)
+	{
+		const int Amount = ContractAmount(static_cast<Contract>(I));
+		if (!Contracts[I]) continue;
+		if (Fund + Amount < 0) Contracts[I] = false;  // na poistku uz nie je
+		else Book(Amount < 0 ? Money::Insurance : Money::Rent, Amount);
+	}
 	for (int I = 0; I < StaffCount; ++I)
 	{
 		if (!Hired[I]) continue;
@@ -784,11 +901,11 @@ bool Game::AdvanceMonth()
 			Notes.push_back({NoteKind::StaffLeft, I, -1});
 			continue;
 		}
-		Fund -= Pay;
+		Book(Money::Wages, -Pay);
 		LastFinances.Wages += Pay;
 	}
 	LastFinances.Interest = Loan / 100;
-	if (Fund >= LastFinances.Interest) Fund -= LastFinances.Interest;
+	if (Fund >= LastFinances.Interest) Book(Money::Interest, -LastFinances.Interest);
 	else Loan += LastFinances.Interest;
 	HouseTick();
 	const Season Now = SeasonOf(Month);
@@ -797,6 +914,8 @@ bool Game::AdvanceMonth()
 	{
 		R.Sympathy -= R.Grumpy ? 0.8 : 0.2;
 		R.Sympathy += (Cleanliness - 50) / 100 - (Fee - DefaultFee) * 0.06;
+		if (Contracts[static_cast<int>(Contract::Banner)]) R.Sympathy -= 0.2;
+		if (Contracts[static_cast<int>(Contract::CellarBand)] && R.Floor <= 2) R.Tension = Clamp100(R.Tension + 5);
 		if (DeviceBroken(Device::Lift) && R.Entrance == 2 && R.Floor > 2)
 			R.Sympathy -= R.Type == ResidentType::Senior ? 1.5 : 0.8;
 		if (DeviceBroken(Device::Roof) && R.Floor == Floors) R.Sympathy -= Wet ? 2.0 : 0.8;
@@ -822,19 +941,25 @@ bool Game::AdvanceMonth()
 	if (Roll() < 0.15) Turnover(RollInt(FlatCount));
 	LifeTick();
 	RequestTick();
+	FloodTick();
 	NeighbourTick();
 	for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy);
 	const bool Meet = Month % 6 == 0 || Retry;
 	if (Meet) RunMeeting();
 	if (Month % 12 == 0)
 	{
-		if (Cleanliness >= 75) { Fund += 500; Notes.push_back({NoteKind::Award, 0, -1}); }
-		if (Rating() >= 700) { Fund += 1000; Notes.push_back({NoteKind::Award, 1, -1}); }
+		if (Cleanliness >= 75) { Book(Money::Gifts, 500); Notes.push_back({NoteKind::Award, 0, -1}); }
+		if (Rating() >= 700) { Book(Money::Gifts, 1000); Notes.push_back({NoteKind::Award, 1, -1}); }
 	}
-	if (Month == GoalMonth && !Over)
+	if (!Over && !Won && ProjectsDone() == ProjectCount)
 	{
-		Won = Rating() >= GoalRating && Done[static_cast<int>(Project::Insulation)] && Loan <= GoalMaxDebt;
-		Notes.push_back({Won ? NoteKind::GoalWon : NoteKind::GoalMissed, -1, -1});
+		Won = true;
+		Notes.push_back({NoteKind::GoalWon, -1, -1});
+	}
+	if (!Over && !Won && Month >= Deadline)
+	{
+		Over = true;  // body schodze nie su splnene, spravcu odvolaju
+		Notes.push_back({NoteKind::GoalMissed, -1, -1});
 	}
 	return Meet;
 }
@@ -897,7 +1022,7 @@ Meeting Game::RunMeeting()
 			M.Votes.push_back({Which, VoteOutcome::Rejected, Yes});
 			continue;
 		}
-		Fund -= P.Cost;
+		Book(Money::Projects, -P.Cost);
 		Done[static_cast<int>(Which)] = true;
 		Income += P.Income;
 		if (Which == Project::Lift) Restore(Device::Lift, 100);

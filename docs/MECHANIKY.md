@@ -42,8 +42,14 @@ osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustra
 - Príspevok do fondu 10–50 € za byt: viac peňazí, menej spokojnosti.
 - Úver po 5000 € do 40 000 €, úrok 1 % mesačne.
 - Hodnotenie domu 0–999, ročné ocenenia, myšlienky obyvateľov.
-- Cieľ: do decembra 2029 hodnotenie aspoň 600, zateplený dom a dlh najviac 25 000 €.
-  Po termíne sa dá hrať ďalej.
+- **Cieľ:** schôdza musí do januára 2031 schváliť všetkých 6 projektov. Inak správcu
+  odvolajú. Po splnení sa dá hrať ďalej.
+- Zmluvy: poistenie domu (−120 €/mes.), reklama na stene (+250 €), skúšobňa kapely
+  v pivnici (+180 €); obe prenájmy kazia náladu.
+- Účtovná kniha: každý pohyb fondu má kategóriu, drží sa 12 mesiacov dozadu.
+- Vytopenie suseda: horný byt vytopí dolný, častejšie pri zlom potrubí. Zaplatí vinník
+  (1 akcia, urazí sa), fond (800 €) alebo poistka (100 €, ak platila pred vytopením).
+  Po 3 mesiacoch nečinnosti súd za 1 500 €.
 
 **Požiadavky obyvateľov** sú absurdné. Obyvatelia ich sami podávajú, správca ich
 zbiera (pri návšteve bytu alebo zo schránky), dáva na program (najviac 3 popri

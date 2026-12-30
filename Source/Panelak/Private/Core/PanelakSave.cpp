@@ -1,5 +1,6 @@
 #include "Core/PanelakSim.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <locale>
@@ -9,13 +10,14 @@ namespace panelak
 {
 namespace
 {
-constexpr int SaveVersion = 1;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int SaveVersion = 2;  // zvysit pri kazdej zmene poradia alebo obsahu poli
 constexpr int Big = 1000000000;
 
 struct Writer
 {
 	std::ostringstream Out;
 	bool Ok = true;
+	int Version = SaveVersion;
 	Writer()
 	{
 		Out.imbue(std::locale::classic());
@@ -29,6 +31,7 @@ struct Reader
 {
 	std::istringstream In;
 	bool Ok = true;
+	int Version = 0;
 	explicit Reader(const std::string& Text) : In(Text) { In.imbue(std::locale::classic()); }
 	void Int(int& V, int Min, int Max)
 	{
@@ -133,6 +136,22 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 	Flag(Ar, Retry);
 	Flag(Ar, Over);
 	Flag(Ar, Won);
+	if (Ar.Version < 2)
+	{
+		// hra spred zmeny ciela: novy ciel, ale s rozumnym casom na splnenie
+		Won = false;
+		Deadline = std::max(GoalMonth, (Month / 6 + 4) * 6);
+		return;
+	}
+	Ar.Int(Deadline, 1, Big);
+	for (bool& D : Contracts) Flag(Ar, D);
+	Flag(Ar, Leak.Active);
+	Ar.Int(Leak.Upper, 0, FlatCount - 1);
+	Ar.Int(Leak.Lower, 0, FlatCount - 1);
+	Ar.Int(Leak.Since, 0, Big);
+	Flag(Ar, Leak.Insured);
+	for (int& V : ThisMonth) Ar.Int(V, -Big, Big);
+	List(Ar, History, 12, [&Ar](Ledger& L) { for (int& V : L) Ar.Int(V, -Big, Big); });
 }
 
 std::string Game::Save()
@@ -152,9 +171,8 @@ bool Game::Load(const std::string& Text)
 	Reader Ar(Text);
 	std::string Word;
 	if (!(Ar.In >> Word) || Word != "PANELAK") return false;
-	int Version = 0;
 	int Seed = 0;
-	Ar.Int(Version, SaveVersion, SaveVersion);
+	Ar.Int(Ar.Version, 1, SaveVersion);
 	Ar.Int(Seed, 0, Big);
 	if (!Ar.Ok) return false;
 	Game Loaded(static_cast<std::uint32_t>(Seed));

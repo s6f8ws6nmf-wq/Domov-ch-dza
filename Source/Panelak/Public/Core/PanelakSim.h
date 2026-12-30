@@ -35,9 +35,13 @@ constexpr int MinFee = 10;
 constexpr int MaxFee = 50;
 constexpr int LoanStep = 5000;
 constexpr int MaxLoan = 40000;
-constexpr int GoalMonth = 36;   // koniec roka 2029
-constexpr int GoalRating = 600;
-constexpr int GoalMaxDebt = 25000;
+constexpr int GoalMonth = 48;   // schodza v januari 2031: dovtedy musia byt splnene vsetky projekty
+constexpr int ContractCount = 3;
+constexpr int MoneyCount = 14;
+constexpr int FloodFundCost = 800;
+constexpr int FloodDeductible = 100;
+constexpr int FloodCourtCost = 1500;
+constexpr int FloodPatience = 3;  // mesiacov, potom ide poskodeny na sud
 
 // poziadavky obyvatelov
 constexpr int RequestKindCount = 10;
@@ -83,6 +87,19 @@ struct Request
 struct RequestVote { RequestKind Kind; int Flat; VoteOutcome Outcome; int Yes = 0; };
 
 struct DeviceState { double Condition = 100; bool Broken = false; };
+enum class Contract { Insurance, Banner, CellarBand };
+// uctovna kniha: na co peniaze prisli a odisli
+enum class Money
+{
+	Fees, ProjectIncome, Rent, Gifts,
+	Wages, Interest, Insurance, Repairs, Projects, Requests, Care, Damage,
+	LoanIn, LoanOut
+};
+using Ledger = std::array<int, MoneyCount>;
+// vytopeny sused: horny byt vytopil dolny
+struct Flood { bool Active = false; int Upper = 0; int Lower = 0; int Since = 0; bool Insured = false; };
+enum class FloodFix { CulpritPays, FundPays, InsurancePays };
+
 struct Finances { int Fees = 0; int ProjectIncome = 0; int Wages = 0; int Interest = 0; };
 
 struct ProjectInfo { int Cost; int Sympathy; int Income; };
@@ -130,7 +147,9 @@ enum class NoteKind
 	GoalWon,
 	GoalMissed,
 	NewRequest,       // A = byt, B = druh poziadavky
-	RequestExpired    // A = byt, B = druh poziadavky
+	RequestExpired,   // A = byt, B = druh poziadavky
+	Flooded,          // A = vinnik (hore), B = vytopeny (dole)
+	FloodCourt        // A = vinnik, B = vytopeny; dom zaplatil sud
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -203,6 +222,14 @@ public:
 	ActionResult SetFee(int Euros);
 	ActionResult TakeLoan();
 	ActionResult RepayLoan();
+	ActionResult SetContract(Contract Which, bool Active);
+	ActionResult ResolveFlood(FloodFix How);
+	void StartFlood(int UpperFlat);
+
+	static int ContractAmount(Contract Which);  // mesacne; zaporne = plati dom
+	int MonthlyNet() const;                     // pravidelne prijmy minus vydavky
+	int ProjectsDone() const;
+	double Support(Project Which) const;        // odhad podielu hlasov za, 0..1
 
 	// vyzdvihne schranku: vsetky podane poziadavky (1 akcny bod)
 	ActionResult CollectRequests();
@@ -255,6 +282,11 @@ public:
 	int Fee = DefaultFee;
 	int Loan = 0;
 	bool Won = false;
+	int Deadline = GoalMonth;
+	std::array<bool, ContractCount> Contracts{};
+	Flood Leak;
+	Ledger ThisMonth{};
+	std::vector<Ledger> History;  // poslednych najviac 12 mesiacov, najnovsi posledny
 	int Month = 0;  // 0 = januar 2027
 	int ActionPoints = ActionPointsPerMonth;
 	int Fund = 9000;
@@ -278,6 +310,8 @@ private:
 	int RandomOfType(ResidentType Type);
 	void LifeTick();
 	void HouseTick();
+	void FloodTick();
+	void Book(Money What, int Amount);
 	void RequestTick();
 	void ApplyRequestEffect(RequestKind Kind);
 	void VoteRequests(Meeting& M, const std::vector<int>& Present);
