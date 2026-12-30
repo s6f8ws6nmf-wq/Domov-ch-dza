@@ -20,7 +20,7 @@ const ProjectInfo& Info(Project Which)
 		{12000, 0, 350},  // solar
 		{6000, 2, 80},    // loggie: menej unika teplo
 		{30000, 8, 400},  // zateplenie
-		{9000, 1, -150},  // antena na Mars: elektrina
+		{9000, 1, 0},     // antena na Mars: castejsie navstevy mimozemstanov
 	};
 	return Table[static_cast<int>(Which)];
 }
@@ -737,24 +737,40 @@ int Game::StaffCost(Staff Which) const
 	return Wage(Which) + (Which == Staff::Cleaner && Basement == Tenant::Shelter ? 250 : 0);
 }
 
-void Game::MarsTick()
+double Game::AlienVisitChance() const
 {
-	if (!Done[static_cast<int>(Project::MarsAntenna)] || Roll() >= 0.4) return;
-	const MarsCall Call = static_cast<MarsCall>(RollInt(MarsCallCount));
-	int Sum = 0;
-	switch (Call)
-	{
-	case MarsCall::WrongNumber: break;
-	case MarsCall::Order: Sum = 400; Book(Money::Gifts, Sum); break;
-	case MarsCall::Roaming: Sum = -std::min(Fund, 250); Book(Money::Damage, Sum); break;
-	case MarsCall::Greeting: for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy + 2); break;
-	case MarsCall::TelenovelaFan:
-	case MarsCall::News:  // seniorom bud pribudne serial, alebo v telke ostanu len martanske spravy
+	return (Done[static_cast<int>(Project::MarsAntenna)] ? 0.5 : 0.04) + (Basement == Tenant::Aliens ? 0.25 : 0.0);
+}
+
+void Game::AlienVisitTick()
+{
+	if (Roll() >= AlienVisitChance()) return;
+	const AlienVisit What = static_cast<AlienVisit>(RollInt(AlienVisitCount));
+	int Who = -1;
+	auto Cheer = [this](ResidentType Type, double By) {
 		for (Resident& R : Residents)
-			if (R.Type == ResidentType::Senior) R.Sympathy = Clamp100(R.Sympathy + (Call == MarsCall::News ? -3 : 4));
+			if (R.Type == Type) R.Sympathy = Clamp100(R.Sympathy + By);
+	};
+	switch (What)
+	{
+	case AlienVisit::FixedDevices:
+		for (int I = 0; I < DeviceCount; ++I)
+			if (Devices[I].Broken) Restore(static_cast<Device>(I), 60);
+		for (DeviceState& D : Devices) D.Condition = Clamp100(D.Condition + 10);
 		break;
+	case AlienVisit::TookLitter: Cleanliness = Clamp100(Cleanliness + 40); break;
+	case AlienVisit::CheeredGrump:  // unesu najnespokojnejsieho a vratia ho vysmiateho
+		Who = 0;
+		for (int I = 1; I < FlatCount; ++I)
+			if (Residents[I].Sympathy < Residents[Who].Sympathy) Who = I;
+		Residents[Who].Sympathy = 90;
+		Residents[Who].Grumpy = false;
+		break;
+	case AlienVisit::KidsRide: Cheer(ResidentType::Family, 6); break;
+	case AlienVisit::CropCircle: for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy + 2); break;
+	case AlienVisit::LoudParty: Cheer(ResidentType::Young, 5); Cheer(ResidentType::Senior, -4); break;
 	}
-	Notes.push_back({NoteKind::MarsCalled, static_cast<int>(Call), Sum});
+	Notes.push_back({NoteKind::AlienLanded, static_cast<int>(What), Who});
 }
 
 void Game::TenantTick()
@@ -805,13 +821,6 @@ ActionResult Game::SetContract(Contract Which, bool Active)
 	if (Which == Contract::CellarBand && Active && Basement != Tenant::Nobody) return ActionResult::Occupied;
 	Current = Active;
 	return ActionResult::Ok;
-}
-
-int Game::ProjectAmount(Project Which) const
-{
-	// mimozemstania zo suterenu si antenu prenajimaju, aby mohli volat domov
-	if (Which == Project::MarsAntenna && Basement == Tenant::Aliens) return 250;
-	return Info(Which).Monthly;
 }
 
 int Game::ProjectsNet() const
@@ -1561,7 +1570,7 @@ bool Game::AdvanceMonth()
 	FloodTick();
 	NeighbourTick();
 	TenantTick();
-	MarsTick();
+	AlienVisitTick();
 	if (Contracts[static_cast<int>(Contract::Banner)] && !Petition && !PhotosUp)
 	{
 		double Mood = 0;

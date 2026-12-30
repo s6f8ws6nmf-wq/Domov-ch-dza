@@ -121,6 +121,7 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	for (int I = 0; I < DeedCount; ++I) S += (I ? "," : "") + N(g.Achieved(static_cast<Deed>(I)));
 	S += "]";
 	std::string Votes;
+	S += ",\"ufo\":" + N(g.AlienVisitChance() * 100);
 	S += ",\"amount\":[";
 	for (int I = 0; I < ProjectCount; ++I) S += (I ? "," : "") + N(g.ProjectAmount(static_cast<Project>(I)));
 	S += "]";

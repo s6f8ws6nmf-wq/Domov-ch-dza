@@ -12,7 +12,7 @@ Zdroj: `reference/manazer-panelaku.html`.
 - **Schôdza:** každých 6 mesiacov; treba 50 %, pri opakovaní o mesiac 30 %.
   Program má najviac 3 body. Loggie schvaľuje len jeden vchod.
 - **Projekty:** výťah, dvere, strecha, solárne panely, loggie, zateplenie s voľbou
-  fasády, anténa na Mars (nepovinná) (3 náhodné zo 6 návrhov).
+  fasády (3 náhodné zo 6 návrhov), nepovinná anténa na Mars.
 - **Susedia:** hluk dvíha napätie, sťažnosti, priateľstvá, predaj bytu (15 % mesačne).
 - **Náhodné udalosti:** 8 druhov, 60 % šanca mesačne.
 - **Koniec:** druhá schôdza bez kvóra, alebo priemerná spokojnosť pod 25 %.
@@ -28,11 +28,16 @@ Zdroj: `reference/manazer-panelaku.html`.
 | Solárne panely | 12 000 € | +350 € | vlastná elektrina |
 | Loggie | 6 000 € | +80 € | menej uniká teplo |
 | Zateplenie | 30 000 € | +400 € | nižšie účty za kúrenie |
-| Anténa na Mars | 9 000 € | −150 € | elektrina; s mimozemšťanmi v suteréne +250 € |
+| Anténa na Mars | 9 000 € | 0 € | častejšie návštevy mimozemšťanov |
 
-Anténa sa neráta do piatich povinných bodov. Každý mesiac je 40 % šanca, že sa Mars ozve: omyl, objednávka
-placiek (+400 €), roaming (−250 €), pozdrav (všetci +2), telenovela (seniori +4) alebo marťanské správy
-(seniori −3).
+Anténa sa neráta do piatich povinných bodov.
+
+## Návštevy mimozemšťanov
+
+Bez antény priletia s 4 % šancou mesačne, s anténou s 50 %; keď bývajú v suteréne, je šanca o 25 % vyššia.
+Náhodne spravia jedno z tohto: opravia všetko pokazené, odnesú neporiadok (čistota +40), unesú
+najnespokojnejšieho suseda a vrátia ho so spokojnosťou 90, povozia deti (rodiny +6), vystrihajú trávnik
+do kruhov (všetci +2) alebo majú žúrku na streche (mladí +5, seniori −4).
 
 ## Pridané oproti predlohe
 

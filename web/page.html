@@ -141,9 +141,9 @@ const TYPES=['senior','rodina s dieťaťom','mladí, radi sa bavia'];
 const SEASONS=['zima ❄','jar 🌸','leto ☀','jeseň 🍂'];
 const PROJ=[['Nové výťahy, čo sa nekazia',3500],['Nové vchodové dvere',2500],['Nová strecha',18000],['Solárne panely',12000],['Uzavretie loggií (jeden vchod)',6000],['Zateplenie + voľba fasády',30000],['Anténa na komunikáciu s Marsom',9000]];
 // čím projekt mení mesačné náklady domu
-const WHYSUM=['servis a svetielka','','menej zatekania a opráv','vlastná elektrina','menej uniká teplo','nižšie účty za kúrenie','žerie elektrinu'];
-const monthly=i=>'<span class="'+(S.amount[i]<0?'minus':'plus')+'">'+(S.amount[i]<0?'−':'+')+eur(Math.abs(S.amount[i]))+' mesačne</span> · '+(i===6&&S.amount[6]>0?'mimozemšťania volajú domov':WHYSUM[i]);
-const MARS=['„Haló? Pardon, omyl.“ Marťania chceli pizzeriu.','Marťania si objednali 200 zemiakových placiek.','Prišiel účet za roaming mimo slnečnej sústavy.','Marťania pozdravujú celý dom. Všetci sú dojatí.','Marťania vysielajú telenovelu. Seniori nevychádzajú z bytov.','V telke idú len marťanské správy. Seniori zúria.'];
+const WHYSUM=['servis a svetielka','','menej zatekania a opráv','vlastná elektrina','menej uniká teplo','nižšie účty za kúrenie','častejšie návštevy mimozemšťanov'];
+const monthly=i=>(S.amount[i]?'<span class="'+(S.amount[i]<0?'minus':'plus')+'">'+(S.amount[i]<0?'−':'+')+eur(Math.abs(S.amount[i]))+' mesačne</span> · ':'👽 ')+WHYSUM[i]+(i===6?S.done[6]?', každý mesiac šanca '+S.ufo+' %':', asi každý druhý mesiac':'');
+const VISIT=[()=>'Opravili všetko, čo bolo v dome pokazené.',()=>'Odniesli všetok neporiadok. Vraj je to u nich pochúťka.',b=>'Uniesli najväčšieho frfloša: '+who(b)+'. Do rána je späť a stále sa usmieva.',()=>'Povozili deti okolo Mesiaca. Rodiny sú nadšené.',()=>'Vystrihali trávnik do krásnych kruhov. Celý dom si to fotí.',()=>'Mali na streche žúrku do rána. Mladí tancovali, seniori zúria.'];
 const topicOf=p=>p===6?13:p;
 const REQ=[['Vyhrievaná lavička pre dôchodcovský parlament',900],['Karaoke vo výťahu',1200],['Koza namiesto kosačky',500],['Pláž na streche (2 tony piesku)',3500],['Tobogan zo 7. poschodia ku kontajnerom',4000],['Protiholubí radar',1800],['Pivovod z krčmy do pivnice',6000],['Socha správcu v nadživotnej veľkosti',2500],['Papučová hliadka po 20:00',300],['Parabola na telenovely zo zahraničia',700]];
 const DEV_TXT=['Do schodov sa im nechce, preto neprídu ani na schôdzu.','Na chodbu chodí ktokoľvek a nosí sem blato.','Horným dvom poschodiam kvapká do polievky.','Z kohútikov tečie všetko, len nie voda.','V zime a na jeseň sedia v kabátoch.'];
@@ -202,7 +202,7 @@ function restore(core,lines){
   for(const t of (Array.isArray(lines)?lines:[]).reverse()){if(String(t)[0]==='#'){const h=document.createElement('div');h.className='m';h.textContent=String(t).slice(1);$('log').prepend(h);}else log(String(t).replace(/^• /,''));}
   render();return true;
 }
-function begin(){ // čistý stôl pred novou alebo načítanou hrou
+function begin(){ufoAt=-1; // čistý stôl pred novou alebo načítanou hrou
   for(const g of builtGroups)scene.remove(g);
   builtGroups.length=0;pending=null;endFinale();rec=-1;tab=0;built.clear();skip.clear();$('log').innerHTML='';sel=-1;clock=0;sub={};unread=0;$('side').classList.add('open');$('info').classList.remove('open');refresh();
 }
@@ -231,6 +231,7 @@ function askCode(){
   let typed='';$('code').oninput=e=>{typed=e.target.value;};
 }
 const devName=i=>DEV[i][0].toLowerCase()+(i<2?' vo vchode '+'ABCD'[S.devices[i][3]]:'');
+let ufoAt=-1,ufoFrom=-1; // v ktorom mesiaci priletelo UFO, aby ho bolo vidno
 function takeNotes(){
   const noise=[],broke=[],fixed=[];let hush=false;
   for(const [k,a,b] of JSON.parse(call('pn_notes','string'))){
@@ -253,7 +254,7 @@ function takeNotes(){
     else if(k===21){log('📸 Fotoklub prelepil stenu svojimi fotkami. Ľudia sa smejú'+(S.ad<0?'.':', reklama nezarába.'));}
     else if(k===23){log('🤫 V dome sa šepká o nejakej obálke. Navštívte niekoho a zistite, kto to šíri.');hush=true;}
     else if(k===24)log('🤝 '+who(a)+' prehovoril'+(S.flats[a].female?'a':'')+' susedov okolo. Získané hlasy: '+b+'.');
-    else if(k===25)log('📡 Mars: '+MARS[a]+(b?' '+(b<0?'−':'+')+eur(Math.abs(b))+'.':''));
+    else if(k===25){const x=VISIT[a](b);log('🛸 V noci pristáli mimozemšťania. '+x);ufoAt=S.month;ufoFrom=-1;toast('🛸 Pristáli mimozemšťania! '+x,a===5?'warn':'');}
     else if(k===22)log('👽 Mimozemšťania v noci opravili: '+DEV[a][0]+'. Neúčtovali nič.');
     else if(k===20)log('📝 '+who(a)+' zbiera podpisy proti reklame ('+AD[b][0].toLowerCase()+'). Na schôdzi sa bude hlasovať, či ju zvesiť.');
     else if(k===19)log('📢 '+who(a)+' sa sťažuje na reklamu ('+AD[b][0].toLowerCase()+'): „'+AD[b][3]+'“');
@@ -588,7 +589,7 @@ function render(){
     let run=S.fund;
     if(part===0)h='<div class="sum big"><b>Vo fonde</b><b>'+eur(S.fund)+'</b></div>'
      +line('Každý mesiac',S.net)+(S.loan?line('Dlh v banke','<span class="minus">'+eur(S.loan)+'</span>'):'')
-     +'<div class="row"><b>Čo sa opakuje každý mesiac</b>'+line('Príspevky (56 × '+S.fee+' €)',56*S.fee)+PROJ.map((p,i)=>S.done[i]&&S.amount[i]?line(SHORT[i]+': '+(i===6&&S.amount[6]>0?'mimozemšťania platia':WHYSUM[i]),S.amount[i]):'').join('')
+     +'<div class="row"><b>Čo sa opakuje každý mesiac</b>'+line('Príspevky (56 × '+S.fee+' €)',56*S.fee)+PROJ.map((p,i)=>S.done[i]&&S.amount[i]?line(SHORT[i]+': '+WHYSUM[i],S.amount[i]):'').join('')
        +(TENANT_SUM[S.tenant]?line('Suterén: '+TENANT[S.tenant].toLowerCase(),TENANT_SUM[S.tenant]):'')+CONTRACT.map((c,i)=>S.contracts[i]?line(i===1?'Reklama: '+AD[S.ad][0].toLowerCase():c[0],CONTRACT_SUM[i]):'').join('')+STAFF.map((x,i)=>S.hired[i]?line(x[0],-x[2]):'').join('')+(S.loan?line('Úroky',-Math.floor(S.loan/100)):'')+line('Spolu',S.net,'t')+'</div>'+link('Zvýšiť príjmy alebo znížiť výdavky','3.1');
     else if(part===2)h=line('Vo fonde',eur(S.fund))+line('Každý mesiac',S.net)+(S.won?'<div class="row">Všetko je hotové, šetriť netreba.</div>':'<div class="row"><b>Kedy na čo našetríte</b><br>'+ORDER.filter(i=>!S.done[i]).map(i=>{run-=PROJ[i][1];
         const n=run>=0?0:S.net>0?Math.ceil(-run/S.net):Infinity;
@@ -772,7 +773,7 @@ for(const [i,bg,ink,text] of[[1,'#151a45','#b6ff7a','UBYTOVŇA ZETA 7'],[2,'#b32
   const p=mesh(new THREE.PlaneGeometry(7.4,1.15),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(e)}),0,1.75,4.62,TG[i]);p.castShadow=false;signs.push(p);box(7.6,.14,.7,lam(0x3a3f47),0,2.42,4.4,TG[i]);
 }
 // mimozemšťania: tanier, kužeľ svetla, pristávacia plocha a dvaja opravári
-const ufo=new THREE.Group();TG[1].add(ufo);
+const ufo=new THREE.Group();scene.add(ufo);ufo.visible=false;
 {const d=ball(1,lam(0xaab3cc),0,0,0,ufo);d.scale.set(5.4,.75,5.4);const t=ball(2.1,new THREE.MeshLambertMaterial({color:0x9fe4ff,emissive:0x2f7fa0}),0,.5,0,ufo);t.scale.y=.85;for(let i=0;i<10;i++)ball(.32,new THREE.MeshBasicMaterial({color:i%2?0xffd23c:0xff5fa2}),Math.cos(i*.628)*4.5,-.15,Math.sin(i*.628)*4.5,ufo);ufo.traverse(o=>{o.castShadow=false;});}
 const beamMat=new THREE.MeshBasicMaterial({color:0xb6ff7a,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}),beam=mesh(new THREE.CylinderGeometry(2.2,15,30,28,1,true),beamMat,0,-15,0,ufo);beam.castShadow=beam.receiveShadow=false;
 const glow=new THREE.PointLight(0xb6ff7a,0,60);glow.position.set(0,-6,12);ufo.add(glow);
@@ -810,10 +811,12 @@ const NIGHT=new THREE.Color(0x0b1238),tint=new THREE.Color(),fd=new THREE.Object
 function basement(t,dt){
   aim(t);
   TG.forEach((g,i)=>{g.visible=i===S.tenant&&i>0;});
-  // noc prichádza len s mimozemšťanmi: raz za čas sa zotmie a pristane UFO
+  // noc prichádza len s mimozemšťanmi: keď bývajú v suteréne alebo tento mesiac prileteli
   let k=0;
-  if(S.tenant===1&&!finale){const p=t%30,s=(a,b)=>{const x=Math.max(0,Math.min(1,(p-a)/(b-a)));return x*x*(3-2*x);};k=calm?.6:s(5,8)*(1-s(23,26));const down=calm?1:s(8,12)*(1-s(20,24));
-    ufo.visible=down>.01;ufo.position.set(-34*(1-down),H+8+34*(1-down)+(calm?0:Math.sin(t*1.7)*.35),0);if(!calm)ufo.rotation.y=t*.8;beamMat.opacity=down>.9?.26+(calm?0:Math.sin(t*5)*.04):0;glow.intensity=down>.9?1.5:0;}
+  const came=ufoAt===S.month&&S.month>0;if(came&&ufoFrom<0)ufoFrom=t-4.5;
+  ufo.visible=false;
+  if((S.tenant===1||came)&&!finale){const p=came?(t-ufoFrom)%30:t%30,s=(a,b)=>{const x=Math.max(0,Math.min(1,(p-a)/(b-a)));return x*x*(3-2*x);};k=calm?.6:s(5,8)*(1-s(23,26));const down=calm?1:s(8,12)*(1-s(20,24));
+    ufo.visible=down>.01;ufo.position.set(-34*(1-down),H+4.8+34*(1-down)+(calm?0:Math.sin(t*1.7)*.35),0);if(!calm)ufo.rotation.y=t*.8;beamMat.opacity=down>.9?.26+(calm?0:Math.sin(t*5)*.04):0;glow.intensity=down>.9?1.5:0;}
   if(k){scene.background.lerp(NIGHT,k);scene.fog.color.lerp(NIGHT,k);sun.intensity*=1-.88*k;}
   ambient.intensity=.65*(1-.55*k);tint.setScalar(1-.6*k);skinMat.forEach((m,i)=>m.color.setHex(i<2?0xffffff:0xdedede).multiply(tint));boardMat.color.copy(tint);
   if(S.tenant===2){for(let i=0;i<FUME;i++){const a=calm?.4+i%5*.1:(t*.13+i*.371)%1,x=-10.5+i*7.31%21;fd.position.set(x+Math.sin(t*.7+i)*.7*(calm?0:1),1.2+a*8,4.9+i%4*.55+a*.6);fd.scale.setScalar((.5+a*1.25)*Math.min(1,(1-a)*4));fd.updateMatrix();fumes.setMatrixAt(i,fd.matrix);}fumes.instanceMatrix.needsUpdate=true;}
@@ -931,7 +934,7 @@ function loop(now){
   cam.position.set(Math.sin(th)*Math.sin(ph)*dist,Math.cos(ph)*dist+6,Math.cos(th)*Math.sin(ph)*dist);
   {const small=innerWidth<=820,side=$('side').classList.contains('open'),info=$('info').classList.contains('open')&&sel>=0,k=Math.min(1,dt*6);
    offX+=((finale||small?0:(side?-210:0)+(info?130:0))-offX)*k;offY+=((finale?0:!small?(S.tenant===1?-innerHeight*.11:0):side||info?innerHeight*.21:0)-offY)*k;
-   far+=((S.tenant===1&&!finale&&!small?1.14:1)-far)*k;cam.position.multiplyScalar(far);cam.setViewOffset(innerWidth,innerHeight,offX,offY,innerWidth,innerHeight);cam.lookAt(0,11,0);}
+   far+=(((S.tenant===1||ufoAt===S.month&&S.month>0)&&!finale&&!small?1.18:1)-far)*k;cam.position.multiplyScalar(far);cam.setViewOffset(innerWidth,innerHeight,offX,offY,innerWidth,innerHeight);cam.lookAt(0,11,0);}
   basement(now/1000,dt);yard(now/1000);
   if((bubbleTime-=dt)<0){bubbleTime=5;newBubbles();}
   for(const [d,w,up] of bubbles){const v=w.position.clone();v.y+=up;v.project(cam);d.style.left=(v.x+1)/2*innerWidth+'px';d.style.top=(1-v.y)/2*innerHeight+'px';}

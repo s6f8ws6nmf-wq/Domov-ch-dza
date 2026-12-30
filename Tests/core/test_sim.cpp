@@ -112,33 +112,35 @@ int main()
 		{
 			const Project P = static_cast<Project>(I);
 			G.Done[I] = true;
-			EXPECT(G.MonthlyNet() == Net + G.ProjectAmount(P) && (P == Project::Door || G.ProjectAmount(P) != 0));
+			EXPECT(G.MonthlyNet() == Net + G.ProjectAmount(P) && (P == Project::Door || P == Project::MarsAntenna) == (G.ProjectAmount(P) == 0));
 			Net = G.MonthlyNet();
 		}
-		EXPECT(G.ProjectsDone() == GoalCount && G.ProjectAmount(Project::MarsAntenna) < 0);
+		EXPECT(G.ProjectsDone() == GoalCount);
 		G.Done[static_cast<int>(Project::Lift)] = false;
 		EXPECT(G.ProjectsDone() == GoalCount - 1);
+		EXPECT(G.AlienVisitChance() > 10 * Game(5).AlienVisitChance());
+		const double Alone = G.AlienVisitChance();
 		G.Basement = Tenant::Aliens;
-		EXPECT(G.ProjectAmount(Project::MarsAntenna) == 250);
+		EXPECT(G.AlienVisitChance() > Alone && G.AlienVisitChance() < 1);
 		Game M(9);
 		Everyone(M, 100);
 		M.Fund = 20000;
 		EXPECT(!M.TopicOpen(LobbyRules + 100) && M.TopicOpen(LobbyMars) && M.ToggleAgenda(Project::MarsAntenna, 0));
 		EXPECT(M.RunMeeting().Votes[0].Outcome == VoteOutcome::Approved && M.Fund == 11000 && !M.TopicOpen(LobbyMars) && M.TopicOpen(LobbyRules));
 		M.Notes.clear();
-		std::array<int, MarsCallCount> Calls{};
+		std::array<int, AlienVisitCount> Calls{};
 		for (int I = 0; I < 40; ++I)
 		{
 			Everyone(M, 80);
 			M.Fund = 50000; M.Over = false; M.Trial = {}; M.Deadline = 9999;
 			M.AdvanceMonth();
 			for (const Note& N : M.Notes)
-				if (N.Kind == NoteKind::MarsCalled) ++Calls[N.A];
+				if (N.Kind == NoteKind::AlienLanded) ++Calls[N.A];
 			M.Notes.clear();
 		}
 		int Kinds = 0;
 		for (int N : Calls) Kinds += N > 0;
-		EXPECT(Kinds >= 4);
+		EXPECT(Kinds >= 5);
 		Game Copy(1);
 		EXPECT(Copy.Load(M.Save()) && Copy.Done == M.Done && Copy.MonthlyNet() == M.MonthlyNet());
 	}

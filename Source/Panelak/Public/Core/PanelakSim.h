@@ -120,8 +120,9 @@ constexpr int LobbyMars = 13;        // antena na Mars (6. miesto uz drzi nocny 
 constexpr int LobbyCount = 14;
 // tema lobovania pre projekt
 constexpr int LobbyOf(Project Which) { return Which == Project::MarsAntenna ? LobbyMars : static_cast<int>(Which); }
-enum class MarsCall { WrongNumber, Order, Roaming, Greeting, TelenovelaFan, News };
-constexpr int MarsCallCount = 6;
+// co mimozemstania spravia, ked priletia; antena na Mars navstevy len zcastuje, ziadne eura
+enum class AlienVisit { FixedDevices, TookLitter, CheeredGrump, KidsRide, CropCircle, LoudParty };
+constexpr int AlienVisitCount = 6;
 // preco sused lobovanie odmietol; ked dovod pominie, da sa k teme vratit
 enum class Reason { Noise, Broken, Dirty, Unhappy, Principle };
 constexpr int ReasonCount = 5;
@@ -232,7 +233,7 @@ enum class NoteKind
 	AlienRepair,      // A = zariadenie
 	RumourStarted,    // v dome sa sepka o obalke
 	AllyTalked,       // A = spojenec, B = kolko hlasov ziskal u susedov
-	MarsCalled        // A = MarsCall, B = suma
+	AlienLanded       // A = AlienVisit, B = byt, ktoreho sa to tyka, alebo -1
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -374,8 +375,9 @@ public:
 	static int AdvertIncome(Advert Which);
 	static double AdvertMood(Advert Which, int Camp);  // zmena spokojnosti tabora za mesiac
 	int ContractAmount(Contract Which) const;  // mesacne; zaporne = plati dom
-	int ProjectAmount(Project Which) const;     // co hotovy projekt mesacne usetri alebo stoji
+	static int ProjectAmount(Project Which) { return Info(Which).Monthly; }  // co hotovy projekt mesacne usetri alebo stoji
 	int ProjectsNet() const;
+	double AlienVisitChance() const;            // mesacna sanca, ze priletia
 	int MonthlyNet() const;                     // pravidelne prijmy minus vydavky
 	int ProjectsDone() const;
 	double Support(Project Which) const;        // odhad podielu hlasov za, 0..1
@@ -489,7 +491,7 @@ private:
 	void BreakPromise();
 	double RequestVoteChance(int Flat, RequestKind Kind) const;
 	void TenantTick();
-	void MarsTick();
+	void AlienVisitTick();
 	bool Agrees(const Resident& Who, int Topic, double Chance) { return Backs(Who, Topic) || Roll() < Chance; }
 	void Count(Deed What) { ++Deeds[static_cast<int>(What)]; }
 	void Book(Money What, int Amount);
