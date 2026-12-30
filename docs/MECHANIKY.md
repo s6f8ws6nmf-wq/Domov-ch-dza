@@ -38,15 +38,15 @@ osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustra
 
 - Výťah, dvere, strecha, potrubie a kúrenie sa opotrebúvajú a kazia; oprava stojí
   peniaze a akčný bod, veľký projekt zariadenie obnoví.
-- Údržbár (600 €/mes.) opravuje poruchy, upratovačka (400 €/mes.) drží čistotu.
+- Zamestnanci: údržbár 600 €/mes., upratovačka 400 €/mes. (pozri Poruchy a zamestnanci).
 - Príspevok do fondu 10–50 € za byt: viac peňazí, menej spokojnosti.
 - Úver po 5000 € do 40 000 €, úrok 1 % mesačne.
 - Hodnotenie domu 0–999, ročné ocenenia, myšlienky obyvateľov.
-- **Cieľ:** schôdza musí do januára 2031 schváliť všetkých 6 projektov. Inak správcu
+- **Cieľ:** schôdza musí do januára 2031 schváliť všetkých 5 projektov (výťahy, strecha, soláre, loggie, zateplenie). Inak správcu
   odvolajú. Po splnení sa dá hrať ďalej.
 - **Súťaž o fasádu:** schválené zateplenie otvorí na 3 mesiace súťaž so 6 návrhmi. Správca
   vedie 20 rozhovorov mesačne, zisťuje názory a presviedča (koláč za 20 € pomáha).
-  Hlasuje všetkých 56 bytov. Výhra príde, keď je splnených 6 bodov aj vybraná fasáda;
+  Hlasuje všetkých 56 bytov. Výhra príde, keď je splnených 5 bodov aj vybraná fasáda;
   dom sa odhalí s konfetami.
 - **Úplatok a odvolanie:** obálka z fondu pridá bytu 25 bodov spokojnosti. Každá obálka
   má 6 mesiacov riziko 6 % mesačne, že sa prevalí. Potom sa hneď koná schôdza o odvolaní:
@@ -135,3 +135,45 @@ Jeden nájomník, schvaľuje ho schôdza, vysťahovať ho môže správca hneď.
 
 Ak sa prevalí obálka pre rodinu s deťmi, správca môže tvrdiť, že peniaze boli na malé deti.
 Dojme to seniorov aj rodiny bez ohľadu na ich výčitku.
+
+## Poruchy a zamestnanci
+
+Na začiatku nie je pokazené nič. Poruchy prichádzajú náhodne; k základu sa pripočíta
+(60 − stav) / 200, keď je zariadenie opotrebované. Oprava vráti jednorazový pokles nálady.
+Dvere sa už na schôdzi neschvaľujú, sú len častou poruchou.
+
+| Zariadenie | Základ mesačne | Koho trápi | Hneď | Každý mesiac |
+|---|---|---|---|---|
+| Výťah (náhodný vchod) | 8 % | 3.–7. poschodie vchodu; na schôdzu prídu o 35 % menej | −6 | −3, seniori −5 |
+| Dvere (náhodný vchod) | 22 % | celý vchod; čistota −8 mesačne | −4 | −2,5 |
+| Strecha | 2 % | 6. a 7. poschodie | −6 | −4 v daždi a zime, inak −1,5 |
+| Potrubie | 4 % | všetkých | −4 | −2 |
+| Kúrenie | 4 % | všetkých | −4 | −3 na jeseň a v zime |
+
+- **Nové výťahy a nová strecha** znížia šancu na poruchu na pätinu.
+- **Údržbár:** šanca na poruchu tretinová, každú opraví v tom istom mesiaci za polovicu a bez akcie.
+- **Upratovačka:** čistota +30 mesačne (bez nej −10). Nálada všetkých sa mení o (čistota − 50) / 40.
+
+## Výhrady susedov
+
+Odmietnuté lobovanie má dôvod, prvý platný z tohto poradia. Rovnako vznikne výhrada voči reklame,
+keď sa na ňu niekto sťažuje alebo spíše petíciu. Vidno ju v okne (červený okraj, po vyriešení zelený)
+a v zozname Úlohy → Susedia. Návrat k téme stojí 1 akciu a vyjde vždy, keď dôvod pominul.
+
+| Dôvod | Platí, kým | Riešenie |
+|---|---|---|
+| Hluk | napätie ≥ 25 | urovnať spor |
+| Porucha | trápi ho pokazené zariadenie | opraviť |
+| Špina | čistota < 40 | upratovačka |
+| Nespokojnosť | spokojnosť < 50 | návštevy |
+| Zásada | vždy | koláč za 20 € |
+
+Kontrola počtu osôb suseda vždy urazí a zruší všetko, čo pri lobovaní sľúbil. V oknách je naraz najviac
+5 ikon (na mobile 4), porucha má jednu za celý dom.
+
+## Klebeta o obálke
+
+Keď sa obálka má prevaliť, najprv vznikne klebeta. Kto ju šíri, sa správca dozvie pri návšteve
+ktoréhokoľvek bytu. Svedok chce za mlčanie jednu absurdnú požiadavku (do 1 800 €). Do 2 mesiacov mu
+ju treba sľúbiť, ide na najbližšiu schôdzu a nedá sa stiahnuť. Za jej schválenie sa lobuje na
+návštevách. Keď prejde, je ticho; keď neprejde alebo na ňu nie sú peniaze, zvolá sa odvolanie.

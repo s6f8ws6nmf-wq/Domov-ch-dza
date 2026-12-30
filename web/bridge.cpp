@@ -58,6 +58,8 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 21: R = G->ProposeTenant(static_cast<Tenant>(Arg)); break;
 	case 22: R = G->EvictTenant(); break;
 	case 23: R = G->RemovePhotos(); break;
+	case 24: R = G->Reconsider(Arg); break;
+	case 25: R = G->AcceptDemand(); break;
 	case 18: R = G->SetAdvert(static_cast<Advert>(Arg)); break;
 	case 15: R = G->SetContract(static_cast<Contract>(Arg), !G->Contracts[Arg]); break;
 	case 16: R = G->ResolveFlood(static_cast<FloodFix>(Arg)); break;
@@ -106,6 +108,9 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	S += ",\"contest\":" + (g.Contest.Active ? "{\"left\":" + N(FacadeMonths - (g.Month - g.Contest.Since))
 		+ ",\"talks\":" + N(g.Contest.Talks) + "}" : std::string("null"));
 	S += ",\"tally\":" + List(g.FacadeTally, [](int V) { return N(V); });
+	S += ",\"rumour\":" + (g.Gossip.Active ? "{\"who\":" + N(g.Gossip.Known ? g.Gossip.Witness : -1) + ",\"bribed\":" + N(g.Gossip.Known ? g.Gossip.Bribed : -1)
+		+ ",\"left\":" + N(g.Gossip.Since + RumourMonths - g.Month) + ",\"demand\":" + (g.Gossip.Known ? N(static_cast<int>(g.Gossip.Demand)) : N(-1)) + ",\"agreed\":" + B(g.Gossip.Agreed)
+		+ ",\"support\":" + N(g.RequestSupport(g.Gossip.Demand) * 100) + "}" : std::string("null"));
 	S += ",\"trial\":" + (g.Trial.Active ? "{\"bribed\":" + N(g.Trial.Bribed) + ",\"snitch\":" + N(g.Trial.Snitch)
 		+ ",\"wants\":" + List(g.Trial.Wants, [](Topic T) { return N(static_cast<int>(T)); }) + "}" : std::string("null"));
 	S += ",\"ad\":" + N(g.Contracts[static_cast<int>(Contract::Banner)] ? static_cast<int>(g.Wall) : -1);
@@ -122,8 +127,10 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	S += ",\"built\":" + List(g.Built, [](bool D) { return std::string(B(D)); });
 	S += ",\"hired\":" + List(g.Hired, [](bool D) { return std::string(B(D)); });
 	S += ",\"agenda\":" + List(g.Agenda, [](Project P) { return N(static_cast<int>(P)); });
-	S += ",\"devices\":" + List(g.Devices, [](const DeviceState& D) {
-		return "[" + N(D.Condition) + "," + B(D.Broken) + "]"; });
+	S += ",\"devices\":" + List(g.Devices, [&g](const DeviceState& D) {
+		const Device Which = static_cast<Device>(&D - g.Devices.data());
+		return "[" + N(D.Condition) + "," + B(D.Broken) + "," + N(g.AffectedCount(Which)) + "," + N(D.Entrance) + "," + N(g.BreakChance(Which) * 100) + "]"; });
+	S += ",\"cleanMood\":" + N(g.CleanMood() * 10);
 	S += ",\"requests\":" + List(g.Requests, [](const Request& Q) {
 		return "{\"id\":" + N(Q.Id) + ",\"flat\":" + N(Q.Flat) + ",\"kind\":" + N(static_cast<int>(Q.Kind))
 			+ ",\"state\":" + N(static_cast<int>(Q.State)) + ",\"created\":" + N(Q.Created) + "}"; });
@@ -132,7 +139,8 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	{
 		const Resident& R = g.Residents[I];
 		if (I) Flats += ",";
-		Flats += "{\"e\":" + N(R.Entrance) + ",\"f\":" + N(R.Floor) + ",\"k\":" + N(R.Flat)
+		Flats += "{\"obj\":" + N(g.ObjectionOf(I)) + ",\"why\":" + N(static_cast<int>(R.Why)) + ",\"hold\":" + B(R.Why != Reason::Principle && g.ReasonHolds(I, R.Why))
+			+ ",\"hurt\":" + N(g.BrokenFor(R)) + ",\"come\":" + N(g.AttendChance(I) * 100) + ",\"e\":" + N(R.Entrance) + ",\"f\":" + N(R.Floor) + ",\"k\":" + N(R.Flat)
 			+ ",\"type\":" + N(static_cast<int>(R.Type)) + ",\"first\":" + N(R.FirstName) + ",\"last\":" + N(R.LastName)
 			+ ",\"female\":" + B(R.Female) + ",\"sym\":" + N(R.Sympathy) + ",\"tension\":" + N(R.Tension)
 			+ ",\"grumpy\":" + B(R.Grumpy) + ",\"cake\":" + B(R.LikesCake) + ",\"choice\":" + N(R.FacadeKnown ? R.FacadeChoice : -1)

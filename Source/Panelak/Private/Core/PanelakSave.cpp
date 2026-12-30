@@ -10,7 +10,7 @@ namespace panelak
 {
 namespace
 {
-constexpr int SaveVersion = 6;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int SaveVersion = 7;  // zvysit pri kazdej zmene poradia alebo obsahu poli
 constexpr int Big = 1000000000;
 
 struct Writer
@@ -211,6 +211,20 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 		Ar.Int(R.Convinced, 0, (1 << LobbyCount) - 1);
 		Ar.Int(R.LastLobby, -1, Big);
 	}
+	if (Ar.Version < 7) return;  // predtym sa vytah kazil len vo vchode C
+	for (DeviceState& D : Devices) Ar.Int(D.Entrance, 0, Entrances - 1);
+	for (Resident& R : Residents)
+	{
+		Ar.Int(R.Objection, -1, LobbyCount - 1);
+		Enum(Ar, R.Why, ReasonCount);
+	}
+	Flag(Ar, Gossip.Active);
+	Flag(Ar, Gossip.Known);
+	Ar.Int(Gossip.Witness, 0, FlatCount - 1);
+	Ar.Int(Gossip.Bribed, 0, FlatCount - 1);
+	Ar.Int(Gossip.Since, 0, Big);
+	Enum(Ar, Gossip.Demand, RequestKindCount);
+	Flag(Ar, Gossip.Agreed);
 }
 
 std::string Game::Save()
@@ -238,6 +252,8 @@ bool Game::Load(const std::string& Text)
 	Loaded.Engine.seed(static_cast<std::uint32_t>(Seed));
 	Loaded.Serialize(Ar);
 	if (!Ar.Ok || !(Ar.In >> Word) || Word != "KONIEC") return false;
+	// dvere sa uz na schodzi neschvaluju
+	Loaded.Agenda.erase(std::remove(Loaded.Agenda.begin(), Loaded.Agenda.end(), Project::Door), Loaded.Agenda.end());
 	*this = Loaded;
 	return true;
 }

@@ -30,6 +30,7 @@ constexpr int WaterRate = 14;
 constexpr int WasteRate = 6;
 
 // riadenie domu
+constexpr int GoalCount = 5;         // projekty, ktore treba schvalit (dvere sa uz neschvaluju, len kazia)
 constexpr int DeviceCount = 5;
 constexpr int StaffCount = 2;
 constexpr int DefaultFee = 20;  // mesacny prispevok bytu do fondu
@@ -75,7 +76,7 @@ enum class Season { Winter, Spring, Summer, Autumn };
 enum class Device { Lift, Door, Roof, Pipes, Heating };
 enum class Staff { Handyman, Cleaner };
 // na co obyvatel prave mysli; UI z toho spravi bublinu
-enum class Thought { Content, LiftBroken, Leak, NoHeat, Pipes, Noise, Dirty, FeeTooHigh, Angry, Friends, Advert, Ufo, Smell, Photos };
+enum class Thought { Content, LiftBroken, Leak, NoHeat, Pipes, Noise, Dirty, FeeTooHigh, Angry, Friends, Advert, Ufo, Smell, Photos, DoorBroken };
 
 enum class VoteOutcome { Approved, Rejected, NoMoney };
 // absurdne poziadavky; slovenske nazvy su v docs/MECHANIKY.md
@@ -96,7 +97,12 @@ struct Request
 };
 struct RequestVote { RequestKind Kind; int Flat; VoteOutcome Outcome; int Yes = 0; };
 
-struct DeviceState { double Condition = 100; bool Broken = false; };
+struct DeviceState
+{
+	double Condition = 100;
+	bool Broken = false;
+	int Entrance = 2;  // vytah a dvere: v ktorom vchode sa to pokazilo
+};
 enum class Contract { Insurance, Banner, CellarBand };
 // co visi na bocnej stene, ked je Contract::Banner aktivny
 enum class Advert { Sausages, Car, Milk, ChocolateBar, Underwear, PawnShop, Clowns, Party,
@@ -110,7 +116,14 @@ constexpr int TenantCount = 5;
 constexpr int LobbyRules = 6;
 constexpr int LobbyWall = 7;
 constexpr int LobbyTenant = 7;       // + cislo najomnika (1..4)
-constexpr int LobbyCount = 12;
+constexpr int LobbyDemand = 12;      // podmienka svedka obalky
+constexpr int LobbyCount = 13;
+// preco sused lobovanie odmietol; ked dovod pominie, da sa k teme vratit
+enum class Reason { Noise, Broken, Dirty, Unhappy, Principle };
+constexpr int ReasonCount = 5;
+constexpr int CakeCost = 20;
+constexpr int RumourMonths = 2;  // dokedy treba prijat podmienku svedka obalky
+constexpr int DemandMaxCost = 1800;
 // uctovna kniha: na co peniaze prisli a odisli
 enum class Money
 {
@@ -178,6 +191,8 @@ struct Resident
 	int LastBribe = -1;
 	int Convinced = 0;           // bit pre kazdu temu lobovania, za ktoru bude hlasovat
 	int LastLobby = -1;
+	int Objection = -1;          // tema, ktoru odmietol
+	Reason Why = Reason::Principle;
 
 	// osoby v byte: skutocnost hrac nevidi, kym byt nepreveri
 	int Persons = 1;
@@ -194,7 +209,7 @@ enum class NoteKind
 	PersonsReported,  // A = byt, B = novy nahlaseny pocet
 	Suspicion,        // A = byt, kde pocet osob zrejme nesedi
 	Settlement,       // vysledok v LastSettlement
-	Breakdown,        // A = zariadenie
+	Breakdown,        // A = zariadenie, B = vchod (vytah a dvere), inak -1
 	Repaired,         // A = zariadenie, opravil udrzbar
 	StaffLeft,        // A = personal, nebolo na vyplatu
 	Award,            // A = 0 cisty dom, 1 dobry dom
@@ -209,7 +224,8 @@ enum class NoteKind
 	AdComplaint,      // A = byt, B = Advert
 	AdPetition,       // A = kto ju spisal, B = Advert; o zveseni rozhodne schodza
 	PhotosHung,       // fotoklub prelepil bocnu stenu
-	AlienRepair       // A = zariadenie
+	AlienRepair,      // A = zariadenie
+	RumourStarted     // v dome sa sepka o obalke
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -233,7 +249,7 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned, NotApproved, Occupied, NeedVisit
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, AlreadyBribed, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks, Banned, NotApproved, Occupied, NeedVisit, NotYet
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
@@ -268,6 +284,18 @@ struct Meeting
 	bool FacadeContest = false;  // schvalene zateplenie otvorilo sutaz o fasadu
 };
 
+// klebeta: niekto tusi obalku; ked ju spravca nevyriesi, pride schodza o odvolani
+struct Rumour
+{
+	bool Active = false;
+	bool Known = false;  // spravca sa pri navsteve dozvedel, kto to siri
+	int Witness = 0;
+	int Bribed = 0;
+	int Since = 0;
+	RequestKind Demand = RequestKind::HeatedBench;  // za mlcanie chce toto
+	bool Agreed = false;  // sluben, rozhodne najblizsia schodza
+};
+
 class Game
 {
 public:
@@ -285,6 +313,8 @@ public:
 	ActionResult Bribe(int Flat);
 	double BribeChance() const;           // ze sa to tento mesiac prevali
 	void StartRecall(int BribedFlat);
+	ActionResult AcceptDemand();          // slubit svedkovi, co chce; ide to na najblizsiu schodzu
+	double RequestSupport(RequestKind Kind) const;
 	static int CampOf(const Resident& Who);
 	static Topic TopicOf(Deed Which);
 	int Achieved(Deed Which) const;       // kolkokrat to spravca urobil, 0 = nikdy
@@ -312,6 +342,12 @@ public:
 	// lobovanie je sucast navstevy: jedna tema na jednu navstevu
 	ActionResult Lobby(int Flat, int Topic);
 	double LobbyChance(int Flat) const;
+	// navrat k odmietnutej teme: isty uspech, ked dovod pominul (zasadoveho obmakci kolac)
+	ActionResult Reconsider(int Flat);
+	bool TopicOpen(int Topic) const;
+	int ObjectionOf(int Flat) const;       // -1 = ziadna vyhrada
+	bool ReasonHolds(int Flat, Reason Why) const;
+	int BrokenFor(const Resident& Who) const;  // bit pre kazde pokazene zariadenie, ktore ho trapi
 	ActionResult ProposeWall();
 	ActionResult ProposeTenant(Tenant Which);
 	ActionResult EvictTenant();
@@ -339,6 +375,12 @@ public:
 	int Rating() const;  // 0..999
 	Thought ThoughtOf(int Flat) const;
 	static int RepairCost(Device Which);
+	bool Affects(Device Which, const Resident& Who) const;  // koho porucha trapi
+	int AffectedCount(Device Which) const;
+	double BreakChance(Device Which) const;  // sanca na poruchu za mesiac
+	double CleanMood() const;                // o kolko za mesiac zmeni naladu cistota domu
+	double AttendChance(int Flat) const;     // ci pride na schodzu
+	static bool IsGoal(Project Which) { return Which != Project::Door; }
 	static int Wage(Staff Which);
 	// prida alebo odoberie bod programu; vrati true, ak je po volani v programe
 	bool ToggleAgenda(Project Which, int SelectedEntrance);
@@ -369,7 +411,7 @@ public:
 	Meeting LastMeeting;
 	Settlement LastSettlement;
 	double YearCost = 0;
-	std::array<DeviceState, DeviceCount> Devices{{{20, true}, {60, false}, {40, false}, {70, false}, {70, false}}};
+	std::array<DeviceState, DeviceCount> Devices{{{55}, {60}, {60}, {70}, {70}}};
 	std::array<bool, StaffCount> Hired{};
 	Finances LastFinances;
 	std::vector<Request> Requests;
@@ -404,6 +446,7 @@ public:
 	Recall Trial;
 	RecallResult LastRecall;
 	int LastTrial = -1;
+	Rumour Gossip;
 	std::array<int, DeedCount> Deeds{};  // pocitadla cinov, ktore nevidno zo stavu domu
 	int LoggiaEntrance = 0;
 	bool Rules = false;
@@ -422,8 +465,13 @@ private:
 	int RandomOfType(ResidentType Type);
 	void LifeTick();
 	void HouseTick();
+	void HandymanTick();
+	void Object(int Flat, int Topic);
 	void FloodTick();
 	void BribeTick();
+	void EndGossip();
+	void BreakPromise();
+	double RequestVoteChance(int Flat, RequestKind Kind) const;
 	void TenantTick();
 	bool Agrees(const Resident& Who, int Topic, double Chance) { return (Who.Convinced >> Topic & 1) || Roll() < Chance; }
 	void Count(Deed What) { ++Deeds[static_cast<int>(What)]; }
@@ -432,6 +480,7 @@ private:
 	void ApplyRequestEffect(RequestKind Kind);
 	void VoteRequests(Meeting& M, const std::vector<int>& Present);
 	void Restore(Device Which, double Amount);
+	void Break(Device Which);
 	bool DeviceBroken(Device Which) const { return Devices[static_cast<int>(Which)].Broken; }
 };
 }

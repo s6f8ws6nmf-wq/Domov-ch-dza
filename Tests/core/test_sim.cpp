@@ -68,7 +68,8 @@ int main()
 	{
 		Game G(3);
 		EXPECT(G.ToggleAgenda(Project::Lift, 0));
-		EXPECT(G.ToggleAgenda(Project::Door, 0));
+		EXPECT(!G.ToggleAgenda(Project::Door, 0));
+		EXPECT(G.ToggleAgenda(Project::Insulation, 0));
 		EXPECT(G.ToggleAgenda(Project::Roof, 0));
 		EXPECT(!G.ToggleAgenda(Project::Solar, 0));
 		EXPECT(!G.ToggleAgenda(Project::Roof, 0));
@@ -175,8 +176,15 @@ int main()
 	}
 	{
 		Game G(10);
-		EXPECT(G.Devices[0].Broken && G.ThoughtOf(Game::FlatIndex(2, 7, 0)) == Thought::LiftBroken);
-		EXPECT(G.Repair(Device::Lift) == ActionResult::Ok && !G.Devices[0].Broken && G.Fund == 8200);
+		// na zaciatku nic nie je pokazene; porucha hned zhorsi naladu a oprava ju vrati
+		for (const DeviceState& D : G.Devices) EXPECT(!D.Broken);
+		Everyone(G, 60);
+		G.ApplyEvent(HouseEvent::LiftBroken);
+		const int E = G.Devices[0].Entrance, Flat = Game::FlatIndex(E, 7, 0);
+		EXPECT(G.Devices[0].Broken && G.ThoughtOf(Flat) == Thought::LiftBroken && G.AffectedCount(Device::Lift) == 10);
+		EXPECT(G.Residents[Flat].Sympathy == 54 && G.Residents[Game::FlatIndex((E + 1) % 4, 7, 0)].Sympathy == 60);
+		EXPECT(G.AttendChance(Flat) < 0.1);
+		EXPECT(G.Repair(Device::Lift) == ActionResult::Ok && !G.Devices[0].Broken && G.Fund == 8200 && G.Residents[Flat].Sympathy == 60);
 		G.Devices[1].Condition = 100;
 		EXPECT(G.Repair(Device::Door) == ActionResult::NothingToDo && G.ActionPoints == 2);
 		for (int I = 0; I < 8; ++I) EXPECT(G.TakeLoan() == ActionResult::Ok);
@@ -188,6 +196,33 @@ int main()
 		G.AdvanceMonth();
 		EXPECT(G.LastFinances.Fees == FlatCount * MaxFee && G.LastFinances.Wages == 400);
 		EXPECT(G.LastFinances.Interest == 350 && G.Cleanliness >= 72);
+	}
+	{
+		// zamestnanci musia byt citit: menej poruch, ziadna neostane, dom je cisty a ludia spokojnejsi
+		int Breaks[2] = {}, Left[2] = {}, Doors = 0, All = 0;
+		double Clean[2] = {}, Mood[2] = {};
+		for (int With = 0; With < 2; ++With)
+			for (int Seed = 1; Seed <= 40; ++Seed)
+			{
+				Game G(static_cast<std::uint32_t>(Seed));
+				G.Fund = 90000;
+				G.SetStaff(Staff::Handyman, With == 1);
+				G.SetStaff(Staff::Cleaner, With == 1);
+				for (int M = 0; M < 5; ++M)
+				{
+					G.AdvanceMonth();
+					for (const Note& X : G.Notes)
+						if (X.Kind == NoteKind::Breakdown) { ++Breaks[With]; if (!With) { ++All; Doors += X.A == 1; } }
+					G.Notes.clear();
+				}
+				for (const DeviceState& D : G.Devices) Left[With] += D.Broken;
+				Clean[With] += G.Cleanliness / 40;
+				Mood[With] += G.AverageSympathy() / 40;
+			}
+		std::printf("bez ludi: poruch %d, ostalo %d, cistota %.0f, nalada %.0f | s ludmi: %d, %d, %.0f, %.0f | dvere %d z %d\n",
+			Breaks[0], Left[0], Clean[0], Mood[0], Breaks[1], Left[1], Clean[1], Mood[1], Doors, All);
+		EXPECT(Breaks[1] * 2 < Breaks[0] && Left[1] == 0 && Left[0] > 40);
+		EXPECT(Clean[1] > 90 && Clean[0] < 25 && Mood[1] > Mood[0] + 10 && Doors * 3 > All);
 	}
 	{
 		// bez penazi personal odide a fond neklesne pod nulu
@@ -267,6 +302,56 @@ int main()
 		for (Resident& R : G.Residents) { R.Sympathy = 95; R.Grumpy = false; }
 		G.RunMeeting();
 		EXPECT(G.LastMeeting.WallPassed && G.WallAllowed && G.SetAdvert(Advert::Milk) == ActionResult::Ok);
+	}
+	// kontrola suseda urazi a jeho sluby prestanu platit
+	{
+		Game G(41);
+		G.Residents[2].Convinced = G.Residents[5].Convinced = 1 << LobbyWall;
+		G.Residents[2].Reported = G.Residents[2].Persons;
+		G.Residents[5].Persons = 4;
+		G.Residents[5].Reported = 2;
+		EXPECT(G.Verify(2) == ActionResult::NoMismatch && G.Residents[2].Convinced == 0);
+		EXPECT(G.Verify(5) == ActionResult::Ok && G.Residents[5].Convinced == 0);
+	}
+	// odmietnutie ma dovod; ked pominie, sused suhlasi
+	{
+		Game G(40);
+		G.Fund = 9000;
+		G.Cleanliness = 80;
+		Everyone(G, 60);
+		for (Resident& R : G.Residents) R.Tension = 0;
+		const auto Refuse = [&G](int Flat) {
+			for (int I = 0; I < 200; ++I)
+			{
+				Resident& R = G.Residents[Flat];
+				R.LastVisitMonth = G.Month; R.LastLobby = -1; R.Convinced = 0; R.Friends.clear();
+				if (G.Lobby(Flat, LobbyWall) == ActionResult::Refused) return;
+				R.Sympathy = 60;
+			}
+			EXPECT(false);
+		};
+		G.Residents[8].Tension = 60;
+		Refuse(8);
+		EXPECT(G.ObjectionOf(8) == LobbyWall && G.Residents[8].Why == Reason::Noise && G.Reconsider(8) == ActionResult::NotYet);
+		Game Copy(1);
+		EXPECT(Copy.Load(G.Save()) && Copy.ObjectionOf(8) == LobbyWall && Copy.Residents[8].Why == Reason::Noise);
+		G.Residents[8].Tension = 10;
+		EXPECT(G.ActionPoints == 3 && G.Reconsider(8) == ActionResult::Ok && G.ActionPoints == 2);
+		EXPECT(G.ObjectionOf(8) == -1 && (G.Residents[8].Convinced >> LobbyWall & 1));
+		G.Devices[3].Broken = true;
+		Refuse(9);
+		EXPECT(G.Residents[9].Why == Reason::Broken && G.Repair(Device::Pipes) == ActionResult::Ok && G.Reconsider(9) == ActionResult::Ok);
+		G.ActionPoints = 3;
+		Everyone(G, 60);
+		Refuse(10);
+		EXPECT(G.Residents[10].Why == Reason::Principle);
+		const int Before = G.Fund;
+		EXPECT(G.Reconsider(10) == ActionResult::Ok && G.Fund == Before - CakeCost);
+		Everyone(G, 40);
+		Refuse(11);
+		EXPECT(G.Residents[11].Why == Reason::Unhappy && G.Reconsider(11) == ActionResult::NotYet);
+		G.WallBan = G.Month + 5;
+		EXPECT(G.ObjectionOf(11) == -1);
 	}
 	// obalka pre rodinu: vyhovorka na deti presvedci seniorov aj rodiny, inak sa pouzit neda
 	{
@@ -374,6 +459,48 @@ int main()
 		}
 		EXPECT(Complained);
 		EXPECT(G.SetAdvert(A) == ActionResult::Ok && !G.Contracts[static_cast<int>(Contract::Banner)]);
+	}
+	// obalka najprv vyvola klebetu; svedok ma podmienku, ktoru treba na schodzi presadit
+	{
+		int Started = 0, Recalled = 0;
+		for (std::uint32_t Seed = 0; Seed < 40; ++Seed)
+		{
+			Game G(Seed);
+			G.Fund = 100000;
+			for (int I = 0; I < 6; ++I) G.Bribe(I * 9);
+			for (int M = 0; M < 3 && !G.Gossip.Active; ++M) { Everyone(G, 50); G.AdvanceMonth(); }
+			if (!G.Gossip.Active || G.Month > 4) continue;
+			++Started;
+			const int Witness = G.Gossip.Witness;
+			EXPECT(!G.Trial.Active && !G.Gossip.Known && G.AcceptDemand() == ActionResult::NothingToDo);
+			Game Quiet = G;
+			EXPECT(G.Visit(40) == ActionResult::Ok && G.Gossip.Known && G.Lobby(40, LobbyDemand) == ActionResult::NothingToDo);
+			EXPECT(G.Bribe(Witness) == ActionResult::NothingToDo);
+			EXPECT(G.AcceptDemand() == ActionResult::Ok && G.AcceptDemand() == ActionResult::AlreadyDone);
+			const RequestKind Kind = G.Gossip.Demand;
+			EXPECT(G.Requests.back().Kind == Kind && G.Requests.back().State == RequestState::OnAgenda && G.ToggleRequest(G.Requests.back().Id));
+			Game Copy(1);
+			EXPECT(Copy.Load(G.Save()) && Copy.Gossip.Agreed && Copy.Gossip.Demand == Kind && Copy.Gossip.Witness == Witness);
+			const ActionResult Talk = G.Lobby(40, LobbyDemand);
+			EXPECT(Talk == ActionResult::Ok || Talk == ActionResult::Refused);
+			// vylobovany dom: schvalene a ticho; chudobny fond: odvolanie
+			Game Broke = G;
+			for (Resident& R : G.Residents) { R.Sympathy = 90; R.Convinced |= 1 << LobbyDemand; }
+			EXPECT(G.RequestSupport(Kind) == 1.0);
+			G.RunMeeting();
+			EXPECT(G.LastMeeting.Requests.size() == 1 && G.LastMeeting.Requests[0].Outcome == VoteOutcome::Approved);
+			EXPECT(!G.Gossip.Active && G.Built[static_cast<int>(Kind)] && !(G.Residents[3].Convinced >> LobbyDemand & 1));
+			Everyone(Broke, 95);
+			Broke.Fund = 0;
+			Broke.RunMeeting();
+			EXPECT(Broke.Gossip.Active && !Broke.Gossip.Agreed);
+			Everyone(Broke, 95);
+			Broke.AdvanceMonth();
+			EXPECT(Broke.Trial.Active || !Broke.Gossip.Active);
+			for (int M = 0; M < 2 && Quiet.Gossip.Active; ++M) { Everyone(Quiet, 50); Quiet.AdvanceMonth(); }
+			if (Quiet.Trial.Active) { ++Recalled; EXPECT(Quiet.Trial.Snitch == Witness); }
+		}
+		EXPECT(Started > 15 && Recalled > Started / 2);
 	}
 	// uplatok sa casom prevali a vhodna obhajoba presvedci vsetkych, ziadna nie
 	for (std::uint32_t Seed = 0; Seed < 40; ++Seed)
@@ -526,6 +653,11 @@ int main()
 		const std::string Old5((std::istreambuf_iterator<char>(File5)), std::istreambuf_iterator<char>());
 		Game G5(1);
 		EXPECT(G5.Load(Old5) && G5.Month == 10 && G5.WallAllowed == G5.Contracts[static_cast<int>(Contract::Banner)]);
+		std::ifstream File6(TEST_DIR "/save_v6.txt");
+		const std::string Old6((std::istreambuf_iterator<char>(File6)), std::istreambuf_iterator<char>());
+		Game G6(1);
+		EXPECT(G6.Load(Old6) && G6.Month == 10 && G6.Devices[0].Entrance == 2);
+		for (Project P : G6.Agenda) EXPECT(P != Project::Door);
 		Game H(2);
 		EXPECT(H.Load(G.Save()) && H.Month == 10);
 	}
