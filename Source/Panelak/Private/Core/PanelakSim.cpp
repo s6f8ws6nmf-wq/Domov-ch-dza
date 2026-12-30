@@ -14,12 +14,13 @@ double Clamp100(double Value) { return std::clamp(Value, 0.0, 100.0); }
 const ProjectInfo& Info(Project Which)
 {
 	static const ProjectInfo Table[ProjectCount] = {
-		{3500, 5, 0},     // vytah
+		{3500, 5, -60},   // vytah: servis a svetielka
 		{2500, 3, 0},     // dvere
-		{18000, 6, 0},    // strecha
+		{18000, 6, 120},  // strecha: menej zatekania
 		{12000, 0, 350},  // solar
-		{6000, 2, 0},     // loggie
-		{30000, 8, 150},  // zateplenie
+		{6000, 2, 80},    // loggie: menej unika teplo
+		{30000, 8, 400},  // zateplenie
+		{9000, 1, -150},  // antena na Mars: elektrina
 	};
 	return Table[static_cast<int>(Which)];
 }
@@ -98,6 +99,8 @@ double Game::Interest(const Resident& Who, Project Which)
 		return Who.Type == ResidentType::Family ? 0.2 : 0.0;
 	case Project::Insulation:
 		return Senior ? -0.05 : 0.1;
+	case Project::MarsAntenna:
+		return Who.Type == ResidentType::Young ? 0.25 : Senior ? -0.15 : 0.0;
 	}
 	return 0.0;
 }
@@ -179,7 +182,7 @@ ActionResult Game::Bribe(int Flat)
 void Game::AllyTalk(int Flat)
 {
 	std::vector<int> Topics;
-	for (Project P : Agenda) Topics.push_back(static_cast<int>(P));
+	for (Project P : Agenda) Topics.push_back(LobbyOf(P));
 	if (RulesProposed) Topics.push_back(LobbyRules);
 	if (WallProposed || Petition) Topics.push_back(LobbyWall);
 	if (TenantProposed != Tenant::Nobody) Topics.push_back(LobbyTenant + static_cast<int>(TenantProposed));
@@ -295,7 +298,7 @@ Topic Game::TopicOf(Deed Which)
 int Game::Achieved(Deed Which) const
 {
 	const int I = static_cast<int>(Which);
-	if (I < ProjectCount) return Done[I] ? 1 : 0;
+	if (Which <= Deed::Insulation) return Done[I] ? 1 : 0;
 	switch (Which)
 	{
 	case Deed::Facade: return Facade >= 0 ? 1 : 0;
@@ -597,7 +600,8 @@ ActionResult Game::Lobby(int Flat, int Topic)
 bool Game::TopicOpen(int Topic) const
 {
 	if (Topic < 0 || Topic >= LobbyCount) return false;
-	if (Topic < LobbyRules) return IsGoal(static_cast<Project>(Topic)) && !Done[Topic];
+	if (Topic == LobbyMars) return !Done[static_cast<int>(Project::MarsAntenna)];
+	if (Topic < LobbyRules) return IsOffered(static_cast<Project>(Topic)) && !Done[Topic];
 	if (Topic == LobbyRules) return !Rules;
 	if (Topic == LobbyWall) return Month >= WallBan;
 	if (Topic == LobbyDemand) return Gossip.Agreed;
@@ -733,6 +737,26 @@ int Game::StaffCost(Staff Which) const
 	return Wage(Which) + (Which == Staff::Cleaner && Basement == Tenant::Shelter ? 250 : 0);
 }
 
+void Game::MarsTick()
+{
+	if (!Done[static_cast<int>(Project::MarsAntenna)] || Roll() >= 0.4) return;
+	const MarsCall Call = static_cast<MarsCall>(RollInt(MarsCallCount));
+	int Sum = 0;
+	switch (Call)
+	{
+	case MarsCall::WrongNumber: break;
+	case MarsCall::Order: Sum = 400; Book(Money::Gifts, Sum); break;
+	case MarsCall::Roaming: Sum = -std::min(Fund, 250); Book(Money::Damage, Sum); break;
+	case MarsCall::Greeting: for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy + 2); break;
+	case MarsCall::TelenovelaFan:
+	case MarsCall::News:  // seniorom bud pribudne serial, alebo v telke ostanu len martanske spravy
+		for (Resident& R : Residents)
+			if (R.Type == ResidentType::Senior) R.Sympathy = Clamp100(R.Sympathy + (Call == MarsCall::News ? -3 : 4));
+		break;
+	}
+	Notes.push_back({NoteKind::MarsCalled, static_cast<int>(Call), Sum});
+}
+
 void Game::TenantTick()
 {
 	if (Basement == Tenant::Aliens)
@@ -783,9 +807,24 @@ ActionResult Game::SetContract(Contract Which, bool Active)
 	return ActionResult::Ok;
 }
 
+int Game::ProjectAmount(Project Which) const
+{
+	// mimozemstania zo suterenu si antenu prenajimaju, aby mohli volat domov
+	if (Which == Project::MarsAntenna && Basement == Tenant::Aliens) return 250;
+	return Info(Which).Monthly;
+}
+
+int Game::ProjectsNet() const
+{
+	int Net = 0;
+	for (int I = 0; I < ProjectCount; ++I)
+		if (Done[I]) Net += ProjectAmount(static_cast<Project>(I));
+	return Net;
+}
+
 int Game::MonthlyNet() const
 {
-	int Net = FlatCount * Fee + Income - Loan / 100;
+	int Net = FlatCount * Fee + ProjectsNet() - Loan / 100;
 	for (int I = 0; I < StaffCount; ++I)
 		if (Hired[I]) Net -= StaffCost(static_cast<Staff>(I));
 	for (int I = 0; I < ContractCount; ++I)
@@ -793,7 +832,13 @@ int Game::MonthlyNet() const
 	return Net + TenantIncome(Basement);
 }
 
-int Game::ProjectsDone() const { return static_cast<int>(std::count(Done.begin(), Done.end(), true)) - Done[static_cast<int>(Project::Door)]; }
+int Game::ProjectsDone() const
+{
+	int Count = 0;
+	for (int I = 0; I < ProjectCount; ++I)
+		if (Done[I] && IsGoal(static_cast<Project>(I))) ++Count;
+	return Count;
+}
 
 double Game::Support(Project Which) const
 {
@@ -804,7 +849,7 @@ double Game::Support(Project Which) const
 	{
 		if (Loggia && R.Entrance != LoggiaEntrance) continue;
 		++Voters;
-		Sum += Backs(R, static_cast<int>(Which)) ? 1.0 : std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0);
+		Sum += Backs(R, LobbyOf(Which)) ? 1.0 : std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0);
 	}
 	return Voters ? Sum / Voters : 0.0;
 }
@@ -1263,7 +1308,7 @@ bool Game::ToggleAgenda(Project Which, int SelectedEntrance)
 		Agenda.erase(Found);
 		return false;
 	}
-	if (!IsGoal(Which) || Done[static_cast<int>(Which)] || static_cast<int>(Agenda.size()) >= MaxAgenda) return false;
+	if (!IsOffered(Which) || Done[static_cast<int>(Which)] || static_cast<int>(Agenda.size()) >= MaxAgenda) return false;
 	Agenda.push_back(Which);
 	if (Which == Project::Loggia)
 		LoggiaEntrance = std::clamp(SelectedEntrance, 0, Entrances - 1);
@@ -1440,7 +1485,7 @@ bool Game::AdvanceMonth()
 	++Month;
 	if (Month % 12 == 0) SettleYear();
 	ActionPoints = ActionPointsPerMonth;
-	LastFinances = {FlatCount * Fee, Income, 0, 0};
+	LastFinances = {FlatCount * Fee, ProjectsNet(), 0, 0};
 	History.push_back(ThisMonth);
 	if (History.size() > 12) History.erase(History.begin());
 	ThisMonth = {};
@@ -1516,6 +1561,7 @@ bool Game::AdvanceMonth()
 	FloodTick();
 	NeighbourTick();
 	TenantTick();
+	MarsTick();
 	if (Contracts[static_cast<int>(Contract::Banner)] && !Petition && !PhotosUp)
 	{
 		double Mood = 0;
@@ -1623,7 +1669,7 @@ Meeting Game::RunMeeting()
 			const Resident& R = Residents[I];
 			if (Loggia && R.Entrance != LoggiaEntrance) continue;
 			++Voters;
-			if (Agrees(R, static_cast<int>(Which), std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0))) ++Yes;
+			if (Agrees(R, LobbyOf(Which), std::clamp(R.Sympathy / 100 + (Loggia ? 0.1 : 0.15) + Interest(R, Which), 0.0, 1.0))) ++Yes;
 		}
 		if (Yes * 2 <= Voters)
 		{
@@ -1632,7 +1678,6 @@ Meeting Game::RunMeeting()
 		}
 		Book(Money::Projects, -P.Cost);
 		Done[static_cast<int>(Which)] = true;
-		Income += P.Income;
 		if (Which == Project::Lift) Restore(Device::Lift, 100);
 		if (Which == Project::Roof) Restore(Device::Roof, 100);
 		for (Resident& R : Residents)

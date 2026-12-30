@@ -17,7 +17,7 @@ constexpr int FlatCount = Entrances * Floors * FlatsPerFloor;
 constexpr int FacadeCount = 6;
 constexpr int FacadeMonths = 3;      // ako dlho trva sutaz o fasadu
 constexpr int FacadeTalksPerMonth = 20;
-constexpr int ProjectCount = 6;
+constexpr int ProjectCount = 7;
 constexpr int MaxAgenda = 3;
 constexpr int ActionPointsPerMonth = 3;
 constexpr double SecondsPerMonth = 18.0;
@@ -60,7 +60,7 @@ constexpr int MaxOpenRequests = 10;
 constexpr int RequestPatience = 12;  // mesiacov, potom to obyvatel vzda
 
 enum class ResidentType { Senior, Family, Young };
-enum class Project { Lift, Door, Roof, Solar, Loggia, Insulation };
+enum class Project { Lift, Door, Roof, Solar, Loggia, Insulation, MarsAntenna };
 enum class HouseEvent
 {
 	// kedykolvek
@@ -116,7 +116,12 @@ constexpr int LobbyRules = 6;
 constexpr int LobbyWall = 7;
 constexpr int LobbyTenant = 7;       // + cislo najomnika (1..4)
 constexpr int LobbyDemand = 12;      // podmienka svedka obalky
-constexpr int LobbyCount = 13;
+constexpr int LobbyMars = 13;        // antena na Mars (6. miesto uz drzi nocny klud)
+constexpr int LobbyCount = 14;
+// tema lobovania pre projekt
+constexpr int LobbyOf(Project Which) { return Which == Project::MarsAntenna ? LobbyMars : static_cast<int>(Which); }
+enum class MarsCall { WrongNumber, Order, Roaming, Greeting, TelenovelaFan, News };
+constexpr int MarsCallCount = 6;
 // preco sused lobovanie odmietol; ked dovod pominie, da sa k teme vratit
 enum class Reason { Noise, Broken, Dirty, Unhappy, Principle };
 constexpr int ReasonCount = 5;
@@ -164,7 +169,7 @@ struct RecallResult
 
 struct Finances { int Fees = 0; int ProjectIncome = 0; int Wages = 0; int Interest = 0; };
 
-struct ProjectInfo { int Cost; int Sympathy; int Income; };
+struct ProjectInfo { int Cost; int Sympathy; int Monthly; };  // Monthly: uspora alebo vynos +, naklady -
 const ProjectInfo& Info(Project Which);
 
 struct Resident
@@ -226,7 +231,8 @@ enum class NoteKind
 	PhotosHung,       // fotoklub prelepil bocnu stenu
 	AlienRepair,      // A = zariadenie
 	RumourStarted,    // v dome sa sepka o obalke
-	AllyTalked        // A = spojenec, B = kolko hlasov ziskal u susedov
+	AllyTalked,       // A = spojenec, B = kolko hlasov ziskal u susedov
+	MarsCalled        // A = MarsCall, B = suma
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -368,6 +374,8 @@ public:
 	static int AdvertIncome(Advert Which);
 	static double AdvertMood(Advert Which, int Camp);  // zmena spokojnosti tabora za mesiac
 	int ContractAmount(Contract Which) const;  // mesacne; zaporne = plati dom
+	int ProjectAmount(Project Which) const;     // co hotovy projekt mesacne usetri alebo stoji
+	int ProjectsNet() const;
 	int MonthlyNet() const;                     // pravidelne prijmy minus vydavky
 	int ProjectsDone() const;
 	double Support(Project Which) const;        // odhad podielu hlasov za, 0..1
@@ -388,7 +396,8 @@ public:
 	double BreakChance(Device Which) const;  // sanca na poruchu za mesiac
 	double CleanMood() const;                // o kolko za mesiac zmeni naladu cistota domu
 	double AttendChance(int Flat) const;     // ci pride na schodzu
-	static bool IsGoal(Project Which) { return Which != Project::Door; }
+	static bool IsOffered(Project Which) { return Which != Project::Door; }
+	static bool IsGoal(Project Which) { return IsOffered(Which) && Which != Project::MarsAntenna; }  // antena je navyse
 	static int Wage(Staff Which);
 	// prida alebo odoberie bod programu; vrati true, ak je po volani v programe
 	bool ToggleAgenda(Project Which, int SelectedEntrance);
@@ -445,7 +454,6 @@ public:
 	int Month = 0;  // 0 = januar 2027
 	int ActionPoints = ActionPointsPerMonth;
 	int Fund = 9000;
-	int Income = 0;
 	int PosterBonus = 0;
 	int CakeBonus = 0;
 	int Facade = -1;  // -1 = povodna
@@ -481,6 +489,7 @@ private:
 	void BreakPromise();
 	double RequestVoteChance(int Flat, RequestKind Kind) const;
 	void TenantTick();
+	void MarsTick();
 	bool Agrees(const Resident& Who, int Topic, double Chance) { return Backs(Who, Topic) || Roll() < Chance; }
 	void Count(Deed What) { ++Deeds[static_cast<int>(What)]; }
 	void Book(Money What, int Amount);

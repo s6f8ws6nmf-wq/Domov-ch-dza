@@ -12,12 +12,27 @@ Zdroj: `reference/manazer-panelaku.html`.
 - **Schôdza:** každých 6 mesiacov; treba 50 %, pri opakovaní o mesiac 30 %.
   Program má najviac 3 body. Loggie schvaľuje len jeden vchod.
 - **Projekty:** výťah, dvere, strecha, solárne panely, loggie, zateplenie s voľbou
-  fasády (3 náhodné zo 6 návrhov).
+  fasády, anténa na Mars (nepovinná) (3 náhodné zo 6 návrhov).
 - **Susedia:** hluk dvíha napätie, sťažnosti, priateľstvá, predaj bytu (15 % mesačne).
 - **Náhodné udalosti:** 8 druhov, 60 % šanca mesačne.
 - **Koniec:** druhá schôdza bez kvóra, alebo priemerná spokojnosť pod 25 %.
 - **3D:** dom, stromy, cesta s autami; okná sfarbené podľa spokojnosti; otáčanie,
   priblíženie, klik na okno.
+
+## Čo robia projekty s nákladmi
+
+| Projekt | Cena | Mesačne | Prečo |
+|---|---|---|---|
+| Výťahy | 3 500 € | −60 € | servis a svetielka |
+| Strecha | 18 000 € | +120 € | menej zatekania a opráv |
+| Solárne panely | 12 000 € | +350 € | vlastná elektrina |
+| Loggie | 6 000 € | +80 € | menej uniká teplo |
+| Zateplenie | 30 000 € | +400 € | nižšie účty za kúrenie |
+| Anténa na Mars | 9 000 € | −150 € | elektrina; s mimozemšťanmi v suteréne +250 € |
+
+Anténa sa neráta do piatich povinných bodov. Každý mesiac je 40 % šanca, že sa Mars ozve: omyl, objednávka
+placiek (+400 €), roaming (−250 €), pozdrav (všetci +2), telenovela (seniori +4) alebo marťanské správy
+(seniori −3).
 
 ## Pridané oproti predlohe
 

@@ -10,7 +10,7 @@ namespace panelak
 {
 namespace
 {
-constexpr int SaveVersion = 7;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int SaveVersion = 8;  // zvysit pri kazdej zmene poradia alebo obsahu poli
 constexpr int Big = 1000000000;
 
 struct Writer
@@ -100,7 +100,7 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 		Ar.Int(R.ReportedPersonMonths, 0, Big);
 	}
 	List(Ar, Agenda, MaxAgenda, [&Ar](Project& P) { Enum(Ar, P, ProjectCount); });
-	for (bool& D : Done) Flag(Ar, D);
+	for (int I = 0; I < (Ar.Version < 8 ? 6 : ProjectCount); ++I) Flag(Ar, Done[I]);  // antena pribudla vo verzii 8
 	for (bool& D : Built) Flag(Ar, D);
 	for (bool& D : Hired) Flag(Ar, D);
 	for (DeviceState& D : Devices)
@@ -118,7 +118,7 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 	});
 	Ar.Int(NextRequestId, 1, Big);
 	Ar.Int(LastFinances.Fees, 0, Big);
-	Ar.Int(LastFinances.ProjectIncome, 0, Big);
+	Ar.Int(LastFinances.ProjectIncome, -Big, Big);
 	Ar.Int(LastFinances.Wages, 0, Big);
 	Ar.Int(LastFinances.Interest, 0, Big);
 	Ar.Real(YearCost, 0, Big);
@@ -128,7 +128,7 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 	Ar.Int(Month, 0, Big);
 	Ar.Int(ActionPoints, 0, ActionPointsPerMonth);
 	Ar.Int(Fund, 0, Big);
-	Ar.Int(Income, 0, Big);
+	if (Ar.Version < 8) { int Income = 0; Ar.Int(Income, 0, Big); }  // odteraz sa pocita z hotovych projektov
 	Ar.Int(PosterBonus, 0, 30);
 	Ar.Int(CakeBonus, 0, 100);
 	Ar.Int(Facade, -1, FacadeCount - 1);

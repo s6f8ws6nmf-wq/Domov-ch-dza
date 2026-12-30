@@ -139,7 +139,12 @@ const FIRST=['Mária','Ondrej','Eva','Jozef','Božena','Štefan','Anna','Vladim�
 const LAST=[['Kováč','Kováčová'],['Hudák','Hudáková'],['Dudáš','Dudášová'],['Mrázik','Mráziková'],['Tóth','Tóthová'],['Veselý','Veselá'],['Hornák','Hornáková'],['Šimko','Šimková'],['Novák','Nováková'],['Oravec','Oravcová'],['Kráľ','Kráľová'],['Mikuš','Mikušová'],['Bartoš','Bartošová'],['Halás','Halásová']];
 const TYPES=['senior','rodina s dieťaťom','mladí, radi sa bavia'];
 const SEASONS=['zima ❄','jar 🌸','leto ☀','jeseň 🍂'];
-const PROJ=[['Nové výťahy, čo sa nekazia',3500],['Nové vchodové dvere',2500],['Nová strecha',18000],['Solárne panely',12000],['Uzavretie loggií (jeden vchod)',6000],['Zateplenie + voľba fasády',30000]];
+const PROJ=[['Nové výťahy, čo sa nekazia',3500],['Nové vchodové dvere',2500],['Nová strecha',18000],['Solárne panely',12000],['Uzavretie loggií (jeden vchod)',6000],['Zateplenie + voľba fasády',30000],['Anténa na komunikáciu s Marsom',9000]];
+// čím projekt mení mesačné náklady domu
+const WHYSUM=['servis a svetielka','','menej zatekania a opráv','vlastná elektrina','menej uniká teplo','nižšie účty za kúrenie','žerie elektrinu'];
+const monthly=i=>'<span class="'+(S.amount[i]<0?'minus':'plus')+'">'+(S.amount[i]<0?'−':'+')+eur(Math.abs(S.amount[i]))+' mesačne</span> · '+(i===6&&S.amount[6]>0?'mimozemšťania volajú domov':WHYSUM[i]);
+const MARS=['„Haló? Pardon, omyl.“ Marťania chceli pizzeriu.','Marťania si objednali 200 zemiakových placiek.','Prišiel účet za roaming mimo slnečnej sústavy.','Marťania pozdravujú celý dom. Všetci sú dojatí.','Marťania vysielajú telenovelu. Seniori nevychádzajú z bytov.','V telke idú len marťanské správy. Seniori zúria.'];
+const topicOf=p=>p===6?13:p;
 const REQ=[['Vyhrievaná lavička pre dôchodcovský parlament',900],['Karaoke vo výťahu',1200],['Koza namiesto kosačky',500],['Pláž na streche (2 tony piesku)',3500],['Tobogan zo 7. poschodia ku kontajnerom',4000],['Protiholubí radar',1800],['Pivovod z krčmy do pivnice',6000],['Socha správcu v nadživotnej veľkosti',2500],['Papučová hliadka po 20:00',300],['Parabola na telenovely zo zahraničia',700]];
 const DEV_TXT=['Do schodov sa im nechce, preto neprídu ani na schôdzu.','Na chodbu chodí ktokoľvek a nosí sem blato.','Horným dvom poschodiam kvapká do polievky.','Z kohútikov tečie všetko, len nie voda.','V zime a na jeseň sedia v kabátoch.'];
 const DEV=[['Výťah',800],['Vchodové dvere',300],['Strecha',1500],['Potrubie',900],['Kúrenie',700]];
@@ -149,8 +154,8 @@ const CONTRACT=[['Poistenie domu','keď niekto vytopí suseda, zaplatíte len 10
 const AD=[['Párky',250,'Trochu kazí náladu všetkým','Od rána mám chuť na horčicu. Mám diétu!'],['Auto',320,'Hnevá seniorov a frflôšov','Auto na stene, ale parkovať nemám kde!'],['Mlieko',180,'Hnevá hlavne mladých','Tá krava sa mi v noci pozerá do okna.'],['Tyčinka',220,'Hnevá rodiny s deťmi','Deti ju chcú ku každému jedlu. Aj k polievke!'],['Spodné prádlo',500,'Pobúri seniorov a rodiny','Obrie trenky! A ja mám na návšteve pána farára!'],['Záložňa',420,'Hanbí sa celý dom','Návšteva sa pýtala, či sme založili aj výťah.'],['Klauniáda',300,'Desí deti aj frflôšov','Malý nespí. Vraj sa ten klaun pohol.'],['Politická strana',700,'Rozháda úplne všetkých','S touto stranou na stene ma v práci nezdravia!'],
  ['Kondómy',600,'Pohorší seniorov, mladí tlieskajú','Vnúčik sa pýtal, či sú to balóny. Nafúkol tri!'],['Erotický salón',900,'Seniori a rodiny sú v šoku','Muž si zrazu chodí každý večer „vyniesť smeti“!'],['Sexy sprejeri',380,'Seniori sa boja o omietku','Nakreslili mi na dvere srdce. A telefónne číslo!'],['Poľovníci',450,'Hnevá rodiny a mladých','Ten jeleň sa na mňa pozerá, akoby niečo vedel.'],['Štrajkujúce babičky',350,'Frflôši zúria, seniori sú hrdí','Babičky štrajkujú a ja som tri dni nevidel koláč!']];
 const CONTRACT_SUM=[-120,250,180];
-const LEDGER=['Príspevky bytov','Výnosy projektov','Prenájmy','Dary a ocenenia','Mzdy','Úroky','Poistenie','Opravy','Projekty','Požiadavky','Drobnosti pre susedov','Škody','Požičané','Splatené'];
-const SHORT=['Výťah','Dvere','Strecha','Soláre','Loggie','Zateplenie'];
+const LEDGER=['Príspevky bytov','Projekty: úspory a prevádzka','Prenájmy','Dary a ocenenia','Mzdy','Úroky','Poistenie','Opravy','Projekty','Požiadavky','Drobnosti pre susedov','Škody','Požičané','Splatené'];
+const SHORT=['Výťah','Dvere','Strecha','Soláre','Loggie','Zateplenie','Anténa na Mars'];
 const THOUGHT=['Dnes sa tu dá žiť.','Zasa po schodoch! Kedy opravíte výťah?','Kvapká mi zo stropu do polievky.','V byte sedím v kabáte.','Z kohútika mi tečie kakao. A nie je dobré.','Susedia sú nejakí hluční…','Na chodbe by sa dali pestovať zemiaky.','Za ten príspevok chcem aspoň bazén.','Správcu by som vymenil za kaktus.','Mám tu kamarátov, nesťahujem sa!','Z tej reklamy na stene mi je zle.','To UFO mi zasa svietilo do spálne!','Korenie cítim už aj v zubnej paste.','Odfotili ma v župane. Trikrát!','Dvere nedovierajú. Na chodbe spala cudzia koza!'];
 const EVENTS=['Výťah na vchode C zasa stojí. Ľudia nadávajú na schodoch.','Pán z 3. poschodia sa sťažuje na psa zo susedstva.','Mesto poslalo 500 € na údržbu zelene.','Pani Božena upiekla bábovku pre celý vchod!','Niekto zaparkoval na chodníku. Vojna sa rozbieha.','Dedko z 1. poschodia sa pýta na lavičku.','Bábätko plače a celý vchod to počuje.','Diskotéka v byte do rána.','Neposypaný chodník. Seniori kĺžu ako na olympiáde.','Vianoce! Celý dom vonia kapustnicou.','V krajných bytoch mrzne. Radiátory len predstierajú.','Jarná brigáda zblížila jeden vchod.','Na balkónoch rozkvitli muškáty.','Grilovačka na dvore. Dym je vidieť až v susednom meste.','Horúčavy. Na najvyššom poschodí sa dá piecť chlieb.','Prší a zateká do najvyššieho poschodia.','Niekto rozdáva domáci lekvár.'];
 const FAC=['Dúhové pruhy','Pohľadnica z Tatier','Lúka s kravami','Bowlingová oranž','Pivová fľaša','Šachovnica'];
@@ -161,8 +166,8 @@ const $=id=>document.getElementById(id), eur=v=>v.toLocaleString('sk').replace(/
 const TENANT=['Nikto','Mimozemšťania','Kuchyňa Maharadža','Fotoklub z Japonska','Útulok pre ľudí bez domova'];
 const TENANT_SUM=[0,300,1000,400,0];
 const TENANT_TXT=['','Každý mesiac zadarmo opravia jednu poruchu. V noci však na streche pristáva UFO a svieti do okien, najviac na 6. a 7. poschodí.','Najviac peňazí. Varí sa vo dne v noci a na prvých dvoch poschodiach je korenie cítiť aj v skrini.','Všetkých fotia a občas svojimi fotkami prelepia reklamu. Ľudí to teší, ale reklama vtedy nezarába, kým fotky nezložíte (1 akcia).','Neplatia nič, okolo domu sa kopia darované veci a upratovačka stojí o 250 € viac. Väčšina domu je však rada, že sa pomohlo.'];
-const TOPIC=['Výťah','Dvere','Strecha','Soláre','Loggie','Zateplenie','Nočný kľud','Reklama','Mimozemšťania','Kuchyňa','Fotoklub','Útulok','Podmienka svedka'];
-const TOPIC_I=['🛗','','🏠','☀️','🪟','🧱','🌙','📢','👽','🍛','📸','🤝','🤫'];
+const TOPIC=['Výťah','Dvere','Strecha','Soláre','Loggie','Zateplenie','Nočný kľud','Reklama','Mimozemšťania','Kuchyňa','Fotoklub','Útulok','Podmienka svedka','Anténa na Mars'];
+const TOPIC_I=['🛗','','🏠','☀️','🪟','🧱','🌙','📢','👽','🍛','📸','🤝','🤫','📡'];
 const WHY=['Najprv nech je ticho. Od susedov počujem aj myšlienky!','Najprv nech v dome všetko funguje.','Najprv nech je na chodbe čisto.','Pre vás zatiaľ neurobím nič.','Zásadne nie! Musel by som vás mať naozaj rád.'];
 const whyOf=a=>a.female?WHY[a.why].replace('Musel','Musela').replace('rád','rada'):WHY[a.why];
 const WAY=[['Ospravedlniť sa','Je na vás nahnevan','Najprv treba vyžehliť vzťahy, súhlas príde až potom.'],['Pomôcť s niečím doma','Zatiaľ vás berie s rezervou.','Pomoc poteší a možno zmení názor.'],['Požiadať o láskavosť','Má vás v obľube.','Stačí pekne poprosiť.']];
@@ -248,6 +253,7 @@ function takeNotes(){
     else if(k===21){log('📸 Fotoklub prelepil stenu svojimi fotkami. Ľudia sa smejú'+(S.ad<0?'.':', reklama nezarába.'));}
     else if(k===23){log('🤫 V dome sa šepká o nejakej obálke. Navštívte niekoho a zistite, kto to šíri.');hush=true;}
     else if(k===24)log('🤝 '+who(a)+' prehovoril'+(S.flats[a].female?'a':'')+' susedov okolo. Získané hlasy: '+b+'.');
+    else if(k===25)log('📡 Mars: '+MARS[a]+(b?' '+(b<0?'−':'+')+eur(Math.abs(b))+'.':''));
     else if(k===22)log('👽 Mimozemšťania v noci opravili: '+DEV[a][0]+'. Neúčtovali nič.');
     else if(k===20)log('📝 '+who(a)+' zbiera podpisy proti reklame ('+AD[b][0].toLowerCase()+'). Na schôdzi sa bude hlasovať, či ju zvesiť.');
     else if(k===19)log('📢 '+who(a)+' sa sťažuje na reklamu ('+AD[b][0].toLowerCase()+'): „'+AD[b][3]+'“');
@@ -437,7 +443,7 @@ function meeting(){
   if(m.outcome===1)return modal('Schôdza sa nekonala',[head,'Zopakuje sa o mesiac, stačí 30 %. Všetci sú nazlostení.'],'Pokračovať');
   const RES=['✓ schválené','✗ neschválené','✗ fond nestačí'];
   const lines=[head];
-  for(const [p,o,y] of m.votes)lines.push('<b>'+PROJ[p][0]+'</b>: '+RES[o]+(o<2?' ('+y+' za)':''));
+  for(const [p,o,y] of m.votes)lines.push('<b>'+PROJ[p][0]+'</b>: '+RES[o]+(o<2?' ('+y+' za)':'')+(o===0?'<br><small>'+monthly(p)+'</small>':''));
   for(const [k,o,y] of m.requests){if(promised===k)lines.push(o===0?'🤫 <b>Sľub ste splnili.</b> Svedok obálky mlčí ako hrob.':'🤫 <b>Sľub svedkovi neprešiel.</b> Povie všetko, čo vie.');lines.push('<b>'+REQ[k][0]+'</b>: '+RES[o]+(o<2?' ('+y+' za)':''));}
   if(m.ad){const n=AD[m.ad[2]][0];lines.push('<b>Zvesiť reklamu ('+n.toLowerCase()+')?</b> '+(m.ad[0]?'Áno, musí dole. Rok tam nesmie byť žiadna reklama.':'Nie, zostáva visieť.')+' ('+m.ad[1]+' za zvesenie)');log('📝 Petícia proti reklame ('+n.toLowerCase()+'): '+(m.ad[0]?'schôdza ju dala zvesiť.':'neprešla, reklama zostáva.'));}
   if(m.wall){lines.push('<b>Reklama na stene</b>: '+RES[m.wall[0]?0:1]+' ('+m.wall[1]+' za)'+(m.wall[0]?'. Teraz vyberte, ktorá to bude.':''));if(m.wall[0]){log('📢 Dom súhlasí s reklamou. Vyberte ju v časti Dom.');go(2,2);}}
@@ -509,8 +515,8 @@ function advise(list){
 }
 // o čom sa ešte bude hlasovať; čo je na programe, je prvé
 function topics(){
-  const open=TOPIC.map((x,t)=>t).filter(t=>t===12?S.rumour&&S.rumour.agreed:t<6?t!==1&&!S.done[t]:t===6?!S.rules:t===7?!S.ban:S.tenant!==t-7);
-  const on=t=>t===12||(t<6?S.agenda.includes(t):t===6?S.quiet:t===7?S.wallProposed||S.petition:S.tenantProposed===t-7);
+  const open=TOPIC.map((x,t)=>t).filter(t=>t===12?S.rumour&&S.rumour.agreed:t===13?!S.done[6]:t<6?t!==1&&!S.done[t]:t===6?!S.rules:t===7?!S.ban:S.tenant!==t-7);
+  const on=t=>t===12||(t===13?S.agenda.includes(6):t<6?S.agenda.includes(t):t===6?S.quiet:t===7?S.wallProposed||S.petition:S.tenantProposed===t-7);
   return open.sort((a,b)=>on(b)-on(a));
 }
 function render(){
@@ -546,8 +552,8 @@ function render(){
      +'<div class="row"><b>Prídu ľudia?</b>'+line('Čakáme asi',expected()+' ľudí')+line('Treba aspoň',needed()+' ľudí')
      +btn('Vyvesiť pozvánku · 1 akcia',1,0,'',S.poster>=30||!S.ap)+btn('Káva a koláče · 150 €',5,0,'',S.cake>0)+'</div>'
      +'<div class="row"><b>Program schôdze</b>'+link('Projekty: '+S.agenda.length+' z 3','1.1')+link('Návrhy: '+(S.quiet+S.wallProposed+!!S.tenantProposed||'žiadne'),'1.2')+(S.petition?'<small>Petícia: bude sa hlasovať aj o zvesení reklamy ('+AD[S.ad][0].toLowerCase()+').</small>':'')+link('Požiadavky: '+got.filter(q=>q.state===2).length+' z 3','1.3')+'</div>';
-    else if(part===1)h='<small>Vyberte najviac 3 projekty, o ktorých sa bude hlasovať.</small>'+ORDER.map(i=>{const p=PROJ[i],on=S.agenda.includes(i);
-      return btn((S.done[i]?'✓ ':on?'☑ ':'☐ ')+p[0]+' – '+eur(p[1])+(S.done[i]?'':'<br><small>za by bolo asi '+S.support[i]+' %'+conv(i)+(S.fund<p[1]?' · chýba '+eur(p[1]-S.fund):'')+'</small>'),14,projArg(i),on?'':'sec',S.done[i]);}).join('');
+    else if(part===1)h='<small>Vyberte najviac 3 projekty, o ktorých sa bude hlasovať. Každý zmení mesačné náklady domu.</small>'+ORDER.concat(6).map(i=>{const p=PROJ[i],on=S.agenda.includes(i);
+      return btn((S.done[i]?'✓ ':on?'☑ ':'☐ ')+p[0]+' – '+eur(p[1])+'<br><small>'+monthly(i)+'</small>'+(S.done[i]?'':'<br><small>'+(i===6?'nepovinné, ':'')+'za by bolo asi '+S.support[i]+' %'+conv(topicOf(i))+(S.fund<p[1]?' · chýba '+eur(p[1]-S.fund):'')+'</small>'),14,projArg(i),on?'':'sec',S.done[i]);}).join('');
     else if(part===2)h='<small>Nepočítajú sa do troch projektov a nič nestoja. Susedov môžete presvedčiť na návšteve.</small>'
       +btn((S.rules?'✓ ':S.quiet?'☑ ':'☐ ')+'Nočný kľud od desiatej'+(S.rules?'':'<br><small>Seniori a rodiny sú za, mladí proti'+conv(6)+'</small>'),4,0,'',S.rules)
       +btn((S.wall?'✓ ':S.wallProposed?'☑ ':'☐ ')+'Reklama na bočnej stene'+(S.wall?'':'<br><small>'+(S.ban?'Schôdza ju zakázala, ešte '+S.ban+' mes.':'Ktorú, vyberiete potom vy'+conv(7))+'</small>'),20,0,'',S.wall||S.ban>0)
@@ -582,7 +588,7 @@ function render(){
     let run=S.fund;
     if(part===0)h='<div class="sum big"><b>Vo fonde</b><b>'+eur(S.fund)+'</b></div>'
      +line('Každý mesiac',S.net)+(S.loan?line('Dlh v banke','<span class="minus">'+eur(S.loan)+'</span>'):'')
-     +'<div class="row"><b>Čo sa opakuje každý mesiac</b>'+line('Príspevky (56 × '+S.fee+' €)',56*S.fee)+(S.income?line('Výnosy projektov',S.income):'')
+     +'<div class="row"><b>Čo sa opakuje každý mesiac</b>'+line('Príspevky (56 × '+S.fee+' €)',56*S.fee)+PROJ.map((p,i)=>S.done[i]&&S.amount[i]?line(SHORT[i]+': '+(i===6&&S.amount[6]>0?'mimozemšťania platia':WHYSUM[i]),S.amount[i]):'').join('')
        +(TENANT_SUM[S.tenant]?line('Suterén: '+TENANT[S.tenant].toLowerCase(),TENANT_SUM[S.tenant]):'')+CONTRACT.map((c,i)=>S.contracts[i]?line(i===1?'Reklama: '+AD[S.ad][0].toLowerCase():c[0],CONTRACT_SUM[i]):'').join('')+STAFF.map((x,i)=>S.hired[i]?line(x[0],-x[2]):'').join('')+(S.loan?line('Úroky',-Math.floor(S.loan/100)):'')+line('Spolu',S.net,'t')+'</div>'+link('Zvýšiť príjmy alebo znížiť výdavky','3.1');
     else if(part===2)h=line('Vo fonde',eur(S.fund))+line('Každý mesiac',S.net)+(S.won?'<div class="row">Všetko je hotové, šetriť netreba.</div>':'<div class="row"><b>Kedy na čo našetríte</b><br>'+ORDER.filter(i=>!S.done[i]).map(i=>{run-=PROJ[i][1];
         const n=run>=0?0:S.net>0?Math.ceil(-run/S.net):Infinity;
@@ -700,6 +706,17 @@ const banner=new THREE.Group(),boardMat=new THREE.MeshBasicMaterial();scene.add(
 function hang(i){banner.visible=i>=0;if(i<0||i===hung)return;hung=i;boardMat.map=adTex[i]||(adTex[i]=new THREE.CanvasTexture(adwork(i)));boardMat.needsUpdate=true;}
 const snowCap=box(20.6,.25,8.6,lam(0xffffff),0,H+.7,0);
 const solar=box(8,.15,4,lam(0x1d3f7a),-5,H+.95,0);
+// anténa na Mars: tanier sa otáča za signálom a vysiela kruhy k Marsu
+const mars=new THREE.Group();mars.position.set(8.2,H+.7,-1.6);mars.scale.setScalar(.7);mars.visible=false;scene.add(mars);
+cyl(.14,.3,2,lam(0xd8dce6),0,1,0,mars);for(const y of[.6,1.5])cyl(.34,.34,.18,lam(0xe2483d),0,y,0,mars);
+const dish=new THREE.Group();dish.position.y=1.7;mars.add(dish);
+{const d=mesh(new THREE.SphereGeometry(2.6,24,10,0,6.3,0,1),new THREE.MeshLambertMaterial({color:0xf4f6fb,side:THREE.DoubleSide}),0,2.2,0,dish);d.rotation.x=Math.PI;cyl(.06,.06,2.2,lam(0x555b60),0,1,0,dish);ball(.28,lam(0xe2483d),0,2.1,0,dish);}
+const waves=[0,1,2].map(()=>{const m=mesh(new THREE.TorusGeometry(1,.06,6,28),new THREE.MeshBasicMaterial({color:0xff5a36,transparent:true}),0,3,0,dish);m.rotation.x=Math.PI/2;m.castShadow=false;return m;});
+function aim(t){
+  mars.visible=S.done[6];if(!mars.visible)return;
+  dish.rotation.set(.5,0,-.7+(calm?0:Math.sin(t*.6)*.08));
+  waves.forEach((m,i)=>{const k=calm?(i+1)/4:(t*.45+i/3)%1;m.position.y=2.6+k*4;m.scale.setScalar(.5+k*1.6);m.material.opacity=1-k;});
+}
 const selBox=box(1.9,1.9,.1,new THREE.MeshBasicMaterial({color:0xffe066,wireframe:true}),0,0,4.3);selBox.visible=false;
 // padajúci sneh, lístie, kvety
 const N=700,pos=new Float32Array(N*3);
@@ -791,6 +808,7 @@ function yard(t){
 }
 const NIGHT=new THREE.Color(0x0b1238),tint=new THREE.Color(),fd=new THREE.Object3D();
 function basement(t,dt){
+  aim(t);
   TG.forEach((g,i)=>{g.visible=i===S.tenant&&i>0;});
   // noc prichádza len s mimozemšťanmi: raz za čas sa zotmie a pristane UFO
   let k=0;

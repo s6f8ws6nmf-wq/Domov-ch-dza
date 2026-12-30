@@ -92,7 +92,7 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 {
 	const Game& g = *G;
 	std::string S = "{\"month\":" + N(g.Month) + ",\"ap\":" + N(g.ActionPoints) + ",\"fund\":" + N(g.Fund)
-		+ ",\"income\":" + N(g.Income) + ",\"poster\":" + N(g.PosterBonus) + ",\"cake\":" + N(g.CakeBonus)
+		+ ",\"income\":" + N(g.ProjectsNet()) + ",\"poster\":" + N(g.PosterBonus) + ",\"cake\":" + N(g.CakeBonus)
 		+ ",\"facade\":" + N(g.Facade) + ",\"rules\":" + B(g.Rules) + ",\"quiet\":" + B(g.RulesProposed) + ",\"retry\":" + B(g.Retry)
 		+ ",\"over\":" + B(g.Over) + ",\"fee\":" + N(g.Fee) + ",\"loan\":" + N(g.Loan)
 		+ ",\"clean\":" + N(g.Cleanliness) + ",\"rating\":" + N(g.Rating()) + ",\"avg\":" + N(g.AverageSympathy())
@@ -121,6 +121,9 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 	for (int I = 0; I < DeedCount; ++I) S += (I ? "," : "") + N(g.Achieved(static_cast<Deed>(I)));
 	S += "]";
 	std::string Votes;
+	S += ",\"amount\":[";
+	for (int I = 0; I < ProjectCount; ++I) S += (I ? "," : "") + N(g.ProjectAmount(static_cast<Project>(I)));
+	S += "]";
 	for (int I = 0; I < ProjectCount; ++I) Votes += (I ? "," : "") + N(g.Support(static_cast<Project>(I)) * 100);
 	S += ",\"support\":[" + Votes + "]";
 	S += ",\"done\":" + List(g.Done, [](bool D) { return std::string(B(D)); });

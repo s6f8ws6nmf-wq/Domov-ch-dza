@@ -99,10 +99,48 @@ int main()
 		EXPECT(M.Outcome == MeetingOutcome::Held && M.Votes.size() == 2);
 		EXPECT(M.Votes[0].Outcome == VoteOutcome::Approved);
 		EXPECT(M.Votes[1].Outcome == VoteOutcome::NoMoney);
-		EXPECT(G.Fund == 10000 && G.Income == 150);
+		EXPECT(G.Fund == 10000 && G.ProjectsNet() == 400);
 		EXPECT(M.FacadeContest && G.Contest.Active && G.Facade == -1);
 		EXPECT(G.Agenda.empty());
 		EXPECT(!G.ToggleAgenda(Project::Insulation, 0));
+	}
+	{
+		// kazdy projekt meni mesacne naklady; antena na Mars je navyse a nepatri do ciela
+		Game G(5);
+		int Net = G.MonthlyNet();
+		for (int I = 0; I < ProjectCount; ++I)
+		{
+			const Project P = static_cast<Project>(I);
+			G.Done[I] = true;
+			EXPECT(G.MonthlyNet() == Net + G.ProjectAmount(P) && (P == Project::Door || G.ProjectAmount(P) != 0));
+			Net = G.MonthlyNet();
+		}
+		EXPECT(G.ProjectsDone() == GoalCount && G.ProjectAmount(Project::MarsAntenna) < 0);
+		G.Done[static_cast<int>(Project::Lift)] = false;
+		EXPECT(G.ProjectsDone() == GoalCount - 1);
+		G.Basement = Tenant::Aliens;
+		EXPECT(G.ProjectAmount(Project::MarsAntenna) == 250);
+		Game M(9);
+		Everyone(M, 100);
+		M.Fund = 20000;
+		EXPECT(!M.TopicOpen(LobbyRules + 100) && M.TopicOpen(LobbyMars) && M.ToggleAgenda(Project::MarsAntenna, 0));
+		EXPECT(M.RunMeeting().Votes[0].Outcome == VoteOutcome::Approved && M.Fund == 11000 && !M.TopicOpen(LobbyMars) && M.TopicOpen(LobbyRules));
+		M.Notes.clear();
+		std::array<int, MarsCallCount> Calls{};
+		for (int I = 0; I < 40; ++I)
+		{
+			Everyone(M, 80);
+			M.Fund = 50000; M.Over = false; M.Trial = {}; M.Deadline = 9999;
+			M.AdvanceMonth();
+			for (const Note& N : M.Notes)
+				if (N.Kind == NoteKind::MarsCalled) ++Calls[N.A];
+			M.Notes.clear();
+		}
+		int Kinds = 0;
+		for (int N : Calls) Kinds += N > 0;
+		EXPECT(Kinds >= 4);
+		Game Copy(1);
+		EXPECT(Copy.Load(M.Save()) && Copy.Done == M.Done && Copy.MonthlyNet() == M.MonthlyNet());
 	}
 	{
 		Game G(6);
@@ -701,6 +739,10 @@ int main()
 		Game G6(1);
 		EXPECT(G6.Load(Old6) && G6.Month == 10 && G6.Devices[0].Entrance == 2);
 		for (Project P : G6.Agenda) EXPECT(P != Project::Door);
+		std::ifstream File7(TEST_DIR "/save_v7.txt");
+		const std::string Old7((std::istreambuf_iterator<char>(File7)), std::istreambuf_iterator<char>());
+		Game G7(1);
+		EXPECT(G7.Load(Old7) && G7.Month == 10 && !G7.Done[static_cast<int>(Project::MarsAntenna)]);
 		Game H(2);
 		EXPECT(H.Load(G.Save()) && H.Month == 10);
 	}
