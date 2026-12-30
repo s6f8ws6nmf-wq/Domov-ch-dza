@@ -44,6 +44,10 @@ osobomesiacov: kto doplatil za iných, hnevá sa na správcu. Sadzby sú ilustra
 - Hodnotenie domu 0–999, ročné ocenenia, myšlienky obyvateľov.
 - **Cieľ:** schôdza musí do januára 2031 schváliť všetkých 6 projektov. Inak správcu
   odvolajú. Po splnení sa dá hrať ďalej.
+- **Súťaž o fasádu:** schválené zateplenie otvorí na 3 mesiace súťaž so 6 návrhmi. Správca
+  vedie 20 rozhovorov mesačne, zisťuje názory a presviedča (koláč za 20 € pomáha).
+  Hlasuje všetkých 56 bytov. Výhra príde, keď je splnených 6 bodov aj vybraná fasáda;
+  dom sa odhalí s konfetami.
 - Zmluvy: poistenie domu (−120 €/mes.), reklama na stene (+250 €), skúšobňa kapely
   v pivnici (+180 €); obe prenájmy kazia náladu.
 - Účtovná kniha: každý pohyb fondu má kategóriu, drží sa 12 mesiacov dozadu.

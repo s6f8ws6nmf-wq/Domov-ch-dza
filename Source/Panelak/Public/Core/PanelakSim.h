@@ -15,7 +15,9 @@ constexpr int Floors = 7;
 constexpr int FlatsPerFloor = 2;
 constexpr int FlatCount = Entrances * Floors * FlatsPerFloor;
 constexpr int FacadeCount = 6;
-constexpr int FacadeOptions = 3;
+constexpr int FacadeMonths = 3;      // ako dlho trva sutaz o fasadu
+constexpr int FacadeTalksPerMonth = 20;
+constexpr int FacadeCakeCost = 20;
 constexpr int ProjectCount = 6;
 constexpr int MaxAgenda = 3;
 constexpr int ActionPointsPerMonth = 3;
@@ -97,6 +99,8 @@ enum class Money
 };
 using Ledger = std::array<int, MoneyCount>;
 // vytopeny sused: horny byt vytopil dolny
+// sutaz o fasadu po schvaleni zateplenia
+struct FacadeContest { bool Active = false; int Since = 0; int Talks = 0; };
 struct Flood { bool Active = false; int Upper = 0; int Lower = 0; int Since = 0; bool Insured = false; };
 enum class FloodFix { CulpritPays, FundPays, InsurancePays };
 
@@ -119,6 +123,9 @@ struct Resident
 	bool Grumpy = false;
 	bool LikesCake = false;
 	int FavouriteFacade = 0;
+	int FacadeChoice = 0;        // za co by hlasoval teraz
+	bool FacadeKnown = false;    // spravca uz vie, za co hlasuje
+	int LastFacadeTalk = -1;
 	bool Visited = false;
 	bool Complained = false;
 	std::vector<int> Friends;
@@ -149,7 +156,8 @@ enum class NoteKind
 	NewRequest,       // A = byt, B = druh poziadavky
 	RequestExpired,   // A = byt, B = druh poziadavky
 	Flooded,          // A = vinnik (hore), B = vytopeny (dole)
-	FloodCourt        // A = vinnik, B = vytopeny; dom zaplatil sud
+	FloodCourt,       // A = vinnik, B = vytopeny; dom zaplatil sud
+	FacadeChosen      // A = vitazna fasada
 };
 
 // rocne vyuctovanie tepla, vody a odpadu
@@ -173,7 +181,7 @@ struct Note
 
 enum class ActionResult
 {
-	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, NotSenior, AlreadyDone, NoMismatch, NothingToDo, LoanLimit
+	Ok, GameOver, NoActionPoints, NoMoney, NoFlatSelected, NoDispute, NotSenior, AlreadyDone, NoMismatch, NothingToDo, LoanLimit, Refused, NoTalks
 };
 
 enum class MeetingOutcome { Held, NoQuorum, Collapsed, Recalled };
@@ -192,10 +200,7 @@ struct Meeting
 	int Needed = 0;
 	std::vector<Vote> Votes;
 	std::vector<RequestVote> Requests;
-	bool FacadeVoted = false;
-	std::array<int, FacadeOptions> Options{};
-	std::array<int, FacadeOptions> Tally{};
-	int Winner = -1;  // index fasady 0..5
+	bool FacadeContest = false;  // schvalene zateplenie otvorilo sutaz o fasadu
 };
 
 class Game
@@ -225,6 +230,12 @@ public:
 	ActionResult SetContract(Contract Which, bool Active);
 	ActionResult ResolveFlood(FloodFix How);
 	void StartFlood(int UpperFlat);
+
+	// zisti, co byt chce, a skusi ho presvedcit; Refused = ostal pri svojom
+	ActionResult AdviseFacade(int Flat, int Which, bool Cake);
+	double FacadeChance(int Flat, int Which, bool Cake) const;
+	std::array<int, FacadeCount> CountFacadeVotes() const;
+	void FinishFacadeContest();
 
 	static int ContractAmount(Contract Which);  // mesacne; zaporne = plati dom
 	int MonthlyNet() const;                     // pravidelne prijmy minus vydavky
@@ -294,6 +305,8 @@ public:
 	int PosterBonus = 0;
 	int CakeBonus = 0;
 	int Facade = -1;  // -1 = povodna
+	FacadeContest Contest;
+	std::array<int, FacadeCount> FacadeTally{};  // vysledok poslednej sutaze
 	int LoggiaEntrance = 0;
 	bool Rules = false;
 	bool Retry = false;

@@ -10,7 +10,7 @@ namespace panelak
 {
 namespace
 {
-constexpr int SaveVersion = 2;  // zvysit pri kazdej zmene poradia alebo obsahu poli
+constexpr int SaveVersion = 3;  // zvysit pri kazdej zmene poradia alebo obsahu poli
 constexpr int Big = 1000000000;
 
 struct Writer
@@ -141,17 +141,37 @@ template <class Archive> void Game::Serialize(Archive& Ar)
 		// hra spred zmeny ciela: novy ciel, ale s rozumnym casom na splnenie
 		Won = false;
 		Deadline = std::max(GoalMonth, (Month / 6 + 4) * 6);
-		return;
 	}
-	Ar.Int(Deadline, 1, Big);
-	for (bool& D : Contracts) Flag(Ar, D);
-	Flag(Ar, Leak.Active);
-	Ar.Int(Leak.Upper, 0, FlatCount - 1);
-	Ar.Int(Leak.Lower, 0, FlatCount - 1);
-	Ar.Int(Leak.Since, 0, Big);
-	Flag(Ar, Leak.Insured);
-	for (int& V : ThisMonth) Ar.Int(V, -Big, Big);
-	List(Ar, History, 12, [&Ar](Ledger& L) { for (int& V : L) Ar.Int(V, -Big, Big); });
+	else
+	{
+		Ar.Int(Deadline, 1, Big);
+		for (bool& D : Contracts) Flag(Ar, D);
+		Flag(Ar, Leak.Active);
+		Ar.Int(Leak.Upper, 0, FlatCount - 1);
+		Ar.Int(Leak.Lower, 0, FlatCount - 1);
+		Ar.Int(Leak.Since, 0, Big);
+		Flag(Ar, Leak.Insured);
+		for (int& V : ThisMonth) Ar.Int(V, -Big, Big);
+		List(Ar, History, 12, [&Ar](Ledger& L) { for (int& V : L) Ar.Int(V, -Big, Big); });
+	}
+	for (Resident& R : Residents)
+	{
+		if (Ar.Version < 3)
+		{
+			// starsia hra sutaz o fasadu nepoznala
+			R.FacadeChoice = R.FavouriteFacade;
+			R.FacadeKnown = R.Visited;
+			continue;
+		}
+		Ar.Int(R.FacadeChoice, 0, FacadeCount - 1);
+		Flag(Ar, R.FacadeKnown);
+		Ar.Int(R.LastFacadeTalk, -1, Big);
+	}
+	if (Ar.Version < 3) return;
+	Flag(Ar, Contest.Active);
+	Ar.Int(Contest.Since, 0, Big);
+	Ar.Int(Contest.Talks, 0, FacadeTalksPerMonth);
+	for (int& V : FacadeTally) Ar.Int(V, 0, FlatCount);
 }
 
 std::string Game::Save()

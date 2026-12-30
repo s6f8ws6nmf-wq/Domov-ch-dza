@@ -88,8 +88,7 @@ int main()
 		EXPECT(M.Votes[0].Outcome == VoteOutcome::Approved);
 		EXPECT(M.Votes[1].Outcome == VoteOutcome::NoMoney);
 		EXPECT(G.Fund == 10000 && G.Income == 150);
-		EXPECT(M.FacadeVoted && G.Facade == M.Winner && M.Winner >= 0 && M.Winner < FacadeCount);
-		EXPECT(M.Tally[0] + M.Tally[1] + M.Tally[2] == M.Present);
+		EXPECT(M.FacadeContest && G.Contest.Active && G.Facade == -1);
 		EXPECT(G.Agenda.empty());
 		EXPECT(!G.ToggleAgenda(Project::Insulation, 0));
 	}
@@ -233,6 +232,41 @@ int main()
 		}
 	}
 	{
+		// sutaz o fasadu: ciel je splneny az po hlasovani vsetkych bytov
+		Game G(33);
+		EXPECT(G.AdviseFacade(0, 1, false) == ActionResult::NothingToDo);
+		for (bool& D : G.Done) D = true;
+		G.Month = G.Deadline;
+		G.Contest = {true, G.Month, FacadeTalksPerMonth};
+		int Convinced = 0;
+		for (int M = 0; M < FacadeMonths; ++M)
+		{
+			EXPECT(!G.Won && !G.Over && G.Contest.Active);
+			Everyone(G, 90);
+			for (int I = 0; I < FacadeTalksPerMonth; ++I)
+			{
+				const int Flat = (M * FacadeTalksPerMonth + I) % FlatCount;
+				const ActionResult R = G.AdviseFacade(Flat, 4, false);
+				EXPECT(R == ActionResult::Ok || R == ActionResult::Refused);
+				EXPECT(G.Residents[Flat].FacadeKnown);
+				if (R == ActionResult::Ok) ++Convinced;
+			}
+			EXPECT(G.AdviseFacade(M * FacadeTalksPerMonth % FlatCount, 4, false) == ActionResult::AlreadyDone);
+			EXPECT(G.AdviseFacade((M * FacadeTalksPerMonth + 30) % FlatCount, 4, false) == ActionResult::NoTalks);
+			G.AdvanceMonth();
+		}
+		int Votes = 0;
+		for (int V : G.FacadeTally) Votes += V;
+		EXPECT(Votes == FlatCount && Convinced > 28);
+		EXPECT(G.Facade == 4 && G.Won && !G.Over && !G.Contest.Active);
+		Resident& R = G.Residents[0];
+		R.FacadeChoice = R.FavouriteFacade = 2;
+		R.LikesCake = true;
+		R.Grumpy = false;
+		R.Sympathy = 20;
+		EXPECT(G.FacadeChance(0, 2, false) == 1.0 && G.FacadeChance(0, 1, true) > G.FacadeChance(0, 1, false));
+	}
+	{
 		// vytopenie: tri sposoby riesenia a sud pri necinnosti
 		const int Up = Game::FlatIndex(1, 4, 1), Down = Game::FlatIndex(1, 3, 1);
 		Game G(31);
@@ -293,6 +327,11 @@ int main()
 		Game G(1);
 		EXPECT(G.Load(Old));
 		EXPECT(G.Month == 10 && G.Loan > 0 && G.Deadline == GoalMonth && !G.Won);
+		std::ifstream File2(TEST_DIR "/save_v2.txt");
+		const std::string Old2((std::istreambuf_iterator<char>(File2)), std::istreambuf_iterator<char>());
+		Game G2(1);
+		EXPECT(G2.Load(Old2) && G2.Month == 10 && !G2.History.empty() && !G2.Contest.Active);
+		EXPECT(G2.Residents[7].FacadeChoice == G2.Residents[7].FavouriteFacade);
 		Game H(2);
 		EXPECT(H.Load(G.Save()) && H.Month == 10);
 	}

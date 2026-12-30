@@ -60,6 +60,7 @@ Resident Game::NewResident(int Entrance, int Floor, int Flat)
 	R.Grumpy = Roll() < (Senior ? 0.3 : 0.15);
 	R.LikesCake = Roll() < 0.25;
 	R.FavouriteFacade = RollInt(FacadeCount);
+	R.FacadeChoice = R.FavouriteFacade;
 	R.Persons = R.Type == ResidentType::Family ? 3 + RollInt(2) : 1 + RollInt(Senior ? 2 : 3);
 	R.Honest = Roll() < 0.75;
 	R.Reported = R.Honest ? R.Persons : std::max(1, R.Persons - 1);
@@ -119,6 +120,7 @@ ActionResult Game::Visit(int Flat)
 	R.LastVisitMonth = Month;
 	R.Sympathy = Clamp100(R.Sympathy + (R.Visited ? 3 : R.Grumpy ? 4 : 9));
 	R.Visited = true;
+	R.FacadeKnown = true;
 	for (Request& Q : Requests)
 		if (Q.Flat == Flat && Q.State == RequestState::Waiting) Q.State = RequestState::Collected;
 	return ActionResult::Ok;
@@ -361,6 +363,65 @@ ActionResult Game::ResolveFlood(FloodFix How)
 	Down.Tension = Clamp100(Down.Tension - 35);
 	Leak.Active = false;
 	return ActionResult::Ok;
+}
+
+double Game::FacadeChance(int Flat, int Which, bool Cake) const
+{
+	if (!IsFlat(Flat)) return 0.0;
+	const Resident& R = Residents[Flat];
+	if (R.FacadeChoice == Which) return 1.0;
+	// spokojny sused na spravcu da; vlastneho sna sa vzdava tazsie
+	double Chance = 0.1 + R.Sympathy / 100 * 0.8;
+	if (R.Grumpy) Chance -= 0.15;
+	if (R.FacadeChoice == R.FavouriteFacade) Chance -= 0.1;
+	if (Cake) Chance += R.LikesCake ? 0.5 : 0.25;
+	for (int F : R.Friends)
+		if (Residents[F].FacadeChoice == Which) { Chance += 0.1; break; }
+	return std::clamp(Chance, 0.05, 0.95);
+}
+
+ActionResult Game::AdviseFacade(int Flat, int Which, bool Cake)
+{
+	if (Over) return ActionResult::GameOver;
+	if (!Contest.Active || Which < 0 || Which >= FacadeCount) return ActionResult::NothingToDo;
+	if (!IsFlat(Flat)) return ActionResult::NoFlatSelected;
+	Resident& R = Residents[Flat];
+	if (R.LastFacadeTalk == Month) return ActionResult::AlreadyDone;
+	if (Contest.Talks < 1) return ActionResult::NoTalks;
+	if (Cake && Fund < FacadeCakeCost) return ActionResult::NoMoney;
+	--Contest.Talks;
+	if (Cake) Book(Money::Care, -FacadeCakeCost);
+	const double Chance = FacadeChance(Flat, Which, Cake);
+	R.LastFacadeTalk = Month;
+	R.FacadeKnown = true;
+	if (Roll() >= Chance)
+	{
+		R.Sympathy = Clamp100(R.Sympathy - 1);
+		return ActionResult::Refused;
+	}
+	R.FacadeChoice = Which;
+	return ActionResult::Ok;
+}
+
+std::array<int, FacadeCount> Game::CountFacadeVotes() const
+{
+	std::array<int, FacadeCount> Votes{};
+	for (const Resident& R : Residents) ++Votes[R.FacadeChoice];
+	return Votes;
+}
+
+void Game::FinishFacadeContest()
+{
+	// hlasuju pisomne vsetky byty, pri rovnosti rozhodne zreb
+	FacadeTally = CountFacadeVotes();
+	const int Best = *std::max_element(FacadeTally.begin(), FacadeTally.end());
+	std::vector<int> Leaders;
+	for (int I = 0; I < FacadeCount; ++I)
+		if (FacadeTally[I] == Best) Leaders.push_back(I);
+	Facade = Leaders[RollInt(static_cast<int>(Leaders.size()))];
+	for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy + (R.FacadeChoice == Facade ? 5 : -2));
+	Contest = {};
+	Notes.push_back({NoteKind::FacadeChosen, Facade, -1});
 }
 
 void Game::FloodTick()
@@ -945,18 +1006,23 @@ bool Game::AdvanceMonth()
 	NeighbourTick();
 	for (Resident& R : Residents) R.Sympathy = Clamp100(R.Sympathy);
 	const bool Meet = Month % 6 == 0 || Retry;
+	if (Contest.Active)
+	{
+		Contest.Talks = FacadeTalksPerMonth;
+		if (Month - Contest.Since >= FacadeMonths) FinishFacadeContest();
+	}
 	if (Meet) RunMeeting();
 	if (Month % 12 == 0)
 	{
 		if (Cleanliness >= 75) { Book(Money::Gifts, 500); Notes.push_back({NoteKind::Award, 0, -1}); }
 		if (Rating() >= 700) { Book(Money::Gifts, 1000); Notes.push_back({NoteKind::Award, 1, -1}); }
 	}
-	if (!Over && !Won && ProjectsDone() == ProjectCount)
+	if (!Over && !Won && ProjectsDone() == ProjectCount && !Contest.Active)
 	{
 		Won = true;
 		Notes.push_back({NoteKind::GoalWon, -1, -1});
 	}
-	if (!Over && !Won && Month >= Deadline)
+	if (!Over && !Won && Month >= Deadline && ProjectsDone() < ProjectCount)
 	{
 		Over = true;  // body schodze nie su splnene, spravcu odvolaju
 		Notes.push_back({NoteKind::GoalMissed, -1, -1});
@@ -1034,20 +1100,8 @@ Meeting Game::RunMeeting()
 
 		if (Which == Project::Insulation)
 		{
-			std::array<int, FacadeCount> Order{0, 1, 2, 3, 4, 5};
-			for (int I = FacadeCount - 1; I > 0; --I) std::swap(Order[I], Order[RollInt(I + 1)]);
-			for (int I = 0; I < FacadeOptions; ++I) M.Options[I] = Order[I];
-			for (int I : Present)
-			{
-				const auto Found = std::find(M.Options.begin(), M.Options.end(), Residents[I].FavouriteFacade);
-				const int Choice = Found != M.Options.end()
-					? static_cast<int>(Found - M.Options.begin()) : RollInt(FacadeOptions);
-				++M.Tally[Choice];
-			}
-			const auto Best = std::max_element(M.Tally.begin(), M.Tally.end());
-			M.Winner = M.Options[Best - M.Tally.begin()];
-			M.FacadeVoted = true;
-			Facade = M.Winner;
+			M.FacadeContest = true;
+			Contest = {true, Month, FacadeTalksPerMonth};
 		}
 		M.Votes.push_back({Which, VoteOutcome::Approved, Yes});
 	}

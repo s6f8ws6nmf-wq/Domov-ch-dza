@@ -51,11 +51,17 @@ EMSCRIPTEN_KEEPALIVE int pn_act(int What, int Arg)
 	case 11: R = G->RepayLoan(); break;
 	case 12: R = G->CollectRequests(); break;
 	case 13: G->ToggleRequest(Arg); break;
+	case 17: R = G->AdviseFacade(Arg / 20, Arg % 20 / 2, Arg % 2 != 0); break;
 	case 15: R = G->SetContract(static_cast<Contract>(Arg), !G->Contracts[Arg]); break;
 	case 16: R = G->ResolveFlood(static_cast<FloodFix>(Arg)); break;
 	case 14: G->ToggleAgenda(static_cast<Project>(Arg % 10), Arg / 10); break;
 	}
 	return static_cast<int>(R);
+}
+
+EMSCRIPTEN_KEEPALIVE int pn_chance(int Flat, int Which, int Cake)
+{
+	return static_cast<int>(G->FacadeChance(Flat, Which, Cake != 0) * 100 + 0.5);
 }
 
 EMSCRIPTEN_KEEPALIVE int pn_month() { return G->AdvanceMonth() ? 1 : 0; }
@@ -77,6 +83,9 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 		+ ",\"now\":" + Book(g.ThisMonth) + ",\"hist\":" + List(g.History, Book)
 		+ ",\"flood\":" + (g.Leak.Active ? "{\"up\":" + N(g.Leak.Upper) + ",\"down\":" + N(g.Leak.Lower)
 			+ ",\"left\":" + N(FloodPatience - (g.Month - g.Leak.Since)) + ",\"insured\":" + B(g.Leak.Insured) + "}" : std::string("null"));
+	S += ",\"contest\":" + (g.Contest.Active ? "{\"left\":" + N(FacadeMonths - (g.Month - g.Contest.Since))
+		+ ",\"talks\":" + N(g.Contest.Talks) + "}" : std::string("null"));
+	S += ",\"tally\":" + List(g.FacadeTally, [](int V) { return N(V); });
 	std::string Votes;
 	for (int I = 0; I < ProjectCount; ++I) Votes += (I ? "," : "") + N(g.Support(static_cast<Project>(I)) * 100);
 	S += ",\"support\":[" + Votes + "]";
@@ -97,7 +106,8 @@ EMSCRIPTEN_KEEPALIVE const char* pn_state()
 		Flats += "{\"e\":" + N(R.Entrance) + ",\"f\":" + N(R.Floor) + ",\"k\":" + N(R.Flat)
 			+ ",\"type\":" + N(static_cast<int>(R.Type)) + ",\"first\":" + N(R.FirstName) + ",\"last\":" + N(R.LastName)
 			+ ",\"female\":" + B(R.Female) + ",\"sym\":" + N(R.Sympathy) + ",\"tension\":" + N(R.Tension)
-			+ ",\"grumpy\":" + B(R.Grumpy) + ",\"cake\":" + B(R.LikesCake) + ",\"fav\":" + N(R.FavouriteFacade)
+			+ ",\"grumpy\":" + B(R.Grumpy) + ",\"cake\":" + B(R.LikesCake) + ",\"choice\":" + N(R.FacadeKnown ? R.FacadeChoice : -1)
+			+ ",\"talked\":" + B(R.LastFacadeTalk == g.Month)
 			+ ",\"visited\":" + B(R.Visited) + ",\"reported\":" + N(R.Reported) + ",\"suspected\":" + B(R.Suspected)
 			+ ",\"thought\":" + N(static_cast<int>(g.ThoughtOf(I)))
 			+ ",\"friends\":" + List(R.Friends, [](int F) { return N(F); }) + "}";
@@ -117,10 +127,8 @@ EMSCRIPTEN_KEEPALIVE const char* pn_notes()
 EMSCRIPTEN_KEEPALIVE const char* pn_meeting()
 {
 	const Meeting& M = G->LastMeeting;
-	auto Ints = [](const std::array<int, FacadeOptions>& A) { return List(A, [](int V) { return N(V); }); };
 	Out = "{\"outcome\":" + N(static_cast<int>(M.Outcome)) + ",\"present\":" + N(M.Present)
-		+ ",\"needed\":" + N(M.Needed) + ",\"facade\":" + B(M.FacadeVoted) + ",\"options\":" + Ints(M.Options)
-		+ ",\"tally\":" + Ints(M.Tally) + ",\"winner\":" + N(M.Winner)
+		+ ",\"needed\":" + N(M.Needed) + ",\"facade\":" + B(M.FacadeContest)
 		+ ",\"votes\":" + List(M.Votes, [](const Vote& V) {
 			return "[" + N(static_cast<int>(V.Which)) + "," + N(static_cast<int>(V.Outcome)) + "," + N(V.Yes) + "]"; })
 		+ ",\"requests\":" + List(M.Requests, [](const RequestVote& V) {
